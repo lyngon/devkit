@@ -396,6 +396,19 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-forge.sh" "$@"'';
   };
 
+  testEvalCommitOrder = pkgs.writeShellApplication {
+    name = "test-eval-commit-order";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnused
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
+  };
+
   # markdown-it-py reads the workflow templates out of the reference of
   # repo:init, whose fenced blocks nest.
   pythonWithMarkdownIt = pkgs.python3.withPackages (packages: [ packages.markdown-it-py ]);
@@ -557,6 +570,7 @@ in
     declared_tools_only ${lib.getExe testWorkTrace}
     declared_tools_only ${lib.getExe testLiveMutation}
     declared_tools_only ${lib.getExe testEvalForge}
+    declared_tools_only ${lib.getExe testEvalCommitOrder}
     declared_tools_only ${lib.getExe testWorkflowTemplates}
     declared_tools_only ${lib.getExe testCheckoutPlugins} "''${CLAUDE_CODE_PLUGIN_DIRS-}"
   '';
