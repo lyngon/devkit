@@ -30,6 +30,15 @@ UNPROTECTED_ROOTS = "unprotected-roots"
 REGULAR_FILES = frozenset({"100644", "100755"})
 LIST_ITEM = re.compile(r"( *)- (\S+)")
 PLAIN_COMPONENT = re.compile(r"[A-Za-z0-9_.-]+")
+KEY = r"[A-Za-z0-9_][A-Za-z0-9_.-]*:(?=\s|$)"
+DOUBLE_QUOTED = r"\"(?:[^\"\\]|\\.)*\""
+SINGLE_QUOTED = r"'(?:[^']|'')*'"
+PLAIN_SCALAR = r"(?:[^-?:,\[\]{}#&*!|>'\"%@`\s]|[-?:]\S)(?:[^:#]|:(?=\S)|(?<=\S)#)*"
+ONE_LINE = re.compile(
+    rf" *(?:-(?:\s+|$))*(?:{KEY}\s*)?(?:{DOUBLE_QUOTED}|{SINGLE_QUOTED}|{PLAIN_SCALAR})?\s*(?:(?<!\S)#.*)?"
+)
+TOP_LEVEL = re.compile(rf"{KEY}|-(?=\s|$)")
+LINE_BREAK = re.compile(r"\r\n?|\n")
 
 
 class GitError(Exception):
@@ -79,9 +88,10 @@ def plain_directory(text: str) -> str:
 def frontmatter(text: str) -> list[str]:
     """Return the lines between a file's opening and closing `---`, none when it opens with no `---`.
 
-    Raises UnreadableError for frontmatter that never closes and names unprotected-roots.
+    The lines end where YAML 1.2 breaks them, at a CR, an LF or both. Raises UnreadableError for frontmatter that
+    never closes and names unprotected-roots.
     """
-    lines = text.splitlines()
+    lines = LINE_BREAK.split(text)
     if not lines or lines[0].rstrip() != "---":
         return []
     end = next((number for number, line in enumerate(lines) if number > 0 and line.rstrip() == "---"), None)
@@ -90,6 +100,21 @@ def frontmatter(text: str) -> list[str]:
             raise UnreadableError("its frontmatter has no closing `---`")
         return []
     return lines[1:end]
+
+
+def require_mapping(front: ct.Sequence[str]) -> None:
+    """Raise UnreadableError for frontmatter that the tool cannot read line by line as a mapping."""
+    keyed = False
+    for line in front:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        top_level = TOP_LEVEL.match(line)
+        if not line.startswith(" ") and (top_level is None or (top_level.group() == "-" and not keyed)):
+            raise UnreadableError(f"`{line.strip()}` is no key of the frontmatter's mapping")
+        keyed = keyed or top_level is not None
+        if ONE_LINE.fullmatch(line) is None:
+            message = f"`{line.strip()}` holds a value other than a plain or quoted scalar that ends on its line"
+            raise UnreadableError(message)
 
 
 def block_list(lines: ct.Sequence[str]) -> tuple[str, ...]:
@@ -120,13 +145,15 @@ def block_list(lines: ct.Sequence[str]) -> tuple[str, ...]:
 def declared_roots(text: str) -> tuple[str, ...]:
     """Return the directories that a rule file's frontmatter lists under unprotected-roots, none without the key.
 
-    Raises UnreadableError when the file names the key and its value is anything but a block list of plain
-    relative directories. The reader refuses what it is in doubt about, since a refusal only makes a run wait.
+    Raises UnreadableError when the file names the key and its frontmatter is no mapping that require_mapping reads,
+    or the key's value is anything but a block list of plain relative directories. The reader refuses what it is in
+    doubt about, since a refusal only makes a run wait.
     """
     front = frontmatter(text)
     named = [number for number, line in enumerate(front) if UNPROTECTED_ROOTS in line]
     if not named:
         return ()
+    require_mapping(front)
     if len(named) > 1 or front[named[0]].rstrip() != f"{UNPROTECTED_ROOTS}:":
         raise UnreadableError(f"it names {UNPROTECTED_ROOTS} other than once, on a line `{UNPROTECTED_ROOTS}:` alone")
     return tuple(plain_directory(value) for value in block_list(front[named[0] + 1 :]))
