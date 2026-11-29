@@ -107,11 +107,7 @@ class CompareError(Exception):
 
 
 class EndedBySignal(BaseException):
-    """A signal of ENDING_SIGNALS, raised wherever the program is when the signal comes.
-
-    It is no Exception, as KeyboardInterrupt is none, so only the code that
-    cleans up on the way out catches it.
-    """
+    """A signal of ENDING_SIGNALS, raised wherever the program is when the signal comes."""
 
     def __init__(self, number: int) -> None:
         super().__init__(number)
@@ -485,10 +481,7 @@ def runtime_directory(environment: ct.Mapping[str, str]) -> pathlib.Path:
 def scratch_directory() -> ct.Generator[pathlib.Path]:
     """Yield a directory of its own in the runtime directory, and remove it on the way out with ENDING_SIGNALS held.
 
-    A signal that came during the removal would stop it halfway, so a signal
-    that comes then is held until the directory is gone. The removal of
-    TemporaryDirectory also removes a read-only sandbox, which a plain
-    shutil.rmtree does not. Raises CompareError as runtime_directory does.
+    Raises CompareError as runtime_directory does.
     """
     scratch = tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ), delete=False)
     try:
@@ -572,7 +565,7 @@ def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher
             for line in t.cast("ct.Iterable[str]", run.stdout or ()):
                 print(line, end="", file=sys.stderr)
                 progress.append(line.rstrip("\n"))
-        except BaseException:  # a signal too: no process of the run may outlive the scratch directory
+        except BaseException:
             os.killpg(run.pid, signal.SIGKILL)
             raise
     said = Said(load_failures_in(checkout, progress), grant_refusals_in(progress))
@@ -1065,12 +1058,8 @@ def print_comparison(arguments: ct.Sequence[str]) -> int:
 def main(arguments: ct.Sequence[str]) -> int:
     """Return the status of print_comparison, unless a signal ends the program first.
 
-    Each signal of ENDING_SIGNALS that would end the program raises
-    EndedBySignal instead, so that the runs end and the scratch directory goes
-    as the blocks that hold them unwind. The program then ends as the signal
-    ends a process, which a shell reads as 128 plus its number. A signal that
-    the program ignores, as Python ignores SIGPIPE and SIGXFSZ and nohup
-    ignores SIGHUP, stays ignored.
+    A signal that the program ignores, as Python ignores SIGPIPE and SIGXFSZ
+    and nohup ignores SIGHUP, stays ignored.
     """
     for number in ENDING_SIGNALS:
         if signal.getsignal(number) in (signal.SIG_DFL, signal.default_int_handler):

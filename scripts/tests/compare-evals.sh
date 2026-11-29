@@ -412,12 +412,9 @@ compare() {
   cases=$(<"$FAKE_CASES_LOG")
 }
 
-# signal_when_written <signal> <file> <repo> <argument>...: start the program
-# in the repository in the background, send it the signal once a stub has
-# written its process ID to the file, and set code to the program's exit
-# status. A command that a script starts in the background ignores SIGINT, so
-# env gives every signal back its default. Bash would say that SIGHUP ended
-# the program, beside the checks.
+# A command that a script starts in the background ignores SIGINT, so env
+# gives every signal back its default. Bash would say that SIGHUP ended the
+# program, beside the checks.
 signal_when_written() {
   local signal=$1 file=$2 repo=$3 program_pid
   shift 3
@@ -1378,9 +1375,8 @@ check "an environment that does not build at base: says so" \
   contains "$err" "compare-evals: the eval run at base wrote no result (devenv shell exited with status 1)"
 check "an environment that does not build at base: runs nothing" equals "$calls" ""
 
-# A signal that ends a process ends the run too, and then the program, as the
-# signal ends a process. A terminal sends SIGINT on Ctrl-C and SIGHUP when it
-# closes, and TaskStop of Claude Code sends SIGTERM (measured on 2.1.332).
+# A terminal sends SIGINT on Ctrl-C and SIGHUP when it closes, and TaskStop of
+# Claude Code sends SIGTERM (measured on 2.1.332).
 repo=$(two_commits)
 : >"$repo/canned-hang"
 commit "$repo" "chore: a run that never ends"
