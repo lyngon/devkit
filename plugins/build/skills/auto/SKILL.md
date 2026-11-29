@@ -37,7 +37,7 @@ When you write the summary for a compaction of this session, say in it that the 
 - A bug with a cheap local test path: `build:tdd`.
 - Running a benchmark, or reporting a speedup or regression you measured: `build:benchmark` before you report or act on the number.
 - Long, autonomous or multi-phase work, or work the operator steps away from and reviews later: `build:work-trace` from the start.
-- Any prose that a person reads, the reply included: `writing:unslop`. Documents, pull request text and commit messages: `writing:technical` first.
+- Any prose, the reply included: `writing:unslop`. Documents, pull request text and commit messages: `writing:technical` first.
 - A bug in a UI, a CLI or a service: reproduce it yourself on the same surface before anything else.
 - A skill breaks mid-task: fix it in a change of its own, per the principle `fix-debt-in-its-own-change`. Do not block on it, and do not work around it silently.
 
@@ -118,8 +118,7 @@ Write that text clean as you draft it, because a cleanup pass after drafting doe
 - **No colon as a connector in the middle of a sentence.** A colon before a list is fine.
 - **Impact first.** Name who the work is for (an end user, a colleague who imports the library) and what changes for them before any detail of the implementation. Then say what the next engineer who owns this code inherits. If you cannot say what either would notice, the work or the explanation is off.
 
-Text that only an agent reads owes none of these four, nor `writing:unslop`, `writing:technical` or the Markdown conventions.
-It takes whatever form carries its content best.
+A brief and a delegate's report owe none of these four, and take whatever form carries their content best.
 
 No is an acceptable answer.
 Asked whether to do something, invited to add scope or shown an approach, reply with your real judgment.
