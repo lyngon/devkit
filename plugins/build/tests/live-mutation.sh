@@ -321,6 +321,51 @@ else
     "the killed run held the lock: $([[ -e "$repository/held" ]] && echo yes || echo no), the command ran $(line_count "$repository/runs") times, and the next run exited $status:"$'\n'"$output"
 fi
 
+expect_corrupt() {
+  local what=$1 refusal=$2
+  mutation session-one run set-value "$digest" --go-ahead "yes"
+  expect "a run of a proposal whose $what is refused" 1 "^live-mutation\.py: corrupt: $refusal"
+  expect_live "a run of a proposal whose $what changes nothing live" old
+  mutation session-one record set-value
+  expect "the record of a proposal whose $what is refused" 1 "^live-mutation\.py: corrupt: $refusal"
+  mutation session-one pending
+  expect "pending names a proposal whose $what, and fails" 1 \
+    "could not be read.*- tmp/live-mutation/session-one/set-value/proposal\.json: corrupt: $refusal"
+}
+
+new_repository old new
+propose_value_change
+printf 'not json\n' >"$repository/tmp/live-mutation/session-one/set-value/proposal.json"
+expect_corrupt "proposal.json holds no JSON" '[^ ]*/set-value/proposal\.json holds no JSON: '
+
+new_repository old new
+propose_value_change
+printf '\377\n' >"$repository/tmp/live-mutation/session-one/set-value/proposal.json"
+expect_corrupt "proposal.json holds bytes that are no UTF-8" '[^ ]*/set-value/proposal\.json holds no JSON: '
+
+new_repository old new
+propose_value_change
+printf 'not json\n' >"$repository/tmp/live-mutation/session-one/set-value/log.jsonl"
+no_json='a line of [^ ]*/set-value/log\.jsonl holds no JSON: '
+expect_corrupt "log.jsonl holds no JSON" "$no_json"
+mutation session-one demonstrate set-value matches 'touch demonstrated; false'
+expect "a demonstration in a proposal whose log.jsonl holds no JSON is refused" 1 "^live-mutation\.py: corrupt: $no_json"
+if [[ ! -e "$repository/demonstrated" ]]; then
+  pass "a demonstration in a proposal whose log.jsonl holds no JSON runs nothing"
+else
+  fail "a demonstration in a proposal whose log.jsonl holds no JSON runs nothing" "its command ran"
+fi
+mutation session-one posted set-value https://github.com/acme/orders/pull/7#issuecomment-1
+expect "posted refuses a proposal whose log.jsonl holds no JSON" 1 "^live-mutation\.py: corrupt: $no_json"
+propose_value_change
+expect "a second proposal of a name whose log.jsonl holds no JSON is refused" 1 "^live-mutation\.py: corrupt: $no_json"
+
+new_repository old new
+propose_value_change
+sed -i '1s/"kind": "derive"/"kind": "bogus"/' "$repository/tmp/live-mutation/session-one/set-value/log.jsonl"
+expect_corrupt "log.jsonl holds a line of a kind that the tool does not know" \
+  "a line of [^ ]*/set-value/log\.jsonl is of the kind 'bogus', which the tool does not know"
+
 new_repository new new
 mkdir -p "$repository/tmp/live-mutation"
 cp -R "$devkit/plugins/build/tests/live-mutation/released-session" "$repository/tmp/live-mutation/"
