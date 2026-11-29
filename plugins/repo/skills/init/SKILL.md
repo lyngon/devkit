@@ -53,7 +53,6 @@ Invoke two skills from the `discover` plugin: `discover:interview` for the round
 Then follow [references/interview.md](references/interview.md) for the question catalog, the first question ("what would make this repository a failure in a year?"), the rules specific to repository setup, and where each answer lands.
 
 Every question carries a recommended answer.
-Skipped questions take the recommendation, and you say so at the start of the next round.
 
 Do not turn a "don't know" or "later" into a `docs/TODO.md` item on your own.
 Only what the user explicitly defers goes there.
