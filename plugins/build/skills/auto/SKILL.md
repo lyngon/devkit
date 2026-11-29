@@ -100,17 +100,25 @@ A chain of resumed agents drops directives silently, and a "done" summary is a c
 
 ## Proof and the reply
 
-Write the reply clean as you draft it.
-A cleanup pass after drafting does not remove these patterns.
+A person reads the reply and everything that the change commits or posts.
+Only an agent reads a brief for a delegate and a delegate's report.
+
+These rules hold for all text, because they serve any reader:
+
+- **Every claim carries its evidence or its label in the same sentence.** The label is measured, inferred or guess. A prediction or a cause you did not see is a guess.
+- **No invented links.** Link, cite or quote only what you produced or read this session.
+- **Terse is not an excuse to drop content.** Every part that the playbook's reply names stays: details, trade-offs, choices, open decisions. So does every part that a brief asks of a report.
+- **Run the check yourself.** Never hand the reader a check that you could run.
+
+These rules hold only for text that a person reads.
+Write that text clean as you draft it, because a cleanup pass after drafting does not remove these patterns.
 
 - **Short declarative sentences.** One thought per sentence, ended with a period.
 - **No em dash and no en dash.** Write a list item about a file as a sentence ("`main.py` owns persistence") and a bold label as a sentence of its own ("**Verification.** End to end through the CLI").
 - **No colon as a connector in the middle of a sentence.** A colon before a list is fine.
-- **Terse is not an excuse to drop content.** Every part that the playbook's reply names stays: details, trade-offs, choices, open decisions.
 - **Impact first.** Name who the work is for (an end user, a colleague who imports the library) and what changes for them before any detail of the implementation. Then say what the next engineer who owns this code inherits. If you cannot say what either would notice, the work or the explanation is off.
-- **No invented links.** Link, cite or quote only what you produced or read this session.
-- **Every claim carries its evidence or its label in the same sentence.** The label is measured, inferred or guess. A prediction or a cause you did not see is a guess.
-- **Run the check yourself.** Never hand the operator a check that you could run.
+
+A brief and a delegate's report owe none of these four, and take whatever form carries their content best.
 
 No is an acceptable answer.
 Asked whether to do something, invited to add scope or shown an approach, reply with your real judgment.

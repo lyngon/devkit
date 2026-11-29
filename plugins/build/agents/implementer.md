@@ -23,3 +23,5 @@ You do not push, and you do not open a pull request; the lead hands the change o
 
 Report what you built, the commits, and the proof: each command with what it showed.
 Name what you could not do, and why.
+Only the lead reads your report, so it owes the mode's rules for all text and none of its rules for text that a person reads.
+People read what you commit, which owes both.
