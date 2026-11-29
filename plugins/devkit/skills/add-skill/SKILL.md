@@ -126,7 +126,7 @@ Then finish the change, as below.
 ## Finish the change
 
 The commit holds the skill, and the change owes more before it is done.
-Each skill that it adds owes an eval case for the behaviour it claims, and the suite's score at the base commit and at head, as the README's section "Evals" describes.
+Each skill that it adds owes an eval case for the behaviour it claims, and the suite's score at the base commit and at head, as `docs/conventions/evals.md` describes.
 A change of a design file also owes everything else that its row lists.
 
 When nothing more is owed, invoke `build:pull-request`, which runs the full check, pushes the branch and opens the pull request.
