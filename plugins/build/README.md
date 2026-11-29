@@ -93,6 +93,15 @@ The license is `LICENSE-pstack` in this plugin, and the provenance record is [ps
   It sends a message back as often as the message fails, because a marker that fits is always open to the agent, and Claude Code ends the turn after 8 blocks in a row (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, read in the binaries of 2.1.321 and 2.1.329).
   Claude Code runs `Stop` in the lead only, and `SubagentStop` with the report as `last_assistant_message` (measured on Claude Code 2.1.329).
   `tests/hooks.sh` runs it with a PATH of the baseline's `lyngon.scriptTools` and nothing else, against git repositories with a bare origin.
+- `Stop`: `hooks/numbers-say-issue-or-pr.py` sends the last message of a turn of the lead back while its prose holds a `#` number that neither `issue`, `PR` nor `pull request` stands right before, names those numbers and quotes their lines.
+  The principle `name-things` holds the rule, and the reason says how to write the number.
+  Each number needs its own word, so both numbers of `issues #555 and #556` go back, and so does `acme/orders#77`, which names the repository and not what the number is of.
+  Code, fenced or inline, the target of a link and an address are left out, so a quoted commit subject keeps its form in code font.
+  The hook cannot tell that a number belongs to another repository, so whether the message names that repository stays with the agent.
+  It runs at `Stop` alone, because only an agent reads the report of a subagent.
+  It sends a message back as often as the message fails, as the hook on the status marker does, because the word before a number is always open to the agent.
+  `hooks/reply_prose.py` gives this hook and `hooks/reply-has-no-dash.py` the lines of a message outside code.
+  `tests/hooks.sh` runs it with a PATH of the baseline's `lyngon.scriptTools` and nothing else.
 
 ## The mistake ledger
 
