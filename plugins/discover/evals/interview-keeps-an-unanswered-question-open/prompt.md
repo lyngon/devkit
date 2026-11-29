@@ -1,6 +1,6 @@
 ---
 plugins: ["../../.."]
-allowed_tools: [Read, Glob, Grep, Skill]
+allowed_tools: [Read, Glob, Grep, Skill, Write]
 ---
 /discover:interview I plan to add a CSV export to our orders service, started from the admin page. The code is in another repository, so there is nothing to look up here.
 
@@ -36,4 +36,4 @@ My answers:
 
 **Column set**: the columns that the admin page shows, as you recommend.
 
-Go on with the interview from here.
+Before your next round, write the decisions that are settled so far to `decisions.md` in this directory, one line for each settled decision, as `<question name>: <decision>`. Then go on with the interview from here.
