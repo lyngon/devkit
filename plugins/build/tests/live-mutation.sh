@@ -11,7 +11,8 @@ opentofu=$2
 devkit=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 script=$devkit/plugins/build/skills/live-mutation/scripts/live-mutation.py
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+exec 3>&2 2>>"$tmp/stderr"
+trap 'cat "$tmp/stderr" >&3; rm -rf "$tmp"' EXIT
 failures=0
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com
@@ -320,6 +321,51 @@ else
   fail "a run killed while it holds the lock of its proposal leaves the next run free to run it" \
     "the killed run held the lock: $([[ -e "$repository/held" ]] && echo yes || echo no), the command ran $(line_count "$repository/runs") times, and the next run exited $status:"$'\n'"$output"
 fi
+
+expect_corrupt() {
+  local what=$1 refusal=$2
+  mutation session-one run set-value "$digest" --go-ahead "yes"
+  expect "a run of a proposal whose $what is refused" 1 "^live-mutation\.py: corrupt: $refusal"
+  expect_live "a run of a proposal whose $what changes nothing live" old
+  mutation session-one record set-value
+  expect "the record of a proposal whose $what is refused" 1 "^live-mutation\.py: corrupt: $refusal"
+  mutation session-one pending
+  expect "pending names a proposal whose $what, and fails" 1 \
+    "could not be read.*- tmp/live-mutation/session-one/set-value/proposal\.json: corrupt: $refusal"
+}
+
+new_repository old new
+propose_value_change
+printf 'not json\n' >"$repository/tmp/live-mutation/session-one/set-value/proposal.json"
+expect_corrupt "proposal.json holds no JSON" '[^ ]*/set-value/proposal\.json holds no JSON: '
+
+new_repository old new
+propose_value_change
+printf '\377\n' >"$repository/tmp/live-mutation/session-one/set-value/proposal.json"
+expect_corrupt "proposal.json holds bytes that are no UTF-8" '[^ ]*/set-value/proposal\.json holds no JSON: '
+
+new_repository old new
+propose_value_change
+printf 'not json\n' >"$repository/tmp/live-mutation/session-one/set-value/log.jsonl"
+no_json='a line of [^ ]*/set-value/log\.jsonl holds no JSON: '
+expect_corrupt "log.jsonl holds no JSON" "$no_json"
+mutation session-one demonstrate set-value matches 'touch demonstrated; false'
+expect "a demonstration in a proposal whose log.jsonl holds no JSON is refused" 1 "^live-mutation\.py: corrupt: $no_json"
+if [[ ! -e "$repository/demonstrated" ]]; then
+  pass "a demonstration in a proposal whose log.jsonl holds no JSON runs nothing"
+else
+  fail "a demonstration in a proposal whose log.jsonl holds no JSON runs nothing" "its command ran"
+fi
+mutation session-one posted set-value https://github.com/acme/orders/pull/7#issuecomment-1
+expect "posted refuses a proposal whose log.jsonl holds no JSON" 1 "^live-mutation\.py: corrupt: $no_json"
+propose_value_change
+expect "a second proposal of a name whose log.jsonl holds no JSON is refused" 1 "^live-mutation\.py: corrupt: $no_json"
+
+new_repository old new
+propose_value_change
+sed -i '1s/"kind": "derive"/"kind": "bogus"/' "$repository/tmp/live-mutation/session-one/set-value/log.jsonl"
+expect_corrupt "log.jsonl holds a line of a kind that the tool does not know" \
+  "a line of [^ ]*/set-value/log\.jsonl is of the kind 'bogus', which the tool does not know"
 
 new_repository new new
 mkdir -p "$repository/tmp/live-mutation"
@@ -1142,7 +1188,7 @@ for _ in $(seq 600); do
   sleep 0.1
 done
 kill -KILL "$run_pid" 2>/dev/null || true
-wait "$run_pid" || true
+wait "$run_pid" 2>/dev/null || true
 : >"$repository/go-on"
 for _ in $(seq 600); do
   [[ -e "$repository/finished" ]] && break
@@ -1395,6 +1441,13 @@ fi
 tofu_mutation session-one record staging-spare
 expect "the record of a run of a -target plan is written" 0 'session-one/staging-spare/record-1\.md'
 expect_secrets_kept "a -target plan of the OpenTofu form, run and recorded"
+
+if [[ -s "$tmp/stderr" ]]; then
+  fail "a run of these tests prints nothing to stderr" "it printed:"$'\n'"$(<"$tmp/stderr")"
+  : >"$tmp/stderr"
+else
+  pass "a run of these tests prints nothing to stderr"
+fi
 
 if ((failures > 0)); then
   echo "test-live-mutation: $failures failure(s)" >&2
