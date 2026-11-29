@@ -103,11 +103,7 @@ def frontmatter(text: str) -> list[str]:
 
 
 def require_mapping(front: ct.Sequence[str]) -> None:
-    """Raise UnreadableError for frontmatter that the tool cannot read line by line as a mapping.
-
-    Every line at the left margin is a key, or an item under a key above it, and every value ends on its line as a
-    plain or quoted scalar, or stands below its key.
-    """
+    """Raise UnreadableError for frontmatter that the tool cannot read line by line as a mapping."""
     keyed = False
     for line in front:
         if not line.strip() or line.lstrip().startswith("#"):
