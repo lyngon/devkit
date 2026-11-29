@@ -21,7 +21,9 @@ trace in a directory beside it, and names the copy below the table, so that
 a failure that a rerun does not repeat can still be read. Before the first
 run it refuses an XDG_RUNTIME_DIR that names no directory, and one under
 which the sandbox of a run would have no room for its sockets, which would
-fail every shell command.
+fail every shell command. A signal that ends a process, such as the SIGTERM
+of TaskStop, ends the run that is on and removes that directory before it
+ends the program.
 Exits 0 when it prints a comparison, whatever the scores are, since a red
 case at the base commit is the point. The status says that there is a
 comparison to read and nothing about what it is worth. The comparison says
@@ -48,7 +50,34 @@ import signal
 import subprocess
 import sys
 import tempfile
+import types
 import typing as t
+
+ENDING_SIGNALS: tuple[int, ...] = (
+    signal.SIGHUP,
+    signal.SIGINT,
+    signal.SIGQUIT,
+    signal.SIGUSR1,
+    signal.SIGUSR2,
+    signal.SIGPIPE,
+    signal.SIGALRM,
+    signal.SIGTERM,
+    signal.SIGSTKFLT,
+    signal.SIGXCPU,
+    signal.SIGXFSZ,
+    signal.SIGVTALRM,
+    signal.SIGPROF,
+    signal.SIGIO,
+    signal.SIGPWR,
+    *range(signal.SIGRTMIN, signal.SIGRTMAX + 1),
+)
+"""The signals that end a process which does not handle them, and that a handler of Python can handle.
+
+They are the signals that signal(7) says end a process or dump its core, but
+SIGKILL, which no handler can catch, and the signals of a fault in the process
+itself (SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSEGV, SIGSYS and SIGTRAP), from
+which a handler of Python cannot recover.
+"""
 
 LONGEST_RUN_TMPDIR: int = 50
 """The most bytes that the TMPDIR of a run may hold.
@@ -74,6 +103,23 @@ WORKING_TREE_COMMITTER: dict[str, str] = {
 
 class CompareError(Exception):
     """A comparison that cannot be made. The message is what the operator reads."""
+
+
+class EndedBySignal(BaseException):
+    """A signal of ENDING_SIGNALS, raised wherever the program is when the signal comes.
+
+    It is no Exception, as KeyboardInterrupt is none, so only the code that
+    cleans up on the way out catches it.
+    """
+
+    def __init__(self, number: int) -> None:
+        super().__init__(number)
+        self.number: int = number
+
+
+def raise_ended_by_signal(number: int, _frame: types.FrameType | None) -> t.NoReturn:
+    """Handle a signal by raising EndedBySignal, as Python handles SIGINT alone by raising KeyboardInterrupt."""
+    raise EndedBySignal(number)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -505,7 +551,7 @@ def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher
             for line in t.cast("ct.Iterable[str]", run.stdout or ()):
                 print(line, end="", file=sys.stderr)
                 progress.append(line.rstrip("\n"))
-        except BaseException:  # an interrupt too: no process of the run may outlive the scratch directory
+        except BaseException:  # a signal too: no process of the run may outlive the scratch directory
             os.killpg(run.pid, signal.SIGKILL)
             raise
     said = Said(load_failures_in(checkout, progress), grant_refusals_in(progress))
@@ -977,7 +1023,7 @@ def compare(options: Options) -> Comparison:
     return Comparison((*header, *report(columns)), None)
 
 
-def main(arguments: ct.Sequence[str]) -> int:
+def print_comparison(arguments: ct.Sequence[str]) -> int:
     """Print the comparison and return the exit status.
 
     The status is 0 for a comparison, and 1 for none, after the table of the
@@ -994,6 +1040,27 @@ def main(arguments: ct.Sequence[str]) -> int:
         return 0
     print(f"compare-evals: {comparison.error}", file=sys.stderr)
     return 1
+
+
+def main(arguments: ct.Sequence[str]) -> int:
+    """Return the status of print_comparison, unless a signal ends the program first.
+
+    Each signal of ENDING_SIGNALS that would end the program raises
+    EndedBySignal instead, so that the runs end and the scratch directory goes
+    as the blocks that hold them unwind. The program then ends as the signal
+    ends a process, which a shell reads as 128 plus its number. A signal that
+    the program ignores, as Python ignores SIGPIPE and SIGXFSZ and nohup
+    ignores SIGHUP, stays ignored.
+    """
+    for number in ENDING_SIGNALS:
+        if signal.getsignal(number) in (signal.SIG_DFL, signal.default_int_handler):
+            _ = signal.signal(number, raise_ended_by_signal)
+    try:
+        return print_comparison(arguments)
+    except EndedBySignal as ended:
+        _ = signal.signal(ended.number, signal.SIG_DFL)
+        signal.raise_signal(ended.number)
+        return 128 + ended.number
 
 
 if __name__ == "__main__":
