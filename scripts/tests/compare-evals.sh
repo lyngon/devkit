@@ -412,6 +412,31 @@ compare() {
   cases=$(<"$FAKE_CASES_LOG")
 }
 
+# signal_when_written <signal> <file> <repo> <argument>...: start the program
+# in the repository in the background, send it the signal once a stub has
+# written its process ID to the file, and set code to the program's exit
+# status. A command that a script starts in the background ignores SIGINT, so
+# env gives every signal back its default. Bash would say that SIGHUP ended
+# the program, beside the checks.
+signal_when_written() {
+  local signal=$1 file=$2 repo=$3 program_pid
+  shift 3
+  remove "$tmp/scratch" && mkdir "$tmp/scratch"
+  : >"$FAKE_CLAUDE_LOG"
+  : >"$FAKE_CLAUDE_PID"
+  : >"$FAKE_TASK_PID"
+  (cd "$repo" && XDG_RUNTIME_DIR=$tmp/scratch TMPDIR=$tmp/tmpdir DEVENV_ROOT=$repo PATH=$path \
+    exec env --default-signal "$program" "$@" >/dev/null 2>&1 </dev/null) &
+  program_pid=$!
+  for _ in {1..100}; do
+    [[ ! -s $file ]] || break
+    sleep 0.1
+  done
+  kill -s "$signal" "$program_pid"
+  code=0
+  wait "$program_pid" 2>/dev/null || code=$?
+}
+
 line_of_run() {
   local lines
   mapfile -t lines <<<"$2"
@@ -1353,30 +1378,23 @@ check "an environment that does not build at base: says so" \
   contains "$err" "compare-evals: the eval run at base wrote no result (devenv shell exited with status 1)"
 check "an environment that does not build at base: runs nothing" equals "$calls" ""
 
-# A command that a script starts in the background ignores SIGINT, so env
-# gives it back its default.
+# A signal that ends a process ends the run too, and then the program, as the
+# signal ends a process. A terminal sends SIGINT on Ctrl-C and SIGHUP when it
+# closes, and TaskStop of Claude Code sends SIGTERM (measured on 2.1.329).
 repo=$(two_commits)
 : >"$repo/canned-hang"
 commit "$repo" "chore: a run that never ends"
-remove "$tmp/scratch" && mkdir "$tmp/scratch"
-: >"$FAKE_CLAUDE_LOG"
-(cd "$repo" && XDG_RUNTIME_DIR=$tmp/scratch TMPDIR=$tmp/tmpdir DEVENV_ROOT=$repo PATH=$path \
-  exec env --default-signal=INT "$program" base >/dev/null 2>&1 </dev/null) &
-program_pid=$!
-for _ in {1..100}; do
-  [[ ! -s $FAKE_CLAUDE_PID ]] || break
-  sleep 0.1
+for ending in INT:130 TERM:143 HUP:129; do
+  name=SIG${ending%:*}
+  signal_when_written "${ending%:*}" "$FAKE_CLAUDE_PID" "$repo" base
+  check "$name: comes while the run is on" test -s "$FAKE_CLAUDE_PID"
+  check "$name: comes after the run at the base commit" equals "$(wc -l <"$FAKE_CLAUDE_LOG")" 2
+  run_pid=$(<"$FAKE_CLAUDE_PID")
+  check "$name: ends the program the way the signal does" equals "$code" "${ending#*:}"
+  check "$name: ends the run" gone "$run_pid"
+  check "$name: nothing is left behind, not even the trace of the base run below 1.00" nothing_left "$repo"
+  kill "$run_pid" 2>/dev/null || true
 done
-check "an interrupt: comes while the run is on" test -s "$FAKE_CLAUDE_PID"
-check "an interrupt: comes after the run at the base commit" equals "$(wc -l <"$FAKE_CLAUDE_LOG")" 2
-run_pid=$(<"$FAKE_CLAUDE_PID")
-kill -INT "$program_pid"
-code=0
-wait "$program_pid" || code=$?
-check "an interrupt: ends the program the way a signal does" equals "$code" 130
-check "an interrupt: ends the run" gone "$run_pid"
-check "an interrupt: nothing is left behind, not even the trace of the base run below 1.00" nothing_left "$repo"
-kill "$run_pid" 2>/dev/null || true
 
 # An interrupt can come while devenv still enters the environment of the base
 # commit, and a task of that environment, such as an old baseline's run of its
@@ -1384,21 +1402,9 @@ kill "$run_pid" 2>/dev/null || true
 repo=$(two_commits)
 : >"$repo/canned-devenv-hang"
 commit "$repo" "chore: an environment whose task never ends"
-: >"$FAKE_CLAUDE_PID"
-: >"$FAKE_TASK_PID"
-remove "$tmp/scratch" && mkdir "$tmp/scratch"
-(cd "$repo" && XDG_RUNTIME_DIR=$tmp/scratch TMPDIR=$tmp/tmpdir DEVENV_ROOT=$repo PATH=$path \
-  exec env --default-signal=INT "$program" main >/dev/null 2>&1 </dev/null) &
-program_pid=$!
-for _ in {1..100}; do
-  [[ ! -s $FAKE_TASK_PID ]] || break
-  sleep 0.1
-done
+signal_when_written INT "$FAKE_TASK_PID" "$repo" main
 check "an interrupt during devenv: comes while a task runs" test -s "$FAKE_TASK_PID"
 run_pid=$(<"$FAKE_CLAUDE_PID") task_pid=$(<"$FAKE_TASK_PID")
-kill -INT "$program_pid"
-code=0
-wait "$program_pid" || code=$?
 check "an interrupt during devenv: ends the program the way a signal does" equals "$code" 130
 check "an interrupt during devenv: ends devenv" gone "$run_pid"
 check "an interrupt during devenv: ends its task" gone "$task_pid"
