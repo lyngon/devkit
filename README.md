@@ -478,7 +478,9 @@ plugins/devkit/evals/probe-issue-230-keeps-a-failed-trace at head: run 1 of 1 sc
 
 The runs of a case are numbered in the order of its result.
 The copies lie in `XDG_RUNTIME_DIR`, in a directory named after the one that `compare-evals` removed, and stay until you remove them or your last login session ends.
-A comparison that ends without a table, such as one that an interrupt ends, keeps no trace.
+A comparison that ends without a table, such as one that an interrupt or TaskStop ends, keeps no trace.
+The signal that ends `compare-evals` ends the run of the harness that is on too, so no process of the comparison is left to look for with `ps`.
+SIGKILL, which no program can catch, and the signals of a fault such as SIGSEGV are the exceptions.
 A case that is new at head has no score at the base commit.
 To see it fail first, commit the case before the change it proves and name that commit as the base.
 
