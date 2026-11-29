@@ -360,11 +360,17 @@ def json_object(value: object) -> dict[str, object] | None:
     return t.cast("dict[str, object]", value) if isinstance(value, dict) else None
 
 
-def fields_of(text: str) -> dict[str, object]:
-    """Parse a JSON object. Raises RefusalError for any other JSON."""
-    data = json_object(t.cast("object", json.loads(text)))
+def fields_of(text: bytes, where: str) -> dict[str, object]:
+    """Parse the JSON object that a file of a proposal holds, or a line of one.
+
+    Raises RefusalError (corrupt), which says where, for bytes that are no JSON object.
+    """
+    try:
+        data = json_object(t.cast("object", json.loads(text)))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise RefusalError(f"corrupt: {where} holds no JSON: {error}") from None
     if data is None:
-        raise RefusalError("corrupt: a file of the proposal holds no JSON object")
+        raise RefusalError(f"corrupt: {where} holds no JSON object")
     return data
 
 
@@ -449,10 +455,10 @@ def route_fields(route: Route) -> dict[str, object]:
 def load(place: Place) -> Proposal:
     """Read a proposal from its directory.
 
-    Raises RefusalError (corrupt) for a proposal whose file's JSON is no object, or whose digest is not the one that
+    Raises RefusalError (corrupt) for a proposal whose file holds no JSON object, or whose digest is not the one that
     its commands, inputs and rendering give.
     """
-    fields = {**FIELDS_AN_OLDER_PROPOSAL_LACKS, **fields_of(place.proposal.read_text(encoding="utf-8"))}
+    fields = {**FIELDS_AN_OLDER_PROPOSAL_LACKS, **fields_of(place.proposal.read_bytes(), str(place.proposal))}
     branch = fields["branch"]
     if branch is not None and not isinstance(branch, str):
         raise RefusalError("corrupt: branch is neither null nor a string")
@@ -496,14 +502,17 @@ def read_log(place: Place) -> list[Entry]:
     if not place.log.exists():
         return []
     entries: list[Entry] = []
-    for line in place.log.read_text(encoding="utf-8").splitlines():
-        fields = {**FIELDS_AN_OLDER_LOG_LINE_LACKS, **fields_of(line)}
+    for line in place.log.read_bytes().splitlines():
+        fields = {**FIELDS_AN_OLDER_LOG_LINE_LACKS, **fields_of(line, f"a line of {place.log}")}
         status = fields.get("status")
         if not isinstance(status, int):
             raise RefusalError(f"corrupt: a line of {place.log} has no status")
+        kind = text_of(fields, "kind")
+        if kind not in Kind:
+            raise RefusalError(f"corrupt: a line of {place.log} is of the kind {kind!r}, which the tool does not know")
         entries.append(
             Entry(
-                kind=Kind(text_of(fields, "kind")),
+                kind=Kind(kind),
                 started=text_of(fields, "started"),
                 ended=text_of(fields, "ended"),
                 status=status,
@@ -1227,11 +1236,11 @@ def propose(root: pathlib.Path, session: str, name: str, form: Form) -> str:
 
     Raises RefusalError (bad-name) for a name or a check that is no kebab-case name, (unhidden-values or
     unread-command) for a command that may print OpenTofu values that the tool cannot hide, (corrupt) for a line of
-    the log whose JSON is no object, (already-ran) when a proposal of the name ran, (derive-failed, show-failed,
-    saved-plan, plan-unreadable or state-unreadable) as derive_and_show does, (inputs-changed) when a check changes an
-    input, (sensitive-value-shown) when a command printed a value that the plan or the state marks sensitive, and
-    (nothing-to-apply) when the plan of the OpenTofu form changes nothing. Raises GitError (git-missing or
-    git-failed) when git cannot read the branch or the rule files.
+    the log that holds no JSON object or is of a kind that the tool does not know, (already-ran) when a proposal of
+    the name ran, (derive-failed, show-failed, saved-plan, plan-unreadable or state-unreadable) as derive_and_show
+    does, (inputs-changed) when a check changes an input, (sensitive-value-shown) when a command printed a value that
+    the plan or the state marks sensitive, and (nothing-to-apply) when the plan of the OpenTofu form changes nothing.
+    Raises GitError (git-missing or git-failed) when git cannot read the branch or the rule files.
     """
     commands = form.commands
     place = place_of(root, session, name)
@@ -1620,7 +1629,7 @@ def pending(root: pathlib.Path) -> tuple[int, str]:
         place = place_at(path.parent)
         try:
             proposal, entries = load(place), read_log(place)
-        except (RefusalError, ValueError) as error:
+        except RefusalError as error:
             unreadable.append(f"- {path.relative_to(root)}: {error}")
             continue
         used = consumed(entries)
