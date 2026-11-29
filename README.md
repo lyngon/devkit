@@ -24,10 +24,6 @@ The Lyngon way is opinionated, and this repository exists to make those opinions
   It gives the agents of a Claude Code session a GitHub App as their identity, which [devenv/agent-identity.md](devenv/agent-identity.md) explains how to set up.
 - A set of shared documents behind both, in `shared/`.
 
-Other kinds of reusable pieces may join; the test is that they are used by more than one repository.
-
-Every third-party skill was read by a named person at a recorded commit before it got in.
-
 ## Intent
 
 What this repository is for, for whom, and what done means is in [INTENT.md](INTENT.md).
