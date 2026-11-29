@@ -416,7 +416,7 @@ compare() {
 # gives every signal back its default. Bash would say that SIGHUP ended the
 # program, beside the checks.
 signal_when_written() {
-  local signal=$1 file=$2 repo=$3 program_pid
+  local signal=$1 file=$2 repo=$3 program_pid status=0
   shift 3
   remove "$tmp/scratch" && mkdir "$tmp/scratch"
   : >"$FAKE_CLAUDE_LOG"
@@ -430,8 +430,8 @@ signal_when_written() {
     sleep 0.1
   done
   kill -s "$signal" "$program_pid"
-  code=0
-  wait "$program_pid" 2>/dev/null || code=$?
+  wait "$program_pid" 2>/dev/null || status=$?
+  echo "$status"
 }
 
 line_of_run() {
@@ -1382,7 +1382,7 @@ repo=$(two_commits)
 commit "$repo" "chore: a run that never ends"
 for ending in INT:130 TERM:143 HUP:129; do
   name=SIG${ending%:*}
-  signal_when_written "${ending%:*}" "$FAKE_CLAUDE_PID" "$repo" base
+  code=$(signal_when_written "${ending%:*}" "$FAKE_CLAUDE_PID" "$repo" base)
   check "$name: comes while the run is on" test -s "$FAKE_CLAUDE_PID"
   check "$name: comes after the run at the base commit" equals "$(wc -l <"$FAKE_CLAUDE_LOG")" 2
   run_pid=$(<"$FAKE_CLAUDE_PID")
@@ -1398,7 +1398,7 @@ done
 repo=$(two_commits)
 : >"$repo/canned-devenv-hang"
 commit "$repo" "chore: an environment whose task never ends"
-signal_when_written INT "$FAKE_TASK_PID" "$repo" main
+code=$(signal_when_written INT "$FAKE_TASK_PID" "$repo" main)
 check "an interrupt during devenv: comes while a task runs" test -s "$FAKE_TASK_PID"
 run_pid=$(<"$FAKE_CLAUDE_PID") task_pid=$(<"$FAKE_TASK_PID")
 check "an interrupt during devenv: ends the program the way a signal does" equals "$code" 130
