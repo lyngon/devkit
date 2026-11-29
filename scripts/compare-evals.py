@@ -21,7 +21,9 @@ trace in a directory beside it, and names the copy below the table, so that
 a failure that a rerun does not repeat can still be read. Before the first
 run it refuses an XDG_RUNTIME_DIR that names no directory, and one under
 which the sandbox of a run would have no room for its sockets, which would
-fail every shell command.
+fail every shell command. A signal that ends a process, such as the SIGTERM
+of TaskStop, ends the run that is on and removes that directory before it
+ends the program.
 Exits 0 when it prints a comparison, whatever the scores are, since a red
 case at the base commit is the point. The status says that there is a
 comparison to read and nothing about what it is worth. The comparison says
@@ -38,6 +40,7 @@ gave one, it prints the table of the base run, which was paid for, and exits
 import argparse
 import collections
 import collections.abc as ct
+import contextlib
 import dataclasses
 import errno
 import json
@@ -48,7 +51,34 @@ import signal
 import subprocess
 import sys
 import tempfile
+import types
 import typing as t
+
+ENDING_SIGNALS: tuple[int, ...] = (
+    signal.SIGHUP,
+    signal.SIGINT,
+    signal.SIGQUIT,
+    signal.SIGUSR1,
+    signal.SIGUSR2,
+    signal.SIGPIPE,
+    signal.SIGALRM,
+    signal.SIGTERM,
+    signal.SIGSTKFLT,
+    signal.SIGXCPU,
+    signal.SIGXFSZ,
+    signal.SIGVTALRM,
+    signal.SIGPROF,
+    signal.SIGIO,
+    signal.SIGPWR,
+    *range(signal.SIGRTMIN, signal.SIGRTMAX + 1),
+)
+"""The signals that end a process which does not handle them, and that a handler of Python can handle.
+
+They are the signals that signal(7) says end a process or dump its core, but
+SIGKILL, which no handler can catch, and the signals of a fault in the process
+itself (SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSEGV, SIGSYS and SIGTRAP), from
+which a handler of Python cannot recover.
+"""
 
 LONGEST_RUN_TMPDIR: int = 50
 """The most bytes that the TMPDIR of a run may hold.
@@ -74,6 +104,19 @@ WORKING_TREE_COMMITTER: dict[str, str] = {
 
 class CompareError(Exception):
     """A comparison that cannot be made. The message is what the operator reads."""
+
+
+class EndedBySignal(BaseException):
+    """A signal of ENDING_SIGNALS, raised wherever the program is when the signal comes."""
+
+    def __init__(self, number: int) -> None:
+        super().__init__(number)
+        self.number: int = number
+
+
+def raise_ended_by_signal(number: int, _frame: types.FrameType | None) -> t.NoReturn:
+    """Handle a signal by raising EndedBySignal, as Python handles SIGINT alone by raising KeyboardInterrupt."""
+    raise EndedBySignal(number)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -431,6 +474,23 @@ def runtime_directory(environment: ct.Mapping[str, str]) -> pathlib.Path:
     raise CompareError(" ".join(words))
 
 
+@contextlib.contextmanager
+def scratch_directory() -> ct.Generator[pathlib.Path]:
+    """Yield a directory of its own in the runtime directory, and remove it on the way out with ENDING_SIGNALS held.
+
+    Raises CompareError as runtime_directory does.
+    """
+    scratch = tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ), delete=False)
+    try:
+        yield pathlib.Path(scratch.name)
+    finally:
+        mask_before = signal.pthread_sigmask(signal.SIG_BLOCK, ENDING_SIGNALS)
+        try:
+            scratch.cleanup()
+        finally:
+            _ = signal.pthread_sigmask(signal.SIG_SETMASK, mask_before)
+
+
 def run_temporary(scratch: pathlib.Path) -> pathlib.Path:
     """Return the TMPDIR of a run: a directory in the scratch directory, so that the run's sandbox goes with it."""
     return scratch / "tmp"
@@ -502,7 +562,7 @@ def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher
             for line in t.cast("ct.Iterable[str]", run.stdout or ()):
                 print(line, end="", file=sys.stderr)
                 progress.append(line.rstrip("\n"))
-        except BaseException:  # an interrupt too: no process of the run may outlive the scratch directory
+        except BaseException:
             os.killpg(run.pid, signal.SIGKILL)
             raise
     said = Said(load_failures_in(checkout, progress), grant_refusals_in(progress))
@@ -936,8 +996,7 @@ def compare(options: Options) -> Comparison:
         "",
     )
 
-    with tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ)) as directory:
-        scratch = pathlib.Path(directory)
+    with scratch_directory() as scratch:
         check_room_for_sandbox(scratch)
         at_head_checkout = clone_of(root, working_tree_commit(root, scratch), scratch / "head")
         at_base_checkout = clone_of(root, base_commit, scratch / "base")
@@ -974,7 +1033,7 @@ def compare(options: Options) -> Comparison:
     return Comparison((*header, *report(columns)), None)
 
 
-def main(arguments: ct.Sequence[str]) -> int:
+def print_comparison(arguments: ct.Sequence[str]) -> int:
     """Print the comparison and return the exit status.
 
     The status is 0 for a comparison, and 1 for none, after the table of the
@@ -991,6 +1050,23 @@ def main(arguments: ct.Sequence[str]) -> int:
         return 0
     print(f"compare-evals: {comparison.error}", file=sys.stderr)
     return 1
+
+
+def main(arguments: ct.Sequence[str]) -> int:
+    """Return the status of print_comparison, unless a signal ends the program first.
+
+    A signal that the program ignores, as Python ignores SIGPIPE and SIGXFSZ
+    and nohup ignores SIGHUP, stays ignored.
+    """
+    for number in ENDING_SIGNALS:
+        if signal.getsignal(number) in (signal.SIG_DFL, signal.default_int_handler):
+            _ = signal.signal(number, raise_ended_by_signal)
+    try:
+        return print_comparison(arguments)
+    except EndedBySignal as ended:
+        _ = signal.signal(ended.number, signal.SIG_DFL)
+        signal.raise_signal(ended.number)
+        return 128 + ended.number
 
 
 if __name__ == "__main__":
