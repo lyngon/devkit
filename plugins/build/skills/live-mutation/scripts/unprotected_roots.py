@@ -38,6 +38,7 @@ ONE_LINE = re.compile(
     rf" *(?:-(?:\s+|$))*(?:{KEY}\s*)?(?:{DOUBLE_QUOTED}|{SINGLE_QUOTED}|{PLAIN_SCALAR})?\s*(?:(?<!\S)#.*)?"
 )
 TOP_LEVEL = re.compile(rf"{KEY}|-(?=\s|$)")
+LINE_BREAK = re.compile(r"\r\n?|\n")
 
 
 class GitError(Exception):
@@ -87,9 +88,10 @@ def plain_directory(text: str) -> str:
 def frontmatter(text: str) -> list[str]:
     """Return the lines between a file's opening and closing `---`, none when it opens with no `---`.
 
-    Raises UnreadableError for frontmatter that never closes and names unprotected-roots.
+    The lines end where YAML 1.2 breaks them, at a CR, an LF or both. Raises UnreadableError for frontmatter that
+    never closes and names unprotected-roots.
     """
-    lines = text.splitlines()
+    lines = LINE_BREAK.split(text)
     if not lines or lines[0].rstrip() != "---":
         return []
     end = next((number for number, line in enumerate(lines) if number > 0 and line.rstrip() == "---"), None)
