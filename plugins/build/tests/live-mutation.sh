@@ -1188,7 +1188,7 @@ for _ in $(seq 600); do
   sleep 0.1
 done
 kill -KILL "$run_pid" 2>/dev/null || true
-wait "$run_pid" || true
+wait "$run_pid" 2>/dev/null || true
 : >"$repository/go-on"
 for _ in $(seq 600); do
   [[ -e "$repository/finished" ]] && break
