@@ -728,12 +728,13 @@ rule broken-flow-across-lines.md "description: {text: the old list," "unprotecte
 rule broken-key-with-spaces.md "paths:" '  - the old list: "infra/staging' "unprotected-roots:" "  - infra/production" '"'
 rule broken-sequence-at-the-top.md "- the old list" "unprotected-roots:" "  - infra/production"
 rule broken-document-end.md "paths:" '  - "**/*.tf"' "..." "unprotected-roots:" "  - infra/production"
+rule broken-line-separator.md $'description: the old list\xe2\x80\xa8unprotected-roots:' "  - infra/production"
 publish
 set_level infra/staging
 propose_tofu staging-logs --opentofu infra/staging
 broken=()
 for file in absolute climbs comment document-end empty flow-across-lines flow glob indent indented-comment \
-  key-with-spaces nested quoted-across-lines scalar sequence-at-the-top single-quoted-across-lines; do
+  key-with-spaces line-separator nested quoted-across-lines scalar sequence-at-the-top single-quoted-across-lines; do
   broken+=('`\.claude/rules/broken-'"$file"'\.md` at `[0-9a-f]{40}` names `unprotected-roots:` in a form the tool does not read, since '"$rest_of_line")
   expect "frontmatter of broken-$file.md that is no list of plain directories makes the proposal wait" 0 \
     'The run waits for the owner.s go-ahead:.*- `\.claude/rules/broken-'"$file"'\.md` at `[0-9a-f]{40}` names `unprotected-roots:` in a form the tool does not read'
