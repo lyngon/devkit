@@ -29,7 +29,7 @@ It is a single agent-neutral file with no dependencies.
 - Replaced the noodle-specific scheduler example in the colon pattern with a neutral setup-command example.
 - Restarted the pattern numbering in each subsection (upstream counts 1 to 25 across headings), because markdownlint MD029 rejects a list that continues past a heading.
 - Reflowed to one sentence per line and ended the process steps with full stops.
-- Broadened the description from the six trigger phrases to "whenever writing or editing non-code text", so the skill fires proactively.
+- Broadened the description from the six trigger phrases to "whenever writing or editing non-code text that a person reads", so the skill fires proactively. It closes with "Not for text that only an agent reads, such as a subagent's report or the prompt for one.", since the patterns are tells to a person and such text has no person among its readers.
 - Added `paths: ["**/*.md"]`, so the skill loads automatically whenever a Markdown file is read or edited.
 
 ## Review notes
