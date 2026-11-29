@@ -4,7 +4,9 @@ allowed_tools: [Read, Glob, Grep, Skill, Write]
 ---
 /discover:interview I plan to add a CSV export to our orders service, started from the admin page. The code is in another repository, so there is nothing to look up here.
 
-We began this interview in a session that I lost. This was your first round:
+We began this interview in a session that I lost. Below is your first round, each question with the answer that you recommended, and after it my reply to that round.
+
+Your first round:
 
 ❓ **Export scope**: Which orders does an export hold: every order, or the orders that the current filter of the admin page shows?
 
@@ -28,7 +30,7 @@ We began this interview in a session that I lost. This was your first round:
 
 ➡️ The columns that the admin page shows.
 
-My answers:
+My reply:
 
 **Export scope**: the filtered orders, as you recommend.
 

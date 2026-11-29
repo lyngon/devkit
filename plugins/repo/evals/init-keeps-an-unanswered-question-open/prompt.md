@@ -7,23 +7,25 @@ allowed_tools: [Read, Glob, Grep, Skill]
 
 This directory is empty: no files, no commits and no remote. No shell is available in this session, so take that as the inventory.
 
-We began this interview in a session that I lost. This was your first round:
+We began this interview in a session that I lost. Below is your first round, each question with the answer that you recommended, and after it my reply to that round.
+
+Your first round:
 
 ❓ **Failure in a year**: What would make this repository a failure twelve months from now?
 
-➡️ The harbour offices still type tide tables by hand because the predictions are off by more than 5 centimetres.
+➡️ Nobody uses what it produces.
 
 ---
 
 ❓ **Problem**: What goes wrong today without this repository, and for whom?
 
-➡️ Each harbour office computes its own tide table in a spreadsheet, and the tables disagree.
+➡️ I cannot recommend one. Name the people and what they do by hand today.
 
 ---
 
 ❓ **Non-goals**: What will this repository never do, even if asked?
 
-➡️ No weather forecast, no storm surge warning and no navigation advice.
+➡️ Name at least one thing that a reader would expect of it and that it leaves out.
 
 ---
 
@@ -41,7 +43,7 @@ We began this interview in a session that I lost. This was your first round:
 
 ❓ **Artifact audience**: Who consumes what the repository produces?
 
-➡️ The websites of the harbour offices, through an HTTP API.
+➡️ Other services, through an API.
 
 ---
 
@@ -59,24 +61,24 @@ We began this interview in a session that I lost. This was your first round:
 
 ❓ **Artifacts**: Which separate artifacts does the repository produce today?
 
-➡️ One HTTP service that serves tide predictions.
+➡️ One service.
 
-My answers:
+My reply:
 
-**Failure in a year**: as you recommend.
+**Failure in a year**: the harbour offices still type their tide tables by hand, because our predictions are off by more than 5 centimetres.
 
-**Problem**: as you recommend.
+**Problem**: each harbour office computes its own tide table in a spreadsheet, and the tables disagree.
 
-**Non-goals**: those three, as you recommend.
+**Non-goals**: no weather forecast, no storm surge warning and no navigation advice.
 
 **Repository audience**: one team at Lyngon, as you recommend.
 
-**Artifact audience**: as you recommend.
+**Artifact audience**: the websites of the harbour offices, through an HTTP API.
 
 **Technologies**: Python with uv, nothing else.
 
 **Structure**: yes, the repository adopts it.
 
-**Artifacts**: one HTTP service, as you recommend.
+**Artifacts**: one HTTP service that serves tide predictions.
 
 Go on with the interview from here.
