@@ -34,6 +34,6 @@ My answers:
 
 **Delivery**: no, a direct download in the browser.
 
-**Column set**: yes.
+**Column set**: the columns that the admin page shows, as you recommend.
 
 Go on with the interview from here.

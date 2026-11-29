@@ -63,20 +63,20 @@ We began this interview in a session that I lost. This was your first round:
 
 My answers:
 
-**Failure in a year**: yes, that.
+**Failure in a year**: as you recommend.
 
-**Problem**: yes.
+**Problem**: as you recommend.
 
-**Non-goals**: yes, those three.
+**Non-goals**: those three, as you recommend.
 
-**Repository audience**: yes.
+**Repository audience**: one team at Lyngon, as you recommend.
 
-**Artifact audience**: yes.
+**Artifact audience**: as you recommend.
 
 **Technologies**: Python with uv, nothing else.
 
-**Structure**: yes.
+**Structure**: yes, the repository adopts it.
 
-**Artifacts**: one HTTP service, as you say.
+**Artifacts**: one HTTP service, as you recommend.
 
 Go on with the interview from here.
