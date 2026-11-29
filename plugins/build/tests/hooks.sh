@@ -1041,7 +1041,6 @@ numbers_pass() {
   check "$1: prints nothing, so the turn ends" equals "$out$err" ""
 }
 
-# numbers_sent_back <label> <the numbers that the reason names> <message> <line that the reason quotes>...
 numbers_sent_back() {
   local label=$1 numbers=$2 message=$3 quoted
   quoted=$(printf '> %s\n' "${@:4}")
