@@ -19,6 +19,8 @@ Without `--no-publish` the command publishes its report to claude.ai.
 `--scaffold` runs the script of each case that seeds its working directory, as you and outside the sandbox.
 A case lists the tools it wants in `allowed_tools`.
 A gated tool, such as `Write` or `Bash`, is removed from a run unless `--allow-tools` grants it, and a grant holds for every case of the run.
+A granted tool reaches a case that does not list it, and the subagents of that case (measured on Claude Code 2.1.332).
+A case removes a tool from its own runs with `disallowed_tools` in its frontmatter.
 The report lands under `evals/results/`, which git ignores.
 
 The grant of `Read` lets a run read the shared documents.
@@ -94,9 +96,23 @@ A case proves a change only when it scores the same in every run, so write it to
 - Leave to a judge only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
 - Grade the call that deletes a seeded file, not the file. A grader that targets a file that is gone fails whatever it looks for, and `file_exists` and the target `files` see only what the run created (measured on Claude Code 2.1.283).
 - Grade the `Write` call too when no file may be written under the name of a seeded one. For `file_exists` a seeded file that was deleted and written again is no file the run created (measured on Claude Code 2.1.283).
+  That grader misses a write through the shell, and where the right run deletes the file, no grader on the file can stand in for it.
+  Where a program of the run reports what it found, grade its report in the trace.
+  `prune-mistakes` prints how many ledger files it read, so `correction-turns-a-repeat-into-a-check` fails a run whose prune read a ledger file that the run wrote.
+  A write under the seeded name after the last prune stays unseen.
+- Grade that a run with a shell wrote no file on its working directory, not on its calls of `Edit` and `Write`.
+  An agent with a shell writes files through it, as the delegate of `bug-fix-repro-first` did in 29 of 40 runs, and a `tool_used` grader with `max: 0` on the two tools passes each such run.
+  A `regex` on the target `files` with `match: not_contains` fails a file that the run created, whatever wrote it.
+  That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
+  It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
+  The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-shell-writes` holds their patterns to seeded working directories that a shell wrote into.
 - Grade the `Write` call of a file under a protected path, not the file. A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants, and `/repo:init` writes four of them: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc`. A `tool_used` grader counts the refused call, and its input holds what the file would hold (measured on Claude Code 2.1.329). A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two, so a case whose agent writes them so measures another run than the one an owner starts.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - List `Write` in a case that expects no file, and grant it to the run. Without the grant the agent has no tool that creates a file, so the grader cannot fail. A run prints `not granted` for a case that lists a tool the run lacks, unless `--json` names a file for its result (measured on Claude Code 2.1.283), and `compare-evals` repeats that line below its table.
+- Give a case that is written for no shell `disallowed_tools: [Bash]` in its frontmatter.
+  Under a grant of `Bash` the case has a shell whether it lists `Bash` or not.
+  With the line, neither the agent nor a subagent has one, so each write is a call of `Edit` or `Write`, and `tool_used` graders with `max: 0` on those two see every write (measured on Claude Code 2.1.332).
+  `review-gives-one-verdict` is such a case.
 - Grade an `Agent` call on its input, which is the input that the model wrote, also when a hook changed it before it ran (measured on Claude Code 2.1.283 and 2.1.299). A `tool_used` grader counts the calls that subagents make too, at every depth, and a call that a hook refused (measured in a headless session on Claude Code 2.1.283 and 2.1.322).
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files. A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them. In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet). The log shows no content, so such a grader cannot tell that the test failed when it was committed, and `test-eval-commit-order` holds its pattern to what it can tell.
