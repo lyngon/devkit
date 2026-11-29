@@ -2,9 +2,10 @@
 name: unslop
 description: >-
   Remove AI writing patterns from prose and give it a voice. Use whenever writing or
-  editing non-code text (docs, READMEs, decision records, posts, commit messages, PR descriptions),
-  before handing it over, and on request: "unslop", "humanize", "make this sound human",
-  "clean up this writing", "edit for voice", "de-AI this text".
+  editing non-code text that a person reads (docs, READMEs, decision records, posts, commit
+  messages, PR descriptions), before handing it over, and on request: "unslop", "humanize",
+  "make this sound human", "clean up this writing", "edit for voice", "de-AI this text".
+  Not for text that only an agent reads, such as a subagent's report or the prompt for one.
 paths:
   - "**/*.md"
 ---
