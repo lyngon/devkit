@@ -517,7 +517,8 @@ expect_waits() {
 
 new_tofu_repository
 module infra/staging-old
-rule sandbox.md "unprotected-roots:" "  - infra/staging"
+rule sandbox.md "description: The owner's sandbox, with \"staging\" in it # for people" "paths:" \
+  '  - "infra/staging/**"' "  - 'the owner''s notes/**'" "unprotected-roots:" "  - infra/staging"
 rule plain.md "paths:" '  - "**/*.tf"'
 publish
 declared=$(git -C "$repository" rev-parse refs/remotes/origin/HEAD)
@@ -721,11 +722,18 @@ rule broken-nested.md "unprotected-roots:" "  - path: infra/staging"
 rule broken-indent.md "unprotected-roots:" "  - infra/staging" "    - infra/production"
 rule broken-comment.md "unprotected-roots:" "  - infra/staging" "# - infra/production" "  - infra/sandbox"
 rule broken-indented-comment.md "unprotected-roots:" "  - infra/staging" "  # - infra/production" "  - infra/sandbox"
+rule broken-quoted-across-lines.md 'description: "the old list' "unprotected-roots:" "  - infra/production" '"'
+rule broken-single-quoted-across-lines.md "description: 'the old list" "unprotected-roots:" "  - infra/production" "'"
+rule broken-flow-across-lines.md "description: {text: the old list," "unprotected-roots:" "  - infra/production" "}"
+rule broken-key-with-spaces.md "paths:" '  - the old list: "infra/staging' "unprotected-roots:" "  - infra/production" '"'
+rule broken-sequence-at-the-top.md "- the old list" "unprotected-roots:" "  - infra/production"
+rule broken-document-end.md "paths:" '  - "**/*.tf"' "..." "unprotected-roots:" "  - infra/production"
 publish
 set_level infra/staging
 propose_tofu staging-logs --opentofu infra/staging
 broken=()
-for file in absolute climbs comment empty flow glob indent indented-comment nested scalar; do
+for file in absolute climbs comment document-end empty flow-across-lines flow glob indent indented-comment \
+  key-with-spaces nested quoted-across-lines scalar sequence-at-the-top single-quoted-across-lines; do
   broken+=('`\.claude/rules/broken-'"$file"'\.md` at `[0-9a-f]{40}` names `unprotected-roots:` in a form the tool does not read, since '"$rest_of_line")
   expect "frontmatter of broken-$file.md that is no list of plain directories makes the proposal wait" 0 \
     'The run waits for the owner.s go-ahead:.*- `\.claude/rules/broken-'"$file"'\.md` at `[0-9a-f]{40}` names `unprotected-roots:` in a form the tool does not read'
