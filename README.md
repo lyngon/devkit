@@ -53,7 +53,8 @@ What this repository is for, for whom, and what done means is in [INTENT.md](INT
 │   └── rules/              this repository's principles, one per file, loaded by path
 ├── docs/
 │   ├── conventions/        conventions too long for a rule file, such as how to write and run evals
-│   └── decisions/          decisions about this repository that the code cannot show
+│   ├── decisions/          decisions about this repository that the code cannot show
+│   └── mistakes/           the mistake ledger, one file per mistake an agent made in this repository
 ├── INTENT.md               what the repository is for, for whom, and what done means
 └── CONCEPTS.md             the terms used in this repository
 ```
