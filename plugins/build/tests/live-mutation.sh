@@ -11,7 +11,8 @@ opentofu=$2
 devkit=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 script=$devkit/plugins/build/skills/live-mutation/scripts/live-mutation.py
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+exec 3>&2 2>>"$tmp/stderr"
+trap 'cat "$tmp/stderr" >&3; rm -rf "$tmp"' EXIT
 failures=0
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com
@@ -1440,6 +1441,13 @@ fi
 tofu_mutation session-one record staging-spare
 expect "the record of a run of a -target plan is written" 0 'session-one/staging-spare/record-1\.md'
 expect_secrets_kept "a -target plan of the OpenTofu form, run and recorded"
+
+if [[ -s "$tmp/stderr" ]]; then
+  fail "a run of these tests prints nothing to stderr" "it printed:"$'\n'"$(<"$tmp/stderr")"
+  : >"$tmp/stderr"
+else
+  pass "a run of these tests prints nothing to stderr"
+fi
 
 if ((failures > 0)); then
   echo "test-live-mutation: $failures failure(s)" >&2
