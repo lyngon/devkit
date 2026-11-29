@@ -1380,7 +1380,7 @@ check "an environment that does not build at base: runs nothing" equals "$calls"
 
 # A signal that ends a process ends the run too, and then the program, as the
 # signal ends a process. A terminal sends SIGINT on Ctrl-C and SIGHUP when it
-# closes, and TaskStop of Claude Code sends SIGTERM (measured on 2.1.329).
+# closes, and TaskStop of Claude Code sends SIGTERM (measured on 2.1.332).
 repo=$(two_commits)
 : >"$repo/canned-hang"
 commit "$repo" "chore: a run that never ends"
