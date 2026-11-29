@@ -62,14 +62,6 @@ What this repository is for, for whom, and what done means is in [INTENT.md](INT
 └── CONCEPTS.md             the terms used in this repository
 ```
 
-## Flows
-
-Every session starts with the standing instructions, which the hook of the `build` plugin prints: when to ask, how a change is branched, checked and handed over, when to read the principles and record a mistake, and when a session moves to a worktree of its own.
-Under them the agent decides and acts, and invokes each skill whose trigger matches.
-`/build:auto` with a task switches the mode on for that task, with its playbooks and its delegate, and only the operator starts it.
-`/discover:approach` is the owner's gate on a design, and `/discover:brainstorm` writes nothing.
-Every change ends with `build:pull-request`, which opens the pull request that the owner reviews and merges.
-
 ## Plugins
 
 Generated from the marketplace manifest by `scripts/render-plugin-list.sh`; do not edit between the markers.
