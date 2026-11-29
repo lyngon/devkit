@@ -106,8 +106,7 @@ def require_mapping(front: ct.Sequence[str]) -> None:
     """Raise UnreadableError for frontmatter that the tool cannot read line by line as a mapping.
 
     Every line at the start of one is a key, or an item under a key above it, and every value ends on its line as a
-    plain or quoted scalar, or stands below its key. A value that goes on past its line, such as a quoted scalar or a
-    flow collection, can carry a line that reads as a key and is text.
+    plain or quoted scalar, or stands below its key.
     """
     keyed = False
     for line in front:
