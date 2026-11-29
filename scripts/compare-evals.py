@@ -40,6 +40,7 @@ gave one, it prints the table of the base run, which was paid for, and exits
 import argparse
 import collections
 import collections.abc as ct
+import contextlib
 import dataclasses
 import errno
 import json
@@ -478,6 +479,26 @@ def runtime_directory(environment: ct.Mapping[str, str]) -> pathlib.Path:
         f"such as /run/user/{os.getuid()}.",
     )
     raise CompareError(" ".join(words))
+
+
+@contextlib.contextmanager
+def scratch_directory() -> ct.Generator[pathlib.Path]:
+    """Yield a directory of its own in the runtime directory, and remove it on the way out with ENDING_SIGNALS held.
+
+    A signal that came during the removal would stop it halfway, so a signal
+    that comes then is held until the directory is gone. The removal of
+    TemporaryDirectory also removes a read-only sandbox, which a plain
+    shutil.rmtree does not. Raises CompareError as runtime_directory does.
+    """
+    scratch = tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ), delete=False)
+    try:
+        yield pathlib.Path(scratch.name)
+    finally:
+        mask_before = signal.pthread_sigmask(signal.SIG_BLOCK, ENDING_SIGNALS)
+        try:
+            scratch.cleanup()
+        finally:
+            _ = signal.pthread_sigmask(signal.SIG_SETMASK, mask_before)
 
 
 def run_temporary(scratch: pathlib.Path) -> pathlib.Path:
@@ -985,8 +1006,7 @@ def compare(options: Options) -> Comparison:
         "",
     )
 
-    with tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ)) as directory:
-        scratch = pathlib.Path(directory)
+    with scratch_directory() as scratch:
         check_room_for_sandbox(scratch)
         at_head_checkout = clone_of(root, working_tree_commit(root, scratch), scratch / "head")
         at_base_checkout = clone_of(root, base_commit, scratch / "base")
