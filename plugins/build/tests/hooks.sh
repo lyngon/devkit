@@ -789,7 +789,7 @@ wake_up='[{"id": "c1", "schedule": "*/20 * * * *", "recurring": true, "prompt": 
 
 run_turn_end() {
   local event=$1 message=$2 cwd=$3 tasks=${4:-$no_task} crons=${5:-$no_task} stop_hook_active=${6:-false} command
-  command=$(jq -r --arg event "$event" '.hooks[$event][].hooks[].command' "$root/hooks/hooks.json")
+  command=$(jq -r --arg event "$event" '.hooks[$event][].hooks[].command | select(contains("/hooks/turn-ends-with-a-status-marker.py"))' "$root/hooks/hooks.json")
   jq -n --arg event "$event" --arg message "$message" --arg cwd "$cwd" --argjson tasks "$tasks" --argjson crons "$crons" \
     --argjson active "$stop_hook_active" \
     '{session_id: "s", transcript_path: "/dev/null", cwd: $cwd, permission_mode: "default", hook_event_name: $event,
@@ -903,7 +903,7 @@ check "a subagent's report with a marker: sent back" json_equals "$out" \
 
 jq -n --arg cwd "$outside" '{session_id: "s", cwd: $cwd, hook_event_name: "Stop", stop_hook_active: false, last_assistant_message: "Done."}' >"$tmp/stdin"
 code=0
-out=$(env -i PATH="$script_tools" CLAUDE_PLUGIN_ROOT="$root" "$tools/bash" -c "$(jq -r '.hooks.Stop[].hooks[].command' "$root/hooks/hooks.json")" <"$tmp/stdin" 2>"$tmp/stderr") || code=$?
+out=$(env -i PATH="$script_tools" CLAUDE_PLUGIN_ROOT="$root" "$tools/bash" -c "$(jq -r '.hooks.Stop[].hooks[].command | select(contains("/hooks/turn-ends-with-a-status-marker.py"))' "$root/hooks/hooks.json")" <"$tmp/stdin" 2>"$tmp/stderr") || code=$?
 err=$(<"$tmp/stderr")
 check "an input without background_tasks: exits 1" equals "$code" 1
 check "an input without background_tasks: names the missing list" equals "$out$err" \
@@ -1020,6 +1020,74 @@ fixture_git -C "$gone" remote set-url origin "$turn_end/no-such-origin.git"
 turn_sent_back_for "complete where origin cannot be fetched" \
   "$(turn_sent_back "It ends with $complete. The hook cannot show that the checkout around $gone holds nothing that origin lacks, since git fetch failed: fatal: '$turn_end/no-such-origin.git' does not appear to be a git repository." "$pick_one")" \
   "$(complete_in)" "$gone"
+
+numbers_command=$(jq -r '.hooks.Stop[].hooks[].command | select(contains("/hooks/numbers-say-issue-or-pr.py"))' "$root/hooks/hooks.json")
+check "the hook on numbers does not run at the end of a subagent" equals \
+  "$(jq -r '[.hooks.SubagentStop[].hooks[].command | select(contains("/hooks/numbers-say-issue-or-pr.py"))] | length' "$root/hooks/hooks.json")" 0
+
+run_numbers_hook() {
+  local message=$1 stop_hook_active=${2:-false}
+  jq -n --arg message "$message" --argjson active "$stop_hook_active" --arg cwd "$outside" \
+    '{session_id: "s", transcript_path: "/dev/null", cwd: $cwd, permission_mode: "default", hook_event_name: "Stop",
+      stop_hook_active: $active, last_assistant_message: $message, background_tasks: [], session_crons: []}' >"$tmp/stdin"
+  code=0
+  out=$(env -i PATH="$script_tools" CLAUDE_PLUGIN_ROOT="$root" "$tools/bash" -c "$numbers_command" <"$tmp/stdin" 2>"$tmp/stderr") || code=$?
+  err=$(<"$tmp/stderr")
+}
+
+numbers_pass() {
+  run_numbers_hook "$2"
+  check "$1: exits 0" equals "$code" 0
+  check "$1: prints nothing, so the turn ends" equals "$out$err" ""
+}
+
+# numbers_sent_back <label> <the numbers that the reason names> <message> <line that the reason quotes>...
+numbers_sent_back() {
+  local label=$1 numbers=$2 message=$3 quoted
+  quoted=$(printf '> %s\n' "${@:4}")
+  run_numbers_hook "$message" "${stop_hook_active:-false}"
+  check "$label: exits 0" equals "$code" 0
+  check "$label: sent back" json_equals "$out" "$(jq -n --arg numbers "$numbers" --arg quoted "$quoted" \
+    '{decision: "block", reason: "The message holds a number that does not say whether it is an issue or a pull request (\($numbers)), in these lines:\n\($quoted)\nWrite the whole message again with the word right before each such number, as in issue #456 and PR #567, and with a word for every number, as in issue #555 and issue #556. A number of another repository names that repository too, as in issue #77 on `acme/orders`. Put a quote that must keep its form in code font, write a number that is neither in words, and change nothing else. The principle `name-things` holds the rule."}')"
+}
+
+numbers_pass "the word before each number" \
+  "Issue #456 is fixed and PR #567 is ready for your review. Found on the way: issue #555 and issue #556.
+$your_move"
+numbers_pass "a pull request spelled out, at the start of a sentence and inside one" \
+  "Pull request #567 is open. It rests on pull request #560."
+numbers_pass "a number of another repository" "The fix waits for issue #77 on \`acme/orders\`."
+numbers_pass "a number as the text of a link, with the word inside the link or before it" \
+  "See [issue #456](https://github.com/acme/orders/issues/456) and PR [#567](https://github.com/acme/orders/pull/567)."
+numbers_pass "a message without a number" "The fix is committed and the full check passes."
+numbers_pass "numbers in code alone" "The log holds this commit:
+\`\`\`text
+b101fe4 fix(evals): grade the commit on the log of HEAD (#289)
+\`\`\`
+Its subject ends with \`(#289)\`."
+numbers_pass "a number sign in an address, a link target, a colour and an entity" \
+  "Read https://example.com/notes#3 and [the third note](notes.md#3). The colour #1a2b3c stays, and so does &#8212;."
+
+numbers_sent_back "a bare number" "#456" "#456 is fixed." "#456 is fixed."
+numbers_sent_back "one word before two numbers" "#555, #556" \
+  "The pull request is open.
+Found on the way: issues #555 and #556.
+$your_move" "Found on the way: issues #555 and #556."
+numbers_sent_back "a bare number beside one that says which" "#456" "PR #567 closes #456." "PR #567 closes #456."
+numbers_sent_back "a bare number as the text of a link" "#456" \
+  "See [#456](https://github.com/acme/orders/issues/456)." "See [#456](https://github.com/acme/orders/issues/456)."
+numbers_sent_back "a number behind the name of its repository" "#77" \
+  "It waits for acme/orders#77." "It waits for acme/orders#77."
+numbers_sent_back "a bare number in prose beside the same number in code" "#289" \
+  "The commit \`fix (#289)\` is on main, so #289 is merged." "The commit \`fix (#289)\` is on main, so #289 is merged."
+numbers_sent_back "the same bare number on two lines, after a fence" "#12, #13" \
+  "\`\`\`text
+closes #11
+\`\`\`
+#12 and #13 are open.
+I merge #12 first." "#12 and #13 are open." "I merge #12 first."
+stop_hook_active=true numbers_sent_back "a bare number after the hook sent the message back" "#456" \
+  "#456 is fixed." "#456 is fixed."
 
 auditor_matcher=$(jq -r '.hooks.PreToolUse[] | select(.hooks[].command | contains("/hooks/auditor-deletes-only-comments.py")) | .matcher' "$root/hooks/hooks.json")
 check "the auditor's hook matches the tools that write files" equals "$auditor_matcher" "Edit|Write|NotebookEdit|Bash"
