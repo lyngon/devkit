@@ -396,8 +396,6 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-forge.sh" "$@"'';
   };
 
-  # Fixture tests for the graders that read the order of a run's commits from
-  # the log of HEAD, against repositories seeded as the cases seed a run.
   testEvalCommitOrder = pkgs.writeShellApplication {
     name = "test-eval-commit-order";
     runtimeInputs = [
