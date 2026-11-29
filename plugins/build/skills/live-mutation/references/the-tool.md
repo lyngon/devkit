@@ -127,6 +127,10 @@ unprotected-roots:
 - When no remote is named `origin`, when origin cannot be reached, when its HEAD names no branch, or when `refs/remotes/origin/HEAD` is missing or names another branch or commit, no root module counts as unprotected, and the reason says what differed. Fetch origin, run `git remote set-head origin --auto` and propose again.
 - A directory covers every root module at it or below it, matched on whole path components, so `environments/staging` covers `environments/staging/eu` and not `environments/staging-old`.
 - The key stands once, on a line `unprotected-roots:` alone, and a block list follows it with one item per directory. An item is a plain relative directory of letters, digits, `_`, `.`, `-` and `/`, with no `..` and no glob. No comment stands between the key and the next key, at any indent.
+- The tool reads the frontmatter of a rule file that names `unprotected-roots` line by line, as a mapping.
+  Each line at the left margin is a key, or an item under a key above it.
+  Each value is a plain or quoted scalar that ends on its line, or stands below its key.
+  The tool does not read any other value, such as a quoted scalar that spans lines, a flow collection, a block scalar or an anchor, since a value that goes on past its line can hold a line that looks like `unprotected-roots:` and is text.
 - A rule file that names `unprotected-roots` in any other form makes every proposal of the OpenTofu form wait, and the reason names the file. A rule file without the key counts for nothing.
 - The reader is `scripts/unprotected_roots.py`, beside the tool, which imports it.
 

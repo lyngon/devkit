@@ -349,10 +349,7 @@ def commit_of(root: pathlib.Path, revision: str) -> str | None:
 
 
 def commit_has_case(root: pathlib.Path, commit: str, directory: str) -> bool:
-    """Whether the commit holds a case in the directory, a path from the root.
-
-    A case is a directory with a `prompt.md`, as the README defines one.
-    """
+    """Whether the commit holds a case in the directory, a path from the root."""
     return git(root, "cat-file", "-e", f"{commit}:{directory}/prompt.md").returncode == 0
 
 
