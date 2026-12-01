@@ -1,7 +1,6 @@
 # The paths of its working directory at which the sandbox of an eval run puts a
 # character device, read from a run on Claude Code 2.1.332. git lists a device
-# as untracked and fails to add it, so the hook beside this file names it to
-# git as the excludes file of every command of a run.
+# as untracked and fails to add it.
 /.bash_profile
 /.bashrc
 /.eval-artifacts

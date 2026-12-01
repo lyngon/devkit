@@ -46,15 +46,18 @@ after_env_file() {
 }
 
 # The sandbox of a run puts a character device at each of these paths of the
-# working directory (measured on Claude Code 2.1.332). A file that nobody may
-# read stands in for a device here: git lists either as untracked and fails to
-# add it.
+# working directory (measured on Claude Code 2.1.332).
 devices_of_a_run=(
   .bash_profile .bashrc .eval-artifacts .gitconfig .gitmodules .idea .mcp.json .profile .ripgreprc .vscode
   .zprofile .zshrc .claude/agents .claude/commands .claude/hooks .claude/launch.json .claude/loop.md
   .claude/output-styles .claude/routines .claude/scheduled_tasks.json .claude/settings.json
   .claude/settings.local.json .claude/skills .claude/workflows
 )
+
+put_an_unreadable_file_in_place_of_a_device() {
+  : >"$1"
+  chmod 000 "$1"
+}
 
 a_repository_as_a_run_finds_it() {
   local device
@@ -65,8 +68,7 @@ a_repository_as_a_run_finds_it() {
   git -C "$repository" -c user.name=seed -c user.email=seed@example.com commit -q -m "chore: seed the repository"
   mkdir "$repository/.claude"
   for device in "${devices_of_a_run[@]}"; do
-    : >"$repository/$device"
-    chmod 000 "$repository/$device"
+    put_an_unreadable_file_in_place_of_a_device "$repository/$device"
   done
   echo new >"$repository/new.txt"
 }

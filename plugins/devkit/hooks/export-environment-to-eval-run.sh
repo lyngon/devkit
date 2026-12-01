@@ -27,8 +27,7 @@
 # .claude/settings.json. git lists a device as untracked and fails to add it,
 # so `git add -A` ends with status 128 in a run (Claude Code 2.1.332, issue
 # #297). So the hook also names devices-of-a-run.gitignore to git as its
-# excludes file. The numbered GIT_CONFIG_ variables carry it, counted on from
-# those that the environment of a command holds already.
+# excludes file.
 #
 # The hook prints its lines on stderr and exits 0.
 set -euo pipefail
