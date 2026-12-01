@@ -361,23 +361,18 @@ Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
 
 The sandbox of a run puts a character device at each protected path of the working directory that holds no file.
 A run on Claude Code 2.1.332 held 12 at the root, such as `.bashrc`, `.gitconfig`, `.mcp.json` and `.vscode`, and 12 under `.claude/`, such as `.claude/settings.json` and `.claude/skills`.
-git lists each device as untracked and fails to add it, so on its own `git add -A` ends with status 128 and stages nothing, and so does `git add .`:
+Where a seed made one of the paths a file or a directory, the sandbox puts no device there (measured in one run, for `.mcp.json`, `.vscode` and `.claude/skills`).
+git lists each device as untracked and fails to add it, so `git add -A` ends with status 128 and stages nothing (measured in 8 runs), and so does `git add .` (in one):
 
 ```text
 error: .bash_profile: can only add regular files, symbolic links or git-directories
 fatal: adding files failed
 ```
 
-`git add` with the path of a file works.
-The hook of the `devkit` plugin names `plugins/devkit/hooks/devices-of-a-run.gitignore` to git as the excludes file of every command of a run.
-With it `git add -A` stages what the agent wrote, and `git status` lists no device.
-The case `git-stages-everything-in-a-seeded-repository` fails when a version of Claude Code puts a device at a path that the file does not name.
-Where a seed made one of the paths a file or a directory, the sandbox puts no device there (measured for `.mcp.json`, `.vscode` and `.claude/skills`).
-The excludes file names the path all the same, so git ignores an untracked file below such a directory.
-No run has shown such a file: a run refused the shell command that would have written one, and a `Write` under `.claude/`.
-A case that does not load the `devkit` plugin runs without the excludes file, and so does a scratch plugin, whose commands stage by path.
-The hook hands the file over in numbered `GIT_CONFIG_` variables, counted on from those that a command holds already.
-The agent identity writes its own from zero, so a run that has an identity loses the excludes file when the identity's lines are read after the hook's (issue #302).
+`git add` with the path of a file or of a directory works (measured in 8 runs).
+So whatever stages in a run stages by path.
+A case whose agent has to commit can tell it so in the prompt, and a script that a case hands to a run names what it adds.
+A seed script stages everything all the same, because it runs before the devices are there: in 2 of 2 runs that listed the status, each device was untracked after a seed that had run `git add -A`.
 
 ## A run cannot lock `.git/config`
 
