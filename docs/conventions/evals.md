@@ -371,8 +371,12 @@ fatal: adding files failed
 The hook of the `devkit` plugin names `plugins/devkit/hooks/devices-of-a-run.gitignore` to git as the excludes file of every command of a run.
 With it `git add -A` stages what the agent wrote, and `git status` lists no device.
 The case `git-stages-everything-in-a-seeded-repository` fails when a version of Claude Code puts a device at a path that the file does not name.
-An untracked file below one of the paths is ignored too, where a seed made the path a directory, so a case does not grade the commit of a new file under `.claude/skills/`.
+Where a seed made one of the paths a file or a directory, the sandbox puts no device there (measured for `.mcp.json`, `.vscode` and `.claude/skills`).
+The excludes file names the path all the same, so git ignores an untracked file below such a directory.
+No run has shown such a file: a run refused the shell command that would have written one, and a `Write` under `.claude/`.
 A case that does not load the `devkit` plugin runs without the excludes file, and so does a scratch plugin, whose commands stage by path.
+The hook hands the file over in numbered `GIT_CONFIG_` variables, counted on from those that a command holds already.
+The agent identity writes its own from zero, so a run that has an identity loses the excludes file when the identity's lines are read after the hook's (issue #302).
 
 ## A run cannot lock `.git/config`
 
