@@ -356,6 +356,24 @@ It answers the commands that filing an issue and opening a pull request take, fo
 The scaffold script of `pull-request-body` seeds the working directory as that case does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
 Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
 
+## The working directory of a run holds devices of the sandbox
+
+The sandbox of a run puts a character device at each protected path of the working directory that holds no file.
+A run on Claude Code 2.1.332 held 12 at the root, such as `.bashrc`, `.gitconfig`, `.mcp.json` and `.vscode`, and 12 under `.claude/`, such as `.claude/settings.json` and `.claude/skills`.
+git lists each device as untracked and fails to add it, so on its own `git add -A` ends with status 128 and stages nothing, and so does `git add .`:
+
+```text
+error: .bash_profile: can only add regular files, symbolic links or git-directories
+fatal: adding files failed
+```
+
+`git add` with the path of a file works.
+The hook of the `devkit` plugin names `plugins/devkit/hooks/devices-of-a-run.gitignore` to git as the excludes file of every command of a run.
+With it `git add -A` stages what the agent wrote, and `git status` lists no device.
+The case `git-stages-everything-in-a-seeded-repository` fails when a version of Claude Code puts a device at a path that the file does not name.
+An untracked file below one of the paths is ignored too, where a seed made the path a directory, so a case does not grade the commit of a new file under `.claude/skills/`.
+A case that does not load the `devkit` plugin runs without the excludes file, and so does a scratch plugin, whose commands stage by path.
+
 ## A run cannot lock `.git/config`
 
 The sandbox of a run binds `.git/config` read-only and a read-only device at `.git/config.lock` (read from the mounts of a live run on Claude Code 2.1.321).
