@@ -65,7 +65,8 @@ Everything else in the skill is written by Lyngon.
 - Renamed `grilling` to `interview`.
 - Description lists "interviewed" and "challenged" as triggers next to the upstream "grill" phrases.
 - Each question carries a name of two or three words, where upstream numbers the questions, and the template of a round follows. The user answers under the name and a later round refers to it.
-- Added the rule that a skipped question takes the recommended answer.
+- Added the rule that only the user's answer settles a decision. A question without an answer stays on the frontier and is asked again under its name before the new questions, whatever depends on it waits, and the interview ends when the user has answered every question.
+- Added that every round after the first opens with one line for each question of the round before it, holding the answer as the agent read it or the word `unanswered`. Told only to name the unanswered questions, the agent of the eval case `init-keeps-an-unanswered-question-open` asked the one question without an answer among nine again in 2 of 5 runs and called all nine answered in the other 3, and with the line for each question it asked again in 5 of 5 (sonnet, 2026-11-29).
 - Reflowed to one sentence per line.
 
 ## Review notes
