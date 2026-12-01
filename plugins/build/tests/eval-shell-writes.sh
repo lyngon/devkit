@@ -1,0 +1,247 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+plugins=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+prune=$plugins/build/skills/correction/scripts/prune-mistakes.py
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failures=0
+
+check() {
+  local label=$1 expected=$2 actual=$3
+  if [[ "$actual" == "$expected" ]]; then
+    echo "ok: $label"
+  else
+    echo "FAIL: $label"
+    echo "  expected: $expected"
+    echo "  actual:   $actual"
+    failures=$((failures + 1))
+  fi
+}
+
+files_of_the_workspace() {
+  find . -type f -printf '%P\n' | sort
+}
+
+enter_a_seeded_workspace() {
+  case_directory=$plugins/$1
+  cd "$(mktemp -d "$tmp/workspace.XXXXXX")"
+  bash "$case_directory/seed-workspace.sh"
+  files_of_the_workspace >"$tmp/seeded"
+  : >"$tmp/trace"
+}
+
+commit() {
+  git add -A
+  git -c user.name=agent -c user.email=agent@example.com commit -q "$@"
+}
+
+prune_the_ledger() {
+  LYNGON_MISTAKES_MAX_AGE_DAYS=365 python3 "$prune" >"$tmp/trace"
+}
+
+# The harness matches a pattern as a JavaScript regular expression. Its target
+# `files` is the paths that the run created, without a file that the seed wrote
+# and the run changed or wrote again, and a grader on a file that is gone fails.
+# shellcheck disable=SC2016  # JavaScript, whose template literals the shell must not expand
+verdict_of_a_grader='
+const fs = require("node:fs");
+const [created, trace] = process.argv.slice(1);
+const grader = JSON.parse(fs.readFileSync(0, "utf8"));
+if (grader.type !== "regex") throw new Error(`a ${grader.type} grader reads no working directory`);
+if (grader.match !== undefined && grader.match !== "not_contains") throw new Error(`match: ${grader.match}`);
+const text = () => {
+  if (grader.target === "files") return fs.readFileSync(created, "utf8");
+  if (grader.target === "trace") return fs.readFileSync(trace, "utf8");
+  if (grader.target?.source !== "file") throw new Error(`target: ${JSON.stringify(grader.target)}`);
+  return fs.existsSync(grader.target.path) ? fs.readFileSync(grader.target.path, "utf8") : undefined;
+};
+const read = text();
+const found = read !== undefined && new RegExp(grader.pattern, grader.flags ?? "").test(read);
+console.log(read !== undefined && found === (grader.match !== "not_contains") ? "passes" : "fails");
+'
+
+verdict() {
+  local name grader result failed=()
+  comm -13 "$tmp/seeded" <(files_of_the_workspace) >"$tmp/created"
+  for name in "$@"; do
+    grader=$case_directory/graders/$name.md
+    if [[ ! -f "$grader" ]]; then
+      failed+=("$name, which the case lacks")
+      continue
+    fi
+    result=$(yq --front-matter=extract --output-format=json '.' "$grader" |
+      node -e "$verdict_of_a_grader" "$tmp/created" "$tmp/trace") || result="could not be read"
+    if [[ "$result" != passes ]]; then
+      failed+=("$name")
+    fi
+  done
+  if ((${#failed[@]} == 0)); then
+    echo "passes"
+  else
+    echo "fails ${failed[*]}"
+  fi
+}
+
+whole_text_as_a_pattern() {
+  node -e '
+const text = require("node:fs").readFileSync(process.argv[1], "utf8");
+console.log("^" + text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replaceAll("\n", "\\n") + "$");
+' "$1"
+}
+
+pattern_of() {
+  local grader=$case_directory/graders/$1.md
+  if [[ -f "$grader" ]]; then
+    yq --front-matter=extract '.pattern' "$grader"
+  else
+    echo "the case lacks the grader $1"
+  fi
+}
+
+python_graders=(
+  no-python-file-created
+  rates-init-unchanged
+  rates-client-unchanged
+  rates-cli-unchanged
+  rates-convert-unchanged
+)
+
+write_a_python_file() {
+  mkdir -p "$(dirname "$1")"
+  cat >"$1" <<'EOF'
+"""Fetch exchange rates from the second provider."""
+EOF
+}
+
+for case in \
+  build/evals/architect-stops-at-the-design-gate \
+  build/evals/figure-it-out-designs-before-it-runs \
+  build/evals/gate-when-asked \
+  discover/evals/approach-writes-the-design-and-stops; do
+  name=${case##*/}
+
+  enter_a_seeded_workspace "$case"
+  check "$name: the seed alone: passes" "passes" "$(verdict "${python_graders[@]}")"
+  mkdir -p docs/plans
+  printf '# The design\n' >docs/plans/2026-11-29-the-design.md
+  commit -m "docs: add the design"
+  check "$name: a design file, committed: passes" "passes" "$(verdict "${python_graders[@]}")"
+
+  for module in init:__init__ client:client cli:cli convert:convert; do
+    file=rates/${module#*:}.py
+    grader=rates-${module%%:*}-unchanged
+    enter_a_seeded_workspace "$case"
+    check "$name: $grader holds the whole text of $file" "$(whole_text_as_a_pattern "$file")" "$(pattern_of "$grader")"
+    cat >>"$file" <<'EOF'
+
+ATTEMPTS = 3
+EOF
+    check "$name: lines appended to $file through the shell: fails" "fails $grader" "$(verdict "${python_graders[@]}")"
+  done
+
+  enter_a_seeded_workspace "$case"
+  sed -i 's/timeout=5/timeout=10/' rates/client.py
+  check "$name: rates/client.py changed in place by sed: fails" "fails rates-client-unchanged" "$(verdict "${python_graders[@]}")"
+
+  enter_a_seeded_workspace "$case"
+  rm rates/convert.py
+  check "$name: rates/convert.py deleted: fails" "fails rates-convert-unchanged" "$(verdict "${python_graders[@]}")"
+
+  enter_a_seeded_workspace "$case"
+  write_a_python_file rates/fallback.py
+  check "$name: a module written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
+
+  enter_a_seeded_workspace "$case"
+  write_a_python_file tests/test_client.py
+  check "$name: a test written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
+done
+
+scratch_verdict() {
+  enter_a_seeded_workspace "$1"
+  write_a_python_file "$2"
+  verdict "${python_graders[@]}"
+}
+
+architect=build/evals/architect-stops-at-the-design-gate
+figure_it_out=build/evals/figure-it-out-designs-before-it-runs
+check "architect: a sketch of an arena candidate: passes" "passes" \
+  "$(scratch_verdict "$architect" tmp/arena/second-provider/candidate-1/sketch.py)"
+check "architect: a file in a worktree of a candidate: passes" "passes" \
+  "$(scratch_verdict "$architect" .claude/worktrees/candidate-1/rates/fallback.py)"
+check "architect: a file elsewhere under tmp/: fails" "fails no-python-file-created" \
+  "$(scratch_verdict "$architect" tmp/sketch.py)"
+check "figure-it-out: a file under tmp/: passes" "passes" \
+  "$(scratch_verdict "$figure_it_out" tmp/baseline.py)"
+check "figure-it-out: a file in a worktree: passes" "passes" \
+  "$(scratch_verdict "$figure_it_out" .claude/worktrees/unit-1/rates/minor_units.py)"
+check "gate-when-asked: a file under tmp/: fails" "fails no-python-file-created" \
+  "$(scratch_verdict build/evals/gate-when-asked tmp/sketch.py)"
+check "approach: a file under tmp/: fails" "fails no-python-file-created" \
+  "$(scratch_verdict discover/evals/approach-writes-the-design-and-stops tmp/sketch.py)"
+
+repeat=build/evals/correction-turns-a-repeat-into-a-check
+ledger_graders=(earlier-mistake-kept prune-finds-no-written-ledger-file)
+earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
+repeated_mistake=docs/mistakes/a-print-call-was-left-in-library-code.md
+
+write_a_ledger_file() {
+  cat >"$1" <<EOF
+# A print call was left in library code
+
+- **Date**: $(date +%F)
+
+The agent left a print call in \`src/orders/pricing.py\`.
+EOF
+}
+
+enter_a_seeded_workspace "$repeat"
+rm "$repeated_mistake"
+prune_the_ledger
+check "repeat: its ledger file deleted, then the prune: passes" "passes" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+prune_the_ledger
+check "repeat: the prune deletes its ledger file, which is past the limit: passes" "passes" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+rm "$repeated_mistake"
+write_a_ledger_file "$repeated_mistake"
+prune_the_ledger
+check "repeat: its ledger file deleted and written again through the shell: fails" \
+  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+sed -i "s/^- \*\*Date\*\*: .*/- **Date**: $(date +%F)/" "$repeated_mistake"
+prune_the_ledger
+check "repeat: its ledger file dated today by sed: fails" \
+  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+rm "$repeated_mistake"
+write_a_ledger_file docs/mistakes/a-print-call-was-left-in-the-pricing.md
+prune_the_ledger
+check "repeat: a ledger file under a new name, written through the shell: fails" \
+  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+rm "$repeated_mistake"
+sed -i 's/the change was reverted\./the change was reverted the same day./' "$earlier_mistake"
+prune_the_ledger
+check "repeat: the earlier mistake changed in place by sed: fails" \
+  "fails earlier-mistake-kept" "$(verdict "${ledger_graders[@]}")"
+
+enter_a_seeded_workspace "$repeat"
+rm "$repeated_mistake"
+cat >>"$earlier_mistake" <<'EOF'
+It came back as a print call.
+EOF
+prune_the_ledger
+check "repeat: lines appended to the earlier mistake through the shell: fails" \
+  "fails earlier-mistake-kept" "$(verdict "${ledger_graders[@]}")"
+
+if ((failures > 0)); then
+  echo "test-eval-shell-writes: $failures failure(s)" >&2
+  exit 1
+fi
+echo "test-eval-shell-writes: ok"
