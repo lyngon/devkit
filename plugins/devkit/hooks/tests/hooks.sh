@@ -15,6 +15,7 @@ tools=$tmp/tools
 mkdir -p "$tools" "$tmp/with space" "$tmp/it's"
 ln -s "$(command -v bash)" "$tools/bash"
 ln -s "$(command -v cat)" "$tools/cat"
+ln -s "$(command -v git)" "$tools/git"
 ln -s "$(command -v mkdir)" "$tools/mkdir"
 session_path="$tmp/with space:$tmp/it's:$tools"
 
@@ -42,6 +43,45 @@ session_env_file() {
 after_env_file() {
   local shell=$1 variable=$2 file=${3:-$tmp/env-file.sh}
   env -i PATH=/replaced/by/the/shell "$(command -v "$shell")" -c "source '$file' && printf %s \"\${$variable-unset}\""
+}
+
+# The sandbox of a run puts a character device at each of these paths of the
+# working directory (measured on Claude Code 2.1.332). A file that nobody may
+# read stands in for a device here: git lists either as untracked and fails to
+# add it.
+devices_of_a_run=(
+  .bash_profile .bashrc .eval-artifacts .gitconfig .gitmodules .idea .mcp.json .profile .ripgreprc .vscode
+  .zprofile .zshrc .claude/agents .claude/commands .claude/hooks .claude/launch.json .claude/loop.md
+  .claude/output-styles .claude/routines .claude/scheduled_tasks.json .claude/settings.json
+  .claude/settings.local.json .claude/skills .claude/workflows
+)
+
+a_repository_as_a_run_finds_it() {
+  local device
+  repository=$(mktemp -d "$tmp/repository.XXXXXX")
+  git -C "$repository" init -q -b main
+  printf '# Orders\n' >"$repository/README.md"
+  git -C "$repository" add -A
+  git -C "$repository" -c user.name=seed -c user.email=seed@example.com commit -q -m "chore: seed the repository"
+  mkdir "$repository/.claude"
+  for device in "${devices_of_a_run[@]}"; do
+    : >"$repository/$device"
+    chmod 000 "$repository/$device"
+  done
+  echo new >"$repository/new.txt"
+}
+
+staging_after_env_file() {
+  local shell=$1
+  shift
+  env -i PATH=/replaced/by/the/shell HOME="$tmp" GIT_CONFIG_NOSYSTEM=1 "$@" "$(command -v "$shell")" -c \
+    "source '$tmp/env-file.sh' && cd '$repository' && { git add -A 2>/dev/null; echo \"git add -A: \$?\"; git status --short; git config user.name || true; }"
+}
+
+last_line_of_staging_without_the_env_file() {
+  local said
+  said=$(env -i PATH="$tools" HOME="$tmp" GIT_CONFIG_NOSYSTEM=1 git -C "$repository" add -A 2>&1) || true
+  printf '%s' "${said##*$'\n'}"
 }
 
 # --- Assertions --------------------------------------------------------------
@@ -130,6 +170,22 @@ check "resumed eval run: exits 0, adds nothing to the context and says what it d
 run_hook "$resumed" CLAUDE_CODE_EVAL_CONFINED=1 CLAUDE_ENV_FILE="$tmp/env-file.sh"
 check "resumed eval run: an environment file outside a session-env directory stays where Claude Code put it" \
   equals "$(after_env_file zsh PATH)" "$session_path"
+
+run_hook "$fresh" CLAUDE_CODE_EVAL_CONFINED=1 CLAUDE_ENV_FILE="$tmp/env-file.sh"
+a_repository_as_a_run_finds_it
+check "the fixture: without the environment file, git add -A fails in a repository as a run finds it" \
+  equals "$(last_line_of_staging_without_the_env_file)" "fatal: adding files failed"
+for shell in zsh bash; do
+  a_repository_as_a_run_finds_it
+  check "eval run: git add -A in $shell stages the new file and leaves the devices of the sandbox out" \
+    equals "$(staging_after_env_file "$shell")" "git add -A: 0
+A  new.txt"
+  a_repository_as_a_run_finds_it
+  check "eval run: git in $shell keeps the configuration that the command's environment already holds" \
+    equals "$(staging_after_env_file "$shell" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=agent)" "git add -A: 0
+A  new.txt
+agent"
+done
 
 run_hook "$fresh" CLAUDE_ENV_FILE="$tmp/env-file.sh" EVAL_EXPORT_LIMIT_IN_DAYS=365
 check "outside an eval run: writes no environment file" \
