@@ -362,17 +362,18 @@ Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
 The sandbox of a run puts a character device at each protected path of the working directory that holds no file.
 A run on Claude Code 2.1.332 held 12 at the root, such as `.bashrc`, `.gitconfig`, `.mcp.json` and `.vscode`, and 12 under `.claude/`, such as `.claude/settings.json` and `.claude/skills`.
 Where a seed made one of the paths a file or a directory, the sandbox puts no device there (measured in one run, for `.mcp.json`, `.vscode` and `.claude/skills`).
-git lists each device as untracked and fails to add it, so `git add -A` ends with status 128 and stages nothing (measured in 8 runs), and so does `git add .` (in one):
+git lists each device as untracked and fails to add it, so `git add -A` ends with status 128 (measured in 3 runs), and so does `git add .` (in one):
 
 ```text
 error: .bash_profile: can only add regular files, symbolic links or git-directories
 fatal: adding files failed
 ```
 
-`git add` with the path of a file or of a directory works (measured in 8 runs).
+`git add` with the path of a file or of a directory works (measured in 5 runs).
 So whatever stages in a run stages by path.
-A case whose agent has to commit can tell it so in the prompt, and a script that a case hands to a run names what it adds.
-A seed script stages everything all the same, because it runs before the devices are there: in 2 of 2 runs that listed the status, each device was untracked after a seed that had run `git add -A`.
+A case whose agent has to commit tells it so in the prompt, and a script that a case hands to a run names what it adds.
+A seed script may stage everything: in 2 of 2 runs that listed the status, each device was untracked after a seed that had run `git add -A`, and no file of the seed was.
+That fits a seed that runs before the sandbox puts the devices there, which no run measured.
 
 ## A run cannot lock `.git/config`
 
