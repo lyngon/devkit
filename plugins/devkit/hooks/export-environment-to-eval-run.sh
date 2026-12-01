@@ -22,13 +22,6 @@
 # session it resumes, which the hook input names (Claude Code 2.1.322 and
 # 2.1.325, issue #189).
 #
-# The sandbox of a run puts a character device at each protected path of the
-# working directory that holds no file, such as .bashrc and
-# .claude/settings.json. git lists a device as untracked and fails to add it,
-# so `git add -A` ends with status 128 in a run (Claude Code 2.1.332, issue
-# #297). So the hook also names devices-of-a-run.gitignore to git as its
-# excludes file.
-#
 # The hook prints its lines on stderr and exits 0.
 set -euo pipefail
 
@@ -56,12 +49,8 @@ if [[ -n ${EVAL_PREPEND_TO_PATH-} ]]; then
   fi
 fi
 
-devices=$(cd "${BASH_SOURCE[0]%/*}" && pwd)/devices-of-a-run.gitignore
-
 {
   printf 'export PATH=%q\n' "$path"
-  # shellcheck disable=SC2016  # the shell of a command expands these, not the hook
-  printf 'export "GIT_CONFIG_KEY_${GIT_CONFIG_COUNT:-0}=core.excludesFile"\nexport "GIT_CONFIG_VALUE_${GIT_CONFIG_COUNT:-0}="%q\nexport GIT_CONFIG_COUNT=$((${GIT_CONFIG_COUNT:-0} + 1))\n' "$devices"
   for carrier in "${!EVAL_EXPORT_@}"; do
     name=${carrier#EVAL_EXPORT_}
     if [[ $name =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then

@@ -18,7 +18,6 @@ Planned, each in an issue that says what it waits for:
   In a run that resumes a recorded session it writes the file into the directory of the session that the run resumes, where the commands read it.
   It writes each variable `EVAL_EXPORT_<NAME>` of the session there as `<NAME>` too, so that a case can give its commands a variable.
   It puts the directory that `EVAL_PREPEND_TO_PATH` names, relative to the working directory, in front of that PATH, so that a case can give its commands a stand-in for a tool such as `gh`.
-  It names `hooks/devices-of-a-run.gitignore` to git as its excludes file, so that `git add -A` passes over the devices that the sandbox of a run puts into the working directory.
   In any other session it does nothing.
   Why a run needs it is in [Writing and running evals](../../docs/conventions/evals.md#give-the-commands-of-a-run-their-tools-and-variables).
 
