@@ -28,7 +28,8 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 - This work rewrites cases, graders and rules, and no skill.
 - A case gets 3 runs on sonnet, in a comparison and in a run of the whole suite, and proves a change only when the three score the same.
 - Every start of `compare-evals` runs under a cost ceiling, 25 USD unless the start names another, and a start with an API key in its environment has to name its own.
-- The three decisions that no check carries are recorded: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md), [eval runs need no go-ahead below the ceiling of their start](../decisions/eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
+- Two decisions that no check carries are recorded and land with the first change: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
+- A third, that eval runs need no go-ahead below the ceiling of their start, lands with `002`, so that `main` never says what `compare-evals` does not yet do. Its text is under "The decision record that `002` writes".
 - The sort has no gate and lands in six changes. The first one is the owner's review point.
 
 ## Alternatives compared
@@ -225,6 +226,34 @@ Such a key pays for a run in place of the subscription login, and the run says n
 The program reads the variable only.
 Another payer, such as a switch to Bedrock or a key helper in the settings, is not noticed.
 
+#### The decision record that `002` writes
+
+`002` writes this record as `docs/decisions/eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md`:
+
+```md
+# Eval runs need no go-ahead below the ceiling of their start
+
+The standing instructions ask before any spending, so a pull request merged without the runs it owed, since each run waited for the owner.
+Eval runs are Claude usage that the owner allowed in advance, up to the cost ceiling of each start: every start of `compare-evals` has one, 25 USD at list price unless the start names another, and a session starts the runs that its change owes without asking.
+When a ceiling is hit, the session shows what ran and asks, and a change whose estimate is above the default names its own ceiling in its issue, which counts once the owner has approved the issue.
+
+## Considered options
+
+- No ceiling under a subscription, with the monthly cap on extra usage of the account as the guard. The cap shows after the usage is spent, and most work has no estimate that could warn before.
+- A detection of who pays, with an allowance from an environment variable. Development of the devkit runs on subscriptions, and the one case that costs money unseen is refused by the name of its variable.
+- A watcher that ends the runs once those on extra usage pass an amount, or a report of that usage. Both rest on an event of the trace that Claude Code does not document.
+
+## Consequences
+
+- The ceiling counts list price, so under a subscription it bounds real cost only indirectly, and it bounds one start, not the number of starts.
+- An `ANTHROPIC_API_KEY` in the environment pays for a run in place of the subscription login, and the run says nothing about it. So a start with that variable set names its own ceiling, and the default does not count.
+- A cost ceiling that the owner gives with a start is the go-ahead up to that ceiling.
+- Spending that is not Claude usage always waits for the owner's go-ahead.
+- A pull request reports what its runs cost at list price.
+
+Enforced by: compare-evals and judgment
+```
+
 #### Size
 
 Estimated, not measured: about 112 lines on the 1,073 of `compare-evals.py`, and about 170 on the 1,659 of its fixture test.
@@ -233,6 +262,7 @@ The mode is about 65 of the 112, the ceiling with its default about 33, the plug
 ### The `eval-defects` issue and a run of the whole suite
 
 The decision record holds the lifecycle of the issue.
+The first change creates the label `eval-defects` and opens the first issue that carries it, so that a session has somewhere to comment during the sort.
 `docs/conventions/evals.md` gets the procedure of a suite run:
 
 - The owner asks a session and gives the ceiling. The session starts the suite one plugin at a time with `--plugin`, each start under what the ceiling has left, so that a stop costs at most the cases of one plugin again. `build` can be cut further with `--case`, by the prefix that a skill family shares.
@@ -290,6 +320,7 @@ Done check:
 - The 42 graders are deleted, with each case whose verdict is delete.
 - `docs/conventions/evals.md` holds the two exceptions with how each drifts, and no advice to grade a call.
 - Each skill sentence that lost its case is named in a comment on the issue of its step, or on the masterplan issue.
+- The label `eval-defects` exists and one open issue carries it. Its body says that no run of the whole suite has happened yet, and the eval defect that is a comment on the design issue today is its first comment.
 - The change makes no model call.
 
 ### `002-compare-evals-one-commit-mode-and-ceiling`
@@ -299,7 +330,8 @@ Goal: a session runs the cases of one commit, all of them or those of one plugin
 Done check:
 
 - The fixture test of `compare-evals` covers the one-commit mode, the plugin option, the default ceiling and a named one in both kinds of start, the base run that uses the ceiling up, and the refusal under `ANTHROPIC_API_KEY`, through a stand-in `claude` that prints lines copied from a real run.
-- The decision record on the ceiling names `compare-evals` on its last line.
+- The decision record on the ceiling is in `docs/decisions/`, with the text that this file gives.
+- `docs/conventions/evals.md` describes the one-commit mode, the plugin option, the ceiling and the procedure of a suite run.
 - One real start on a scratch plugin shows a run that the ceiling stops, and its table.
 
 ### `003-small-plugins-graders`
