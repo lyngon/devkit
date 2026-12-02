@@ -1,6 +1,6 @@
 # Evals grade outcomes
 
-The design for [evals-grade-outcomes: an eval case fails a run for what it left behind, not for how it got there](https://github.com/lyngon/devkit/issues/301), settled with the owner in two interview rounds and one design review on 2026-12-02.
+The design for [evals-grade-outcomes: an eval case fails a run for what it left behind, not for how it got there](https://github.com/lyngon/devkit/issues/301), settled with the owner in two interview rounds and two design reviews on 2026-12-02.
 The change that finishes the work removes this file.
 
 ## Goal
@@ -14,7 +14,7 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 - Every eval case on `main` has a verdict of keep, rewrite or delete, with its reason, in one comment on the issue, and the tree matches the verdicts.
 - The list of graders that await a rewrite is gone, with the code that reads it.
 - The rule `a-skill-change-owes-an-eval` says which changes owe a case and which do not.
-- `compare-evals` runs the cases of one commit, all of them or those of one plugin, and takes one cost ceiling for a start of either kind.
+- `compare-evals` runs the cases of one commit, all of them or those of one plugin, and every start of it runs under a cost ceiling.
 - The suite has run once on `main` at the owner's start, and its result is the body of the open issue labelled `eval-defects`.
 - Each issue that the design issue lists under "Issues that wait for this design" is closed by the change that settles its case.
 - Each skill sentence that lost its case is named in a comment on the issue of the step that redesigns its skill, or on the masterplan issue when no step does.
@@ -27,7 +27,8 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 - A change owes a case when it alters an outcome. A sentence of procedure owes none, and a new case may replace an old one.
 - This work rewrites cases, graders and rules, and no skill.
 - A case gets 3 runs on sonnet, in a comparison and in a run of the whole suite, and proves a change only when the three score the same.
-- The three decisions that no check carries are recorded: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md), [eval runs under a subscription need no go-ahead](../decisions/eval-runs-under-a-subscription-need-no-go-ahead.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
+- Every start of `compare-evals` runs under a cost ceiling, 25 USD unless the start names another, and a start with an API key in its environment has to name its own.
+- The three decisions that no check carries are recorded: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md), [eval runs need no go-ahead below the ceiling of their start](../decisions/eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
 - The sort has no gate and lands in six changes. The first one is the owner's review point.
 
 ## Alternatives compared
@@ -59,12 +60,25 @@ The review named the growth of this program, from 242 to 1,073 lines, as the mai
 Three parts of the first design do not, and are out:
 
 - A continue of a run that the ceiling stopped. It serves a run that the owner starts a few times a year, and it rested on deleting files in a clone, which no run had measured. A suite run by plugin bounds what a stop costs.
-- A detection of who pays, with an allowance from an environment variable. Development of the devkit runs on subscriptions, so it would serve a payer that does not exist.
+- A detection of who pays, with an allowance from an environment variable. Development of the devkit runs on subscriptions, and the one case that costs money unseen, a key in the environment, is refused by the name of its variable.
 - A report of extra usage. It reads an event of the trace that Claude Code does not document.
+
+A tag with the name of its plugin in each of the 70 cases would select the cases of one plugin, and was cut in the second review.
+The path of a case already names its plugin, and a second place for the name can drift.
+The harness refuses the directory of a plugin as its target, because a case loads every plugin through a path above that directory.
+It does take the directory of a plugin's cases as its eval directory, with the root as the target, which changes no case.
 
 The plain harness command of `docs/conventions/evals.md` cannot replace the one-commit mode.
 It runs the working tree with every ignored directory in it, sets no temp directory that a run with a shell can write in, reads no trace for a shell that failed, and keeps no trace of a failing run.
 A session would redo those four by hand at every run.
+
+### What bounds a start
+
+The first design left a start under a subscription without a ceiling, with the monthly cap on extra usage as the guard.
+That cap shows after the usage is spent, and most future work has no design and no estimate that could warn before.
+So every start has a ceiling without any input from the owner.
+The ceiling counts list price, so it bounds real cost only indirectly, and it bounds one start, not the number of starts.
+The owner accepts both limits.
 
 ### How the list is kept from growing
 
@@ -177,34 +191,51 @@ The mode clones the commit as a comparison does, runs the harness once with `--r
 #### One plugin
 
 `--case` takes one pattern with `*` on the name of a case, and no list of names, so it cannot select the cases of a plugin.
-Each case therefore carries the name of its plugin as a tag in the frontmatter of its `prompt.md`, `validate-marketplace` fails a case without it, and `compare-evals` passes `--tag` on to the harness:
+`--plugin` does, by handing the harness the directory of that plugin's cases as its eval directory:
 
 ```sh
-compare-evals --at origin/main --tag discover writing --max-cost-usd 20
+compare-evals --at origin/main --plugin discover
 ```
 
-Several tags select the cases of all of them, and a tag with `--case` selects the cases that match both.
+With `--case` it selects the cases of the plugin that the pattern matches.
+A start takes one plugin, so a change that covers four plugins takes four starts.
+The help of the harness calls the value of its option a directory name, and this is a path.
+If a later harness refuses a path, a tag in each case is the fallback, which is measured to work.
 
-#### One ceiling
+#### The ceiling
 
-`--max-cost-usd` bounds one start, whether that is one commit or a comparison.
-In a comparison the base run gets the ceiling and the head run gets what the base run left.
-When the base run uses up the ceiling, the head run does not start: the comparison prints the base table, the reason, and the amount the rest needs, estimated from the mean cost of the cases that ran, and the session asks the owner with those.
-A start without the option has no ceiling, as today.
-A run that the ceiling stops loses nothing that ran: the table holds every case that was reached, with the reason.
+Every start runs under a cost ceiling, which reaches the harness as `--max-cost-usd`.
+The default is 25 USD, a named constant at the top of `compare-evals.py`, and `--max-cost-usd` on the command line names another for one start.
+The ceiling bounds the whole start.
+In a comparison the base run gets it and the head run gets what the base run left.
+When the base run uses it up, the head run does not start: the comparison prints the base table, the reason, and the amount the rest needs, estimated from the mean cost of the cases that ran.
+When a ceiling is hit, in either kind of start, the session shows what ran and asks the owner.
+A stopped start loses nothing that ran: the table holds every case that was reached, with the reason.
+It has no continue, so a start under a higher ceiling pays for those cases again, and a change whose estimate is above 25 USD names its own ceiling in its issue.
+
+The default fits the costs measured so far.
+A comparison is 6 runs for each case, so an ordinary case costs 0.7 to 2.0 USD and about 12 of them pass at the top of the measured range.
+`architect-stops-at-the-design-gate` alone costs about 15 USD and passes.
+The whole suite does not.
+
+#### A key in the environment
+
+`compare-evals` refuses a start while `ANTHROPIC_API_KEY` is set, unless the start names its ceiling with `--max-cost-usd`, and its message says why.
+Such a key pays for a run in place of the subscription login, and the run says nothing about it.
+The program reads the variable only.
+Another payer, such as a switch to Bedrock or a key helper in the settings, is not noticed.
 
 #### Size
 
-Estimated, not measured: about 100 lines on the 1,073 of `compare-evals.py`, and about 150 on the 1,659 of its fixture test.
-The mode is about 65 of the 100, the ceiling about 30 and the tag about 6.
-`validate-marketplace` gains about 8 lines for the tag.
+Estimated, not measured: about 112 lines on the 1,073 of `compare-evals.py`, and about 170 on the 1,659 of its fixture test.
+The mode is about 65 of the 112, the ceiling with its default about 33, the plugin option about 8 and the refusal about 6.
 
 ### The `eval-defects` issue and a run of the whole suite
 
 The decision record holds the lifecycle of the issue.
 `docs/conventions/evals.md` gets the procedure of a suite run:
 
-- The owner asks a session and gives the ceiling. The session starts the suite one plugin at a time, each start under what the ceiling has left, so that a stop costs at most the cases of one plugin again. `build` can be cut further with `--case`, by the prefix that a skill family shares.
+- The owner asks a session and gives the ceiling. The session starts the suite one plugin at a time with `--plugin`, each start under what the ceiling has left, so that a stop costs at most the cases of one plugin again. `build` can be cut further with `--case`, by the prefix that a skill family shares.
 - The session reads the trace of each failing run, and one passing trace of each `nothing-started` grader.
 - It opens a new issue with the label `eval-defects` and closes the old one. The body holds the commit, the version of Claude Code, what the runs cost, the table of each start, each failing grader with its number of runs and what the traces showed, what it confirmed for each `nothing-started` grader, and each open comment of the old issue that the run did not reproduce.
 - When the ceiling stops a start, the session posts what ran, with the number of cases reached and the reason, and asks. With a new ceiling it starts the stopped plugin again and then the rest, and replaces the body of that same issue.
@@ -219,6 +250,10 @@ No case loses every grader.
 By a reading of their names, six cases keep graders and lose the claim in their name, such as `mode-survives-compaction`, and the verdict comment says delete or rewrite for each.
 Of the 71 graders on the words of the last reply, 14 go to a judge by their name (`ends-on-one-question` and `ends-without-a-question`), and the verdicts sort the other 57 one by one.
 
+The verdict comment is the owner's review point, so it opens with the verdicts that need judgment.
+First come the cases to delete, each with the outcome that no case guards afterwards, or with the note that it guarded a procedure and no outcome.
+Then come the six cases that keep graders and lose the claim in their name, and then the rewrites and the keeps.
+
 The grader `failing-test-committed-before-the-fix` reads the log of `HEAD` from its start, so it failed a run whose branch ended with the test before the fix: `git add -A` had failed on a device of the sandbox, the next commit held both, and the agent split it.
 The change that holds the two test-first cases makes the grader read the end of the log, and their prompts tell the agent to stage by path, as `docs/conventions/evals.md` asks.
 
@@ -226,6 +261,7 @@ The change that holds the two test-first cases makes the grader read the end of 
 
 Each change is a sub-issue of the design issue, with the goal and the done check below.
 A rewriting change runs its cases at head only, with the one-commit mode.
+Each start takes one plugin, or the cases of `build` that one name pattern matches, and by the estimates no start of this plan reaches the default ceiling.
 Its estimate is 3 runs on sonnet at 0.11 to 0.33 USD a run, the range of eight cases measured on 2026-11-29 and 2026-12-02, with `review-gives-one-verdict` at 0.60 and `architect-stops-at-the-design-gate` at 2.50.
 It covers one pass: a rewrite that fails its first pass costs another, and each pull request reports what its runs cost.
 One pass of all three rewriting changes is about 32 to 76 USD.
@@ -250,7 +286,7 @@ Goal: both rules bind, `validate-graders` holds every grader to the rule or to t
 Done check:
 
 - `devenv test` passes with `validate-graders` in it, and its fixture test fails one planted grader of each refused form, a listed path whose grader conforms and a listed path that is gone, each with the name of the rule.
-- One comment on the design issue holds a verdict of keep, rewrite or delete with a reason for each of the 70 cases, and the pull request body links it. This is the owner's review point.
+- One comment on the design issue holds a verdict of keep, rewrite or delete with a reason for each of the 70 cases, in the order that "The sort" gives, and the pull request body links it. This is the owner's review point.
 - The 42 graders are deleted, with each case whose verdict is delete.
 - `docs/conventions/evals.md` holds the two exceptions with how each drifts, and no advice to grade a call.
 - Each skill sentence that lost its case is named in a comment on the issue of its step, or on the masterplan issue.
@@ -258,12 +294,12 @@ Done check:
 
 ### `002-compare-evals-one-commit-mode-and-ceiling`
 
-Goal: a session runs the cases of one commit, all of them or those of one plugin, under one cost ceiling.
+Goal: a session runs the cases of one commit, all of them or those of one plugin, and every start has a cost ceiling.
 
 Done check:
 
-- The fixture test of `compare-evals` covers the one-commit mode, the tag, and the ceiling in both kinds of start, with the base run that uses it up, through a stand-in `claude` that prints lines copied from a real run.
-- Every case carries the name of its plugin as a tag, and `validate-marketplace` fails a planted case without it.
+- The fixture test of `compare-evals` covers the one-commit mode, the plugin option, the default ceiling and a named one in both kinds of start, the base run that uses the ceiling up, and the refusal under `ANTHROPIC_API_KEY`, through a stand-in `claude` that prints lines copied from a real run.
+- The decision record on the ceiling names `compare-evals` on its last line.
 - One real start on a scratch plugin shows a run that the ceiling stops, and its table.
 
 ### `003-small-plugins-graders`
@@ -310,7 +346,7 @@ After it, the owner starts the first run of the whole suite, and the design issu
 ## Measured for this design
 
 All on Claude Code 2.1.332 on 2026-12-02.
-The probes spent about 0.03 USD at list price on haiku and 1.38 USD on sonnet, under the subscription.
+The probes spent about 0.06 USD at list price on haiku and 1.38 USD on sonnet, under the subscription.
 
 | Question | Finding | Runs |
 | --- | --- | --- |
@@ -318,6 +354,8 @@ The probes spent about 0.03 USD at list price on haiku and 1.38 USD on sonnet, u
 | How the agent starts its tests | Through `scripts/check.sh` in 6 of 6, never through pytest or `unittest` directly. | 6 |
 | The grader on the commit log | It failed 1 of 3 runs of `tdd-commits-the-failing-test-first`, a run whose branch ended with the test before the fix. | 3 |
 | `--case` | One pattern with `*` on the name. Braces, a character class, a comma list and a path select nothing, and the option given twice keeps the last. | 1 each |
+| A plugin directory as the target | The case fails to load: its `plugins` entry resolves outside the target. | 2 |
+| `--eval-dir` | With the root as the target and the directory of a plugin's cases as the eval directory, a pattern that names one case of `discover` and one of `repo` ran only the plugin's own case. | 1 each |
 | `--tag` | One tag selected its 2 cases, two tags all 3, and a tag with `--case` the 1 that matched both. | 1 each |
 | Ceiling | Past `--max-cost-usd` the harness skips the remaining cases, exits 2 and writes `partial: true` with `partialReason: cost_ceiling`. Cases it did not reach are absent from the result. Each run carries its `costUsd`. | 1 |
 | What `compare-evals` makes of that result | Its `parse_result` and `report` print the table of the reached cases and "was cut short (cost_ceiling): the table may lack cases". Called on the real result, not through a start of the program. | 1 |
@@ -340,7 +378,7 @@ Beyond those:
 ## Not measured
 
 - Whether the harness cuts a case between two of its runs when the ceiling is hit. Its help text says that it checks before each run.
-- Whether `validate-marketplace` accepts a `tags:` line in a `prompt.md` today. The harness does.
+- Whether a later harness takes a path as its eval directory. Its help calls the value a directory name.
 - What any case costs on sonnet beyond the ten named above.
 - Whether a judge of one clause scores the same in three runs on the replies that `ends-on-one-question` reads today.
 - Whether the six runs on the test-first cases say anything about another model or a larger bug. They used sonnet, one small bug and a prompt that names `scripts/check.sh`.
