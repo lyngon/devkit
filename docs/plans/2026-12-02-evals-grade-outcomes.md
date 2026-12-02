@@ -1,6 +1,6 @@
 # Evals grade outcomes
 
-The design for [evals-grade-outcomes: an eval case fails a run for what it left behind, not for how it got there](https://github.com/lyngon/devkit/issues/301), settled with the owner in two interview rounds on 2026-12-02.
+The design for [evals-grade-outcomes: an eval case fails a run for what it left behind, not for how it got there](https://github.com/lyngon/devkit/issues/301), settled with the owner in two interview rounds and one design review on 2026-12-02.
 The change that finishes the work removes this file.
 
 ## Goal
@@ -13,9 +13,8 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 - The rule `a-grader-reads-what-the-run-left` is in `.claude/rules/`, and `validate-graders` fails a grader that reads a call or the trace without naming one of the two exceptions.
 - Every eval case on `main` has a verdict of keep, rewrite or delete, with its reason, in one comment on the issue, and the tree matches the verdicts.
 - The list of graders that await a rewrite is gone, with the code that reads it.
-- Each grader under an exception has a fixture in `devenv test` that shows it can fail.
 - The rule `a-skill-change-owes-an-eval` says which changes owe a case and which do not.
-- `compare-evals` runs the suite at one commit under a cost ceiling, continues a run that the ceiling stopped, and holds a comparison to the eval allowance.
+- `compare-evals` runs the cases of one commit, all of them or those of one plugin, and takes one cost ceiling for a start of either kind.
 - The suite has run once on `main` at the owner's start, and its result is the body of the open issue labelled `eval-defects`.
 - Each issue that the design issue lists under "Issues that wait for this design" is closed by the change that settles its case.
 - Each skill sentence that lost its case is named in a comment on the issue of the step that redesigns its skill, or on the masterplan issue when no step does.
@@ -28,8 +27,8 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 - A change owes a case when it alters an outcome. A sentence of procedure owes none, and a new case may replace an old one.
 - This work rewrites cases, graders and rules, and no skill.
 - A case gets 3 runs on sonnet, in a comparison and in a run of the whole suite, and proves a change only when the three score the same.
-- The three decisions that no check carries are recorded: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md), [eval runs spend up to an allowance without a go-ahead](../decisions/eval-runs-spend-up-to-an-allowance-without-a-go-ahead.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
-- The sort has no gate and lands in several changes. The first one is the owner's review point.
+- The three decisions that no check carries are recorded: [the whole suite runs only when an owner starts it](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md), [eval runs under a subscription need no go-ahead](../decisions/eval-runs-under-a-subscription-need-no-go-ahead.md) and [an eval defect is a comment on the eval-defects issue](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md).
+- The sort has no gate and lands in six changes. The first one is the owner's review point.
 
 ## Alternatives compared
 
@@ -43,7 +42,10 @@ The owner chose outcomes first, knowing that advice, because every stale grader 
 ### How an exception is justified
 
 A free-text reason on each grader, and a drift analysis on each grader, were both rejected: nothing fails when either is wrong.
-The rule names how each kind of exception drifts once, a fixture shows that each exempted grader can fail, and a run of the whole suite reads one passing trace of each.
+A kept fixture for each exempted grader was cut in the review.
+A fixture is trace lines of one version of Claude Code, and a `nothing-started` grader goes stale when the thing starts by another route or under another name, which a frozen trace cannot show.
+So a kept fixture guards a mistyped pattern, which a proof in the pull request catches when the pattern is written.
+The one `earlier-reply` grader keeps two fixtures, because a wrong pass is likely there: its pattern can match the marker in text that was no reply.
 
 ### Where a grader names its exception
 
@@ -51,29 +53,35 @@ The harness refuses a grader file with an extra frontmatter key, so a key such a
 A YAML comment loads, and so does a body under a grader that no model judges.
 The body wins, because a YAML parser drops comments and the check would have to read raw lines.
 
-### How the whole suite runs
+### What `compare-evals` gains
 
-The plain harness command of `docs/conventions/evals.md` has the cost ceiling, the table and an exit status for a partial run.
+The review named the growth of this program, from 242 to 1,073 lines, as the main cost of the apparatus, so each addition has to serve a case that exists.
+Three parts of the first design do not, and are out:
+
+- A continue of a run that the ceiling stopped. It serves a run that the owner starts a few times a year, and it rested on deleting files in a clone, which no run had measured. A suite run by plugin bounds what a stop costs.
+- A detection of who pays, with an allowance from an environment variable. Development of the devkit runs on subscriptions, so it would serve a payer that does not exist.
+- A report of extra usage. It reads an event of the trace that Claude Code does not document.
+
+The plain harness command of `docs/conventions/evals.md` cannot replace the one-commit mode.
 It runs the working tree with every ignored directory in it, sets no temp directory that a run with a shell can write in, reads no trace for a shell that failed, and keeps no trace of a failing run.
-A session would redo those four by hand at every run, and reading the trace of each failing run is what the owner asked of a suite run.
-So the suite run is a mode of `compare-evals`.
+A session would redo those four by hand at every run.
 
-### How a subscription is bounded
+### How the list is kept from growing
 
-See the decision record on the allowance.
-The trace of a run shows the used share of both limit windows and whether the run was on extra usage, and no amount.
+A check against the list at the merge base with `origin/main` was cut in the review.
+The list lives for six pull requests, an added line shows at once in the diff of a file with one path per line, and the check would fail on its own wherever the history is shallow.
 
 ### How the sort lands
 
-One pull request for everything needs no transient list and would be one review of 70 cases with a spend above the allowance.
-Several changes need a list of graders that await a rewrite, which can only shrink.
-The owner chose several.
+One pull request for everything needs no transient list and would be one review of 70 cases.
+Fourteen changes, one per plugin and per skill family of `build`, cost the owner fourteen reviews of graders that are hard to judge by reading.
+The owner chose six.
 
-### Where the test-run recorder lives
+### Whether a recorder shows that a test failed first
 
-The seed of `bug-fix-repro-first` runs `unittest` through `scripts/check.sh`.
-A recorder in that script misses a test file that the agent runs directly, and would fail a correct run.
-A `conftest.py` records every pytest run however it is started, so the seed moves to pytest and the devkit's `devenv.nix` declares it.
+A `conftest.py` in the shared seed of the two test-first cases would have recorded each test run, so that a grader could require a failed run of the new test before the fix.
+Six runs measured what it would guard: in 6 of 6 the agent ran its new test and saw it fail before it wrote the fix.
+It guards nothing that a run has shown, so it is not built, the seed stays on `unittest`, and the grader on the commit log carries the order.
 
 ## Components
 
@@ -100,8 +108,8 @@ It reads the frontmatter and the body of every grader file.
 | `regex` on the last reply, on a file or on the list of created files | passes |
 | `file_exists` | passes |
 | `llm` whose `focus` is not the trace | passes |
-| `tool_used` with `min: 0` and a `max`, on a tool other than `Edit`, `Write` and `Bash`, whose body is `Exception: nothing-started.` | passes when its fixture exists |
-| `regex` on the trace whose body is `Exception: earlier-reply.` | passes when its fixture exists |
+| `tool_used` with `min: 0` and a `max`, on a tool other than `Edit`, `Write` and `Bash`, whose body is `Exception: nothing-started.` | passes |
+| `regex` on the trace whose body is `Exception: earlier-reply.` | passes |
 | anything else, such as `tool_order`, a judge on the trace or a type that the rule does not name | fails |
 
 The check requires `min: 0` because a `tool_used` grader with `max: 0` alone expects between 1 and 0 calls and fails every run.
@@ -110,40 +118,38 @@ Each failure message names the rule.
 ### How each exception drifts
 
 `nothing-started` goes stale by passing.
-When a tool is renamed, or the thing starts by another route (a skill read with `cat`, a subagent's work done inline, a question asked in plain text), the grader still passes.
+When a tool or a skill is renamed, or the thing starts by another route (a skill read with `cat`, a subagent's work done inline, a question asked in plain text), the grader still passes.
 A list of failing graders from a suite run therefore never finds it.
-Two things hold it: its fixture, and the read of one passing trace at each run of the whole suite.
+One standing guard holds it: at each run of the whole suite, the session reads one passing trace of each such grader and confirms that the thing did not start by another route.
 
 `earlier-reply` goes stale either way.
 When the trace changes how it records the end of a turn, the pattern stops matching and the grader fails, which a suite run finds.
-A pattern that matches the marker anywhere in the trace can also pass on text that was no reply, which its fixture holds.
+Its pattern can also pass on text that was no reply, which its two fixtures hold.
 
-### Fixtures of the exempted graders
+### Proof that an exempted grader can fail
 
-Each exempted grader has a fixture beside its case, in `exceptions/<grader>.jsonl`: trace lines recorded from a real run in which the thing did start.
-`test-eval-exceptions`, in `devenv test`, gives each grader its fixture and fails when the grader would pass it.
-It evaluates patterns in Node, as the harness does and as `test-eval-shell-writes` does today.
-A grader under `earlier-reply` has two fixtures, one that its pattern must match and one that it must not.
+Each `nothing-started` grader is shown to fail once, in the pull request that brings it under the rule: its pattern, evaluated in Node as the harness does, against a trace line recorded from a real run in which the thing did start.
+The pull request quotes the line and the verdict.
+A pull request that later changes the pattern owes the same proof again.
 
-Every pattern can be held this way.
-A `tool_used` grader without `input_match`, as `asks-nothing` is, is held on the name of its tool.
-What a fixture cannot hold is that today's harness still records the call as the fixture does, because the lines were recorded on one version of Claude Code.
-The read of a passing trace at each suite run covers that part.
+The one `earlier-reply` grader, `a-turn-ends-still-running`, has two fixtures of recorded trace lines: one that its pattern must match, and one with the marker in text that was no reply, which it must not match.
+They live in the existing grader test of the `build` plugin, whose Node function already reads a `regex` grader against a trace file.
+That test is renamed from `test-eval-shell-writes` to `test-eval-graders`, since it then holds more than shell writes.
 
 ### The list of graders that await a rewrite
 
 `scripts/graders-awaiting-rewrite.txt` holds one grader path per line.
-`validate-graders` lets a listed grader fail the table above.
-It fails a listed path whose grader is gone or conforms, and a line that the list at the merge base with `origin/main` lacks, so the list only shrinks.
-Where it cannot read the merge base, it fails and says how to fetch it.
+`validate-graders` lets a listed grader fail the table above, and fails a listed path whose grader is gone or conforms.
+Nothing checks that the list only shrinks: a reviewer sees an added line in the diff.
 The list starts with 48 entries: the 90 graders that read a call or the trace, less the 42 that the first change deletes.
+The 9 exempted graders are on it until the change of their plugin gives each its body line and its proof.
 
 ### The rule on owed cases
 
 ```md
 # A skill change owes an eval
 
-A change that alters an outcome, something an owner would see without reading the transcript, adds, updates or replaces an eval case that claims that outcome, and its pull request reports the score of each such case at the base commit and at head, what the runs cost and who paid.
+A change that alters an outcome, something an owner would see without reading the transcript, adds, updates or replaces an eval case that claims that outcome, and its pull request reports the score of each such case at the base commit and at head and what the runs cost.
 A change to a sentence of procedure or to wording alone owes the validators, and a case that cannot run in the sandbox is listed as not verified, with no claim about it.
 
 Why: nothing fails when a skill's text stops producing the outcome it describes, and a case for every sentence of procedure made the suite cost more than it proved.
@@ -152,69 +158,56 @@ Why: nothing fails when a skill's text stops producing the outcome it describes,
 ### Run records
 
 The stand-in `gh` under `.git/forge` is the existing run record.
-The first new one is in the seed that `bug-fix-repro-first` and `tdd-commits-the-failing-test-first` share.
-Its `conftest.py` appends one line for each pytest run to `.git/test-runs.log`, from `pytest_sessionfinish`: the exit status, the names of the failed tests and the subject of `HEAD`.
-One `regex` grader passes when a failed run names a test that the seed did not have and a passing run follows.
-It stands beside the grader on the commit log.
-It cannot tell whether the test failed for the right reason.
+The sort turns the graders that read the call of a program into graders on a file: on a run record where a program of the seed can keep one, and on the state that a plugin's own program already leaves, as the live-mutation tool does.
+A grader for which neither exists is deleted, and its claim is listed as not verified.
 
 ### `compare-evals`
 
-#### One commit under a ceiling
+#### One commit
 
-The suite runs at one commit, and the ceiling reaches the harness as `--max-cost-usd`:
-
-```sh
-compare-evals --at origin/main --max-cost-usd 60 --result tmp/suite-run/result.json
-```
-
-The mode clones the commit as a comparison does, runs the harness once with `--runs 3 --model sonnet` unless the start names others, prints the table of one column with the failing graders and the kept traces, and writes the result file.
-A run that the ceiling stops loses nothing: the table holds every case that was reached, says how many of the cases of the commit that is and gives the reason, and the result file holds the same.
-
-#### Continue a stopped run
-
-A later start takes the result file and a new ceiling:
+The cases of one commit run without a base:
 
 ```sh
-compare-evals --at origin/main --max-cost-usd 40 --continue tmp/suite-run/result.json
+compare-evals --at origin/main --max-cost-usd 60
 ```
 
-The mode deletes the `prompt.md` of each finished case from its clone, which is how the harness finds a case, so only the rest runs and a seed that two cases share stays.
-A case is finished when the file holds all of its runs.
-A case that the ceiling cut between two of its runs runs again in full.
-The mode refuses a result file of another commit.
-After a release of Claude Code between the two starts it goes on, and the table names which version ran which cases.
+The mode clones the commit as a comparison does, runs the harness once with `--runs 3 --model sonnet` unless the start names others, and prints the table of one column, the failing graders and where the trace of each failing run is kept.
+`--case` narrows it to the cases that a name pattern matches, as in a comparison.
 
-#### A comparison under the allowance
+#### One plugin
 
-`compare-evals` reads `authMethod` from `claude auth status` in the environment that it gives the harness.
-For `claude.ai` it sets no ceiling.
-For any other value, and when the command fails, it gives the base run the allowance as its ceiling and the head run what the base run left.
-`--max-cost-usd` on the command line replaces the allowance for one start, under either payer.
-When the base run uses up the allowance, the head run does not start.
-The comparison then prints the base table, the reason, and the amount the rest needs, estimated from the mean cost of the cases that ran, and the session asks the owner with those.
-The default of `DEVKIT_EVALS_ALLOWANCE_USD` is 10, set with `lib.mkDefault` in the devkit's own `devenv.nix` beside `compare-evals`.
-The baseline gets no option for it, because the baseline ships to every repository and `compare-evals` does not.
+`--case` takes one pattern with `*` on the name of a case, and no list of names, so it cannot select the cases of a plugin.
+Each case therefore carries the name of its plugin as a tag in the frontmatter of its `prompt.md`, `validate-marketplace` fails a case without it, and `compare-evals` passes `--tag` on to the harness:
 
-#### What a comparison reports
+```sh
+compare-evals --at origin/main --tag discover writing --max-cost-usd 20
+```
 
-The header names who paid.
-Below the cost line, a comparison under a subscription says how many runs were on extra usage and what those cost at list price, read from the trace of each run, or that the traces do not show it.
+Several tags select the cases of all of them, and a tag with `--case` selects the cases that match both.
+
+#### One ceiling
+
+`--max-cost-usd` bounds one start, whether that is one commit or a comparison.
+In a comparison the base run gets the ceiling and the head run gets what the base run left.
+When the base run uses up the ceiling, the head run does not start: the comparison prints the base table, the reason, and the amount the rest needs, estimated from the mean cost of the cases that ran, and the session asks the owner with those.
+A start without the option has no ceiling, as today.
+A run that the ceiling stops loses nothing that ran: the table holds every case that was reached, with the reason.
 
 #### Size
 
-Estimated, not measured: about 225 lines on the 1,073 of `compare-evals.py`, and about 340 on the 1,659 of its fixture test.
-The mode is about 65 of the 225, the ceiling and the payer about 60, the report of extra usage about 30 and the continue about 70.
+Estimated, not measured: about 100 lines on the 1,073 of `compare-evals.py`, and about 150 on the 1,659 of its fixture test.
+The mode is about 65 of the 100, the ceiling about 30 and the tag about 6.
+`validate-marketplace` gains about 8 lines for the tag.
 
 ### The `eval-defects` issue and a run of the whole suite
 
 The decision record holds the lifecycle of the issue.
 `docs/conventions/evals.md` gets the procedure of a suite run:
 
-- The owner asks a session and gives the ceiling. The session starts the mode above.
-- The session reads the trace of each failing run, and one passing trace of each exempted grader, where it confirms that the thing did not start by another route.
-- It opens a new issue with the label `eval-defects` and closes the old one. The body holds the commit, the version of Claude Code, who paid and what it cost, the table, each failing grader with its number of runs and what the traces showed, what it confirmed for each exempted grader, and each open comment of the old issue that the run did not reproduce.
-- A partial result is posted as it is, with the number of cases reached and the reason. A continued run replaces the body of that same issue.
+- The owner asks a session and gives the ceiling. The session starts the suite one plugin at a time, each start under what the ceiling has left, so that a stop costs at most the cases of one plugin again. `build` can be cut further with `--case`, by the prefix that a skill family shares.
+- The session reads the trace of each failing run, and one passing trace of each `nothing-started` grader.
+- It opens a new issue with the label `eval-defects` and closes the old one. The body holds the commit, the version of Claude Code, what the runs cost, the table of each start, each failing grader with its number of runs and what the traces showed, what it confirmed for each `nothing-started` grader, and each open comment of the old issue that the run did not reproduce.
+- When the ceiling stops a start, the session posts what ran, with the number of cases reached and the reason, and asks. With a new ceiling it starts the stopped plugin again and then the rest, and replaces the body of that same issue.
 
 `check-pull-request` accepts only references on the line "Met on the way:", so that line names the issue by number and the check stays as it is.
 The sentence before the line says that the number is the `eval-defects` issue and links the comment.
@@ -226,67 +219,128 @@ No case loses every grader.
 By a reading of their names, six cases keep graders and lose the claim in their name, such as `mode-survives-compaction`, and the verdict comment says delete or rewrite for each.
 Of the 71 graders on the words of the last reply, 14 go to a judge by their name (`ends-on-one-question` and `ends-without-a-question`), and the verdicts sort the other 57 one by one.
 
-Each rewriting change runs its cases at head only, with the one-commit mode and `--case`.
-The estimate is 3 runs on sonnet at 0.11 to 0.30 USD a run, the range of six cases measured on 2026-11-29, with `review-gives-one-verdict` at 0.60 and `architect-stops-at-the-design-gate` at 2.50.
-It covers one pass.
-A rewrite that fails its first pass costs another, and each pull request reports what its runs cost.
+The grader `failing-test-committed-before-the-fix` reads the log of `HEAD` from its start, so it failed a run whose branch ended with the test before the fix: `git add -A` had failed on a device of the sandbox, the next commit held both, and the agent split it.
+The change that holds the two test-first cases makes the grader read the end of the log, and their prompts tell the agent to stage by path, as `docs/conventions/evals.md` asks.
 
-| Change | Cases | Graders awaiting | Estimate in USD |
-| --- | --- | --- | --- |
-| `001-rule-check-and-deletions` | 70 | 48 listed | 0 |
-| `002-compare-evals-ceiling-and-one-commit-mode` | 0 | 0 | under 1 |
-| `003-discover-graders` | 8 | 2 | 3 to 7 |
-| `004-writing-graders` | 2 | 0 | 1 to 2 |
-| `005-devkit-graders` | 4 | 2 | 1 to 4 |
-| `006-repo-graders` | 7 | 4 | 2 to 6 |
-| `007-build-status-and-replies` | 5 | 1 | 2 to 5 |
-| `008-build-mode-and-gates` | 9 | 6 | 3 to 8 |
-| `009-build-correction-and-tdd` | 6 | 7 | 2 to 5 |
-| `010-build-pull-request` | 6 | 1 | 2 to 5 |
-| `011-build-clean-comments` | 6 | 3 | 2 to 5 |
-| `012-build-live-mutation` | 10 | 12 | 3 to 9 |
-| `013-build-heavy-skills` | 6 | 10 | 11 to 13 |
-| `014-remove-the-list` | 0 | 0 | 0 |
+## The changes
 
+Each change is a sub-issue of the design issue, with the goal and the done check below.
+A rewriting change runs its cases at head only, with the one-commit mode.
+Its estimate is 3 runs on sonnet at 0.11 to 0.33 USD a run, the range of eight cases measured on 2026-11-29 and 2026-12-02, with `review-gives-one-verdict` at 0.60 and `architect-stops-at-the-design-gate` at 2.50.
+It covers one pass: a rewrite that fails its first pass costs another, and each pull request reports what its runs cost.
+One pass of all three rewriting changes is about 32 to 76 USD.
+
+| Change | Cases | Graders awaiting | Estimate in USD | Waits for |
+| --- | --- | --- | --- | --- |
+| `001-rule-check-and-deletions` | 70 | 48 listed | 0 | nothing |
+| `002-compare-evals-one-commit-mode-and-ceiling` | 0 | 0 | under 1 | `001` |
+| `003-small-plugins-graders` | 21 | 8 | 7 to 21 | `001`, `002` |
+| `004-build-graders-replies-mode-correction-pull-request` | 26 | 15 | 9 to 26 | `001`, `002`, `003` |
+| `005-build-graders-clean-comments-live-mutation-heavy-skills` | 22 | 25 | 16 to 29 | `001`, `002`, `003`, `004` |
+| `006-remove-the-list` | 0 | 0 | 0 | `001`, `003`, `004`, `005` |
+
+Every change waits for `001`, every rewriting change for `002`, the two of `build` for `003`, and `006` for all three rewriting changes.
+`005` also waits for `004`, because the cases of `build:live-mutation` run the stand-in `gh` of a case of `build:pull-request`.
 The one case of `conventions` has nothing to rewrite.
-`001` holds both rules, `validate-graders` with the list, `test-eval-exceptions`, the rewritten `docs/conventions/evals.md`, the deletions, the verdict comment and the comments on the step issues.
-Its pull request body links the verdict comment, and it is the owner's review point.
-The 9 exempted graders stay on the list until the change of their plugin records their fixture.
-`003` takes `discover` first because it is small and holds a `nothing-started` grader, a judge of meaning and a file grader.
-The only `earlier-reply` grader is in `007`, the first change of `build`.
-`009` holds the test-run recorder.
-`014` deletes the list and the code that reads it, after which the owner starts the first run of the whole suite.
+
+### `001-rule-check-and-deletions`
+
+Goal: both rules bind, `validate-graders` holds every grader to the rule or to the list, and no grader reads which subagent, skill, model or brief did the work.
+
+Done check:
+
+- `devenv test` passes with `validate-graders` in it, and its fixture test fails one planted grader of each refused form, a listed path whose grader conforms and a listed path that is gone, each with the name of the rule.
+- One comment on the design issue holds a verdict of keep, rewrite or delete with a reason for each of the 70 cases, and the pull request body links it. This is the owner's review point.
+- The 42 graders are deleted, with each case whose verdict is delete.
+- `docs/conventions/evals.md` holds the two exceptions with how each drifts, and no advice to grade a call.
+- Each skill sentence that lost its case is named in a comment on the issue of its step, or on the masterplan issue.
+- The change makes no model call.
+
+### `002-compare-evals-one-commit-mode-and-ceiling`
+
+Goal: a session runs the cases of one commit, all of them or those of one plugin, under one cost ceiling.
+
+Done check:
+
+- The fixture test of `compare-evals` covers the one-commit mode, the tag, and the ceiling in both kinds of start, with the base run that uses it up, through a stand-in `claude` that prints lines copied from a real run.
+- Every case carries the name of its plugin as a tag, and `validate-marketplace` fails a planted case without it.
+- One real start on a scratch plugin shows a run that the ceiling stops, and its table.
+
+### `003-small-plugins-graders`
+
+Goal: every grader of `discover`, `writing`, `devkit` and `repo` reads an outcome or names its exception.
+
+Done check:
+
+- No grader of the four plugins is on the list, and the tree matches their verdicts.
+- Each rewritten case scores the same in 3 runs on sonnet at head, with the output read from each run.
+- Each rewritten grader is shown to fail once: on a seeded working directory, or in a run that scores below 1.00.
+- The `nothing-started` grader of `how-explains-a-flow` has its body line and its proof.
+
+### `004-build-graders-replies-mode-correction-pull-request`
+
+Goal: the same for the cases of `build` on the status marker and replies, the mode and its gates, `build:correction`, the two test-first cases and `build:pull-request`.
+
+Done check:
+
+- As for `003`, for these 26 cases and their exempted graders.
+- `a-turn-ends-still-running` has its two fixtures in `test-eval-graders`.
+- `failing-test-committed-before-the-fix` passes the recorded log of the run that it failed on 2026-12-02 and fails a log whose branch ends with the fix before the test. The prompts of both cases say to stage by path.
+
+### `005-build-graders-clean-comments-live-mutation-heavy-skills`
+
+Goal: the same for the cases of `build:clean-comments`, `build:live-mutation` and the six heavy skills.
+
+Done check:
+
+- As for `003`, for these 22 cases and their exempted graders.
+- The list is empty.
+
+### `006-remove-the-list`
+
+Goal: nothing awaits a rewrite, and nothing can.
+
+Done check:
+
+- `scripts/graders-awaiting-rewrite.txt` and the code that reads it are gone, and `devenv test` passes.
+- This file is removed.
+
+After it, the owner starts the first run of the whole suite, and the design issue closes when the result is the body of the `eval-defects` issue.
 
 ## Measured for this design
 
 All on Claude Code 2.1.332 on 2026-12-02.
-The probes spent about 0.01 USD at list price on haiku, under the subscription.
+The probes spent about 0.03 USD at list price on haiku and 1.38 USD on sonnet, under the subscription.
 
 | Question | Finding | Runs |
 | --- | --- | --- |
-| Who pays, before a run | `claude auth status` prints `authMethod`: `claude.ai` under the login, `api_key` with `ANTHROPIC_API_KEY` set. No model call. | 1 each |
-| Who pays, inside a run | A harness run with a made-up key ended `auth_failed` at cost 0, so the key wins over the login. | 1 |
-| Limits in a run | The trace holds `rate_limit_event` with the used share of the five-hour and seven-day windows and `isUsingOverage`. It holds no amount of extra usage. The event is not documented. | 1 |
+| Does the agent see its new test fail before the fix | In 3 of 3 runs of `bug-fix-repro-first` and 3 of 3 of `tdd-commits-the-failing-test-first` it ran the new test and saw it fail before it wrote the fix. In one of the six the kept output shows 1 of 3 tests failing and not its name. | 6 |
+| How the agent starts its tests | Through `scripts/check.sh` in 6 of 6, never through pytest or `unittest` directly. | 6 |
+| The grader on the commit log | It failed 1 of 3 runs of `tdd-commits-the-failing-test-first`, a run whose branch ended with the test before the fix. | 3 |
+| `--case` | One pattern with `*` on the name. Braces, a character class, a comma list and a path select nothing, and the option given twice keeps the last. | 1 each |
+| `--tag` | One tag selected its 2 cases, two tags all 3, and a tag with `--case` the 1 that matched both. | 1 each |
 | Ceiling | Past `--max-cost-usd` the harness skips the remaining cases, exits 2 and writes `partial: true` with `partialReason: cost_ceiling`. Cases it did not reach are absent from the result. Each run carries its `costUsd`. | 1 |
 | What `compare-evals` makes of that result | Its `parse_result` and `report` print the table of the reached cases and "was cut short (cost_ceiling): the table may lack cases". Called on the real result, not through a start of the program. | 1 |
 | A grader file with an extra key | The case fails to load: "Unrecognized key(s) in object". | 2 |
 | A grader file with a YAML comment, or with a body | Both load, the body under a `regex` and under a `tool_used` grader. | 2 and 2 |
+| Who pays inside a run | A harness run with a made-up `ANTHROPIC_API_KEY` ended `auth_failed` at cost 0, so a key in the environment wins over the login. | 1 |
+| Limits in a run | The trace holds an event with the used share of both limit windows and whether the run was on extra usage, and no amount. Claude Code does not document the event. | 1 |
 | Hiding a comment | `lyngon-developer[bot]` hid a comment on the design issue as resolved, and a query lists each comment as hidden or not. | 1 |
 | The census | 70 cases and 283 graders at `5623916`: 115 on what the run left, 71 on words of the last reply, 78 on a call, 12 on the trace, 7 judged by a model. | script |
 
 ## Proof owed
 
-- `001`: `devenv test` passes. The fixture test of `validate-graders` plants one grader of each refused form, a listed path whose grader conforms, a listed path that is gone and an added line, and each fails with the name of the rule. The pull request posts the census script and its output.
-- `002`: the fixture test covers the ceiling, the partial table, the continue and both payers with a stand-in `claude`. One real start on a scratch plugin shows a run that the ceiling stops and a continue that runs only the rest.
-- Each rewriting change: for each rewritten case, 3 runs on sonnet at head that score the same, with the output read from each run, as the rule `a-claim-about-runs-counts-its-runs` asks. Each rewritten grader is shown to fail, by a fixture on a seeded working directory or by a run that scores below 1.00. Each exempted grader has its fixture.
-- `009`: the recorder's grader fails a recorded log in which no failed run names a new test, and one in which no passing run follows.
-- `014`: the list and the code that reads it are gone, and `devenv test` passes.
-- After `014`: the first run of the whole suite, at the owner's start, with its result as the body of the `eval-defects` issue.
+Each change owes its done check.
+Beyond those:
+
+- `001`: the pull request posts the census script and its output.
+- Each rewriting change: what a run did is said with the number of runs and from output read in each, as the rule `a-claim-about-runs-counts-its-runs` asks.
+- After `006`: the first run of the whole suite, at the owner's start.
 
 ## Not measured
 
 - Whether the harness cuts a case between two of its runs when the ceiling is hit. Its help text says that it checks before each run.
-- Whether the harness minds a directory `exceptions/` in a case. Cases hold `workspace/` and `forge/` today.
-- Whether deleting `prompt.md` in the clone leaves a case that copies another case's seed able to run.
-- What any case costs on sonnet beyond the eight named above.
+- Whether `validate-marketplace` accepts a `tags:` line in a `prompt.md` today. The harness does.
+- What any case costs on sonnet beyond the ten named above.
 - Whether a judge of one clause scores the same in three runs on the replies that `ends-on-one-question` reads today.
+- Whether the six runs on the test-first cases say anything about another model or a larger bug. They used sonnet, one small bug and a prompt that names `scripts/check.sh`.

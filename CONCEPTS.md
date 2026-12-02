@@ -209,10 +209,6 @@ Every eval case of a checkout.
 A grader or an eval case that fails or passes a run for another reason than the outcome it claims.
 _Avoid_: flaky eval, apparatus issue
 
-**Eval allowance**:
-The amount of paid Claude usage that the eval runs of one start may spend without a go-ahead.
-_Avoid_: budget, ceiling (that is the amount one start is given)
-
 ## Relationships
 
 - The **Devkit** holds the **Marketplace**, the **Baseline** and the shared documents.
