@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Check that the commit hooks validate-marketplace, validate-shipped-text and
-# validate-graders judge a commit by what it holds (issue 94). Each case
-# commits a throwaway marketplace whose hook configuration holds the three
-# hooks as this repository's configuration defines them, then makes a partial
-# commit through prek beside untracked files: an untracked file that would
-# fail a check leaves the commit alone, and a staged file that needs an
-# untracked one fails it. A commit that only deletes files or only stages a
-# link is checked too (issue 97). Run through `devenv test`.
-#
-# Usage: validators-check-the-commit.sh <prek> <hook configuration>
 set -euo pipefail
 
 usage="usage: validators-check-the-commit.sh <prek> <hook configuration>"
@@ -21,8 +11,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PREK_HOME="$tmp/prek"
 failures=0
 
-# The three hooks as this repository defines them, in a configuration of their
-# own. The generated file opens with comment lines, which JSON does not allow.
+# The generated file opens with comment lines, which JSON does not allow.
 hooks=$(grep -v '^#' "$configuration" | jq '{repos: [{repo: "local", hooks: [.repos[].hooks[]
   | select(.id == "validate-marketplace" or .id == "validate-shipped-text" or .id == "validate-graders")]}]}')
 if [[ $(jq '.repos[0].hooks | length' <<<"$hooks") != 3 ]]; then
@@ -57,9 +46,6 @@ plugin_manifest() {
     "$name" "$deps" >"$repo/plugins/$name/.claude-plugin/plugin.json"
 }
 
-# A marketplace that passes the three checks, committed with the three hooks
-# installed: a plugin `one` whose skill `main` links the shared document, the
-# principles plugin with one principle, and the bundle `all` over both.
 marketplace() {
   local repo index
   repo=$(mktemp -d "$tmp/repo.XXXXXX")
