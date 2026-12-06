@@ -46,6 +46,20 @@ let
     ];
     text = ''exec "${config.devenv.root}/scripts/validate-shipped-text.py" "$@"'';
   };
+  # PyYAML reads the frontmatter of a grader. It is an input of the two
+  # wrappers only, because as a package of the shell it would put its
+  # site-packages on the PYTHONPATH of every Python that the shell starts.
+  pythonWithYaml = pkgs.python3.withPackages (packages: [ packages.pyyaml ]);
+  # What a grader of an eval case reads: the outcome of its run, or a call or
+  # the trace under an exception that its body names.
+  validateGraders = pkgs.writeShellApplication {
+    name = "validate-graders";
+    runtimeInputs = [
+      pythonWithYaml
+      pkgs.git
+    ];
+    text = ''exec "${config.devenv.root}/scripts/validate-graders.py" "$@"'';
+  };
   # The eval suite at a base commit and in the working tree, side by side.
   # The program also runs `claude` and `devenv`, which no file declares: the
   # harness, and the tool that made the shell the program starts from. Both
@@ -257,9 +271,9 @@ let
     ];
     text = ''exec "${config.devenv.root}/devenv/tests/hooks-run-after-the-shell-setup.sh" "$@" "${config.devenv.root}/devenv.lock"'';
   };
-  # The commit hooks of the two validators, as the configuration defines
-  # them, in throwaway repositories that commit through prek, which
-  # `enterTest` hands over with the configuration.
+  # The commit hooks of validate-marketplace and validate-shipped-text, as the
+  # configuration defines them, in throwaway repositories that commit through
+  # prek, which `enterTest` hands over with the configuration.
   testValidatorsCheckTheCommit = pkgs.writeShellApplication {
     name = "test-validators-check-the-commit";
     runtimeInputs = [
@@ -282,6 +296,17 @@ let
       pkgs.python3
     ];
     text = ''exec "${config.devenv.root}/scripts/tests/validate-shipped-text.sh" "$@"'';
+  };
+  testValidateGraders = pkgs.writeShellApplication {
+    name = "test-validate-graders";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnugrep
+      pythonWithYaml
+    ];
+    text = ''exec "${config.devenv.root}/scripts/tests/validate-graders.sh" "$@"'';
   };
   # Fixture tests for the repo plugin's hook scripts; zsh reads back the
   # environment file, as Claude Code's Bash tool does in a zsh session.
@@ -451,6 +476,7 @@ let
     packages.markdown-it-py
     packages.pyjwt
     packages.cryptography
+    packages.pyyaml
   ]);
   basedpyright = pkgs.writeShellApplication {
     name = "basedpyright";
@@ -476,6 +502,7 @@ in
     validateMarketplace
     renderPluginList
     validateShippedText
+    validateGraders
     compareEvals
     updateEvalHistories
     pkgs.jq
@@ -496,9 +523,11 @@ in
     "^plugins/[^/]+/evals/"
   ];
 
-  # The two validators run on every commit, with no filter on files: a commit
+  # The three validators run on every commit, with no filter on files: a commit
   # that only deletes files or only stages links hands a hook no file to
-  # match, and can still break what they check (issue 97).
+  # match, and can still break what they check (issue 97). For
+  # validate-graders that commit is one that deletes a grader which the list
+  # of graders awaiting a rewrite still names.
   git-hooks.hooks.validate-marketplace = {
     enable = true;
     name = "validate marketplace";
@@ -510,6 +539,13 @@ in
     enable = true;
     name = "validate shipped text";
     entry = "${lib.getExe config.lyngon.onTheIndex} ${lib.getExe validateShippedText}";
+    always_run = true;
+    pass_filenames = false;
+  };
+  git-hooks.hooks.validate-graders = {
+    enable = true;
+    name = "validate graders";
+    entry = "${lib.getExe config.lyngon.onTheIndex} ${lib.getExe validateGraders}";
     always_run = true;
     pass_filenames = false;
   };
@@ -560,6 +596,8 @@ in
     declared_tools_only ${lib.getExe renderPluginList}
     declared_tools_only ${lib.getExe validateShippedText}
     declared_tools_only ${lib.getExe config.lyngon.onTheIndex} ${lib.getExe validateShippedText}
+    declared_tools_only ${lib.getExe validateGraders}
+    declared_tools_only ${lib.getExe config.lyngon.onTheIndex} ${lib.getExe validateGraders}
     declared_tools_only ${lib.getExe testValidateMarketplace}
     declared_tools_only ${lib.getExe testValidatorsCheckTheCommit} ${lib.getExe config.git-hooks.package} "${config.devenv.root}/${config.git-hooks.configPath}"
     declared_tools_only ${lib.getExe testCompareEvals}
@@ -577,6 +615,7 @@ in
     declared_tools_only ${lib.getExe testStructureChecksTheCommit} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testHooksRunAfterTheShellSetup} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testValidateShippedText}
+    declared_tools_only ${lib.getExe testValidateGraders}
     declared_tools_only ${lib.getExe testRepoHooks}
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
