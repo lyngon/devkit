@@ -40,9 +40,6 @@ NOTHING_STARTED: str = "Exception: nothing-started."
 
 EARLIER_REPLY: str = "Exception: earlier-reply."
 
-# A write leaves a file, and a program that the run starts leaves one too
-# where a program of the seed keeps a run record. The rule has a grader read
-# that file, so no exception covers a count of these calls.
 WRITING_TOOLS: tuple[str, ...] = ("Edit", "Write", "Bash")
 
 OUTCOME: str = "a file, the list of created files, the commit log, a run record or the reply"
@@ -133,9 +130,6 @@ def tool_used_refusal(grader: Grader) -> str | None:
     return None
 
 
-# The rule as a table: each grader type with the function that returns why a
-# grader of that type is refused. A type without an entry is refused, such as
-# `tool_order`, which can only read calls.
 REFUSALS: ct.Mapping[str, ct.Callable[[Grader], str | None]] = {
     "regex": regex_refusal,
     "file_exists": no_refusal,

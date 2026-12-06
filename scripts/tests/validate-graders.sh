@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Exercise validate-graders.py against planted trees, each handed over as the
-# commit hook hands over its checkout of the index: one grader of each form
-# that the rule a-grader-reads-what-the-run-left refuses, one of each form
-# that it lets pass, and the list of graders that await a rewrite. Run through
-# `devenv test`.
 set -euo pipefail
 
 validator=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/validate-graders.py
