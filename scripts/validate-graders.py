@@ -40,7 +40,7 @@ NOTHING_STARTED: str = "Exception: nothing-started."
 
 EARLIER_REPLY: str = "Exception: earlier-reply."
 
-WRITING_TOOLS: tuple[str, ...] = ("Edit", "Write", "Bash")
+TOOLS_THAT_LEAVE_A_FILE: tuple[str, ...] = ("Edit", "Write", "Bash")
 
 OUTCOME: str = "a file, the list of created files, the commit log, a run record or the reply"
 
@@ -117,7 +117,7 @@ def tool_used_refusal(grader: Grader) -> str | None:
             "it has a `max` and no `min: 0`, so the harness expects at least one call; "
             f"add `min: 0` when nothing may start, or read what the call left: {OUTCOME}"
         )
-    if tool in WRITING_TOOLS:
+    if tool in TOOLS_THAT_LEAVE_A_FILE:
         return (
             f"it counts the calls of {shown(tool)}, and a write or a program leaves a file whichever tool did it; "
             f"read {OUTCOME}"
