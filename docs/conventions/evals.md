@@ -350,7 +350,8 @@ the eval run at 75f5e26 was cut short (cost_ceiling): the table may lack cases
 Both lines are from the start that [Run the cases of one commit](#run-the-cases-of-one-commit) shows.
 That start ended with status 0, because a start of one commit that the ceiling stops still prints its table.
 So read the line to learn that the ceiling stopped a start of one commit, since the status does not say it.
-A stopped start loses nothing that ran, since the table holds every case that the harness reached.
+A stopped start loses no run of a case, since the table holds every case that the harness reached.
+The score of the run that passed the ceiling can still count a judge that never voted, as the end of this section describes.
 
 The harness stops between two runs of a case as well as between two cases, so the last case that it reached can have fewer runs than the start asked for.
 In that start it stopped after 1 of the 3 runs of its first case.
@@ -358,12 +359,32 @@ It ends no run that is on, so a start can cost more than its ceiling.
 That start cost 0.02 USD under a ceiling of 0.015 USD.
 In each of 7 runs of the harness by hand that ended above their ceiling, the amount above it was less than one run of a case cost (measured on Claude Code 2.1.332).
 
-The harness skips the paid graders of the run that passes the ceiling, and the free graders of that run still score it (from its help on Claude Code 2.1.332, and not measured).
+The harness skips the paid graders of the run that passes the ceiling, and the free graders of that run still score it (from its help on Claude Code 2.1.332).
 The help names the paid graders as `llm` and `baseline`, and a judge is a grader of type `llm`.
-So the score of that one run may lack the vote of its judge.
+In one run of the harness by hand, the result listed the skipped judge as a grader that failed, with the explanation `skipped: cost ceiling`, and counted the judge in the score (measured on Claude Code 2.1.332).
+That run was the one run of a scratch case with one judge and one `regex` grader, and it cost 0.0024 USD under a ceiling of 0.001 USD.
+The `regex` grader passed, the run scored 0.50, and the harness printed these lines:
+
+```text
+  says-delta run 1/1: score 0.50  $0.00
+    ✗ judged-to-say-the-word (weight 1): skipped: cost ceiling
+    ✓ says-the-word (weight 1): matched delta
+✗ says-delta  score 0.50  (1 run)  $0.00
+⚠ cost ceiling $0.001 exceeded: $0.00 spent by runs already in flight when it was crossed; nothing was skipped
+```
+
+The warning ends with `nothing was skipped`, although the harness had skipped the judge.
+Of a grader in a result, `compare-evals` reads the name and whether the grader passed, so it lists a skipped judge as a grader that failed.
+No start of `compare-evals` ran with a skipped judge.
+Given the result and the output of that one run, the functions of `compare-evals` that read a result and write the report printed a score of 0.50, the judge as a grader that failed in 1 of 1 runs, and no word about the ceiling.
+`compare-evals` passes on to stderr all that the harness prints.
+So before you read a failed judge as a verdict on the reply, find the line of that grader there.
+For a judge that never voted, the line says `skipped: cost ceiling`.
+
 When the run that passes the ceiling is the last one of the suite, the result is whole and gives no reason (measured in 2 of those 7 runs).
-A start of one commit then prints no line about the ceiling, so no line below its table points at a score that may lack that vote.
-What the result holds for a skipped grader is not measured, and neither is how `compare-evals` prints such a grader.
+The run with the skipped judge was such a run too.
+A start of one commit then prints no line about the ceiling below its table, so only the line of the harness tells a skipped judge from a judge that failed the reply.
+A base run of a comparison can end so too, and the line that says why the head run did not start then names the ceiling and no grader.
 
 ### When the base run of a comparison uses the ceiling up
 
@@ -454,6 +475,7 @@ When a file failed to load and no case that the filter matches loads, the harnes
 `compare-evals` reads such a run as one in which no case ran, not as one that died, and repeats the line all the same.
 When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load.
 Below the table each grader that failed is listed with the number of runs it failed in.
+A judge that the harness skipped in the run that passed the ceiling is listed among them, as [When the harness stops at the ceiling](#when-the-harness-stops-at-the-ceiling) describes.
 Every eval defect in a case that the change at hand does not touch becomes one comment on the open issue with the label `eval-defects` and no issue of its own, whether a failed grader in that list shows it or not, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
 A run of a case that the harness refused or cut short is counted as an error beside the score, and its reason is listed too.
 A run in which every call of the shell tool ended in an error is counted as a failed shell beside the score.
