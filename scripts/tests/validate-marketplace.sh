@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Exercise validate-marketplace.sh against throwaway marketplaces: a clean
 # one, one without the `all` bundle, a member of it that declares
-# dependencies, a local plugin with a version or a changelog, skills whose
+# dependencies, a settings template that enables other plugins than the bundle
+# and its members, a local plugin with a version or a changelog, skills whose
 # frontmatter breaks a rule, agent files whose frontmatter or place breaks one,
 # the flag that only a conventions skill carries, vendored records and license
 # links that break a rule, standing instructions and a mode that are too long,
@@ -273,6 +274,34 @@ plugin "$repo" devkit
 depend "$repo" devkit '["one"]'
 categorize "$repo" devkit devkit
 expect_ok "plugin outside the all bundle that depends on a member" "$repo"
+
+# settings_marketplace <settings as JSON>: a clean marketplace with the plugin
+# repo among the members of all, whose template of the files of /repo:init
+# holds those settings in its section on .claude/settings.json.
+settings_marketplace() {
+  local repo template
+  repo=$(clean_marketplace)
+  plugin "$repo" repo
+  plugin "$repo" all one repo
+  template="$repo/plugins/repo/skills/init/references/repo-files.md"
+  mkdir -p "${template%/*}"
+  printf '%s\n' "# Repository files" "" "## .claude/settings.json" "" '```json' "$1" '```' >"$template"
+  echo "$repo"
+}
+
+enabled_exactly="enabledPlugins in the template must be exactly: all@test one@test repo@test"
+
+repo=$(settings_marketplace '{"enabledPlugins": {"all@test": true, "one@test": true, "repo@test": true}}')
+expect_ok "settings template that enables the all bundle and each of its members" "$repo"
+
+repo=$(settings_marketplace '{"enabledPlugins": {"all@test": true, "one@test": true}}')
+expect_error "settings template that lacks a member of the all bundle" "$repo" "$enabled_exactly"
+
+repo=$(settings_marketplace '{"enabledPlugins": {"all@test": true, "one@test": true, "repo@test": true, "two@test": true}}')
+expect_error "settings template that enables a plugin outside the all bundle" "$repo" "$enabled_exactly"
+
+repo=$(settings_marketplace '{"extraKnownMarketplaces": {}}')
+expect_error "settings template without enabledPlugins" "$repo" "plugins/repo/skills/init/references/repo-files.md: the .claude/settings.json section needs a JSON block with an enabledPlugins object"
 
 no_version="the commit is the version, and a version field would hold every user on that version until someone changes it"
 
