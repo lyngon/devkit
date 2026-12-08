@@ -24,6 +24,12 @@ which the sandbox of a run would have no room for its sockets, which would
 fail every shell command. A signal that ends a process, such as the SIGTERM
 of TaskStop, ends the run that is on and removes that directory before it
 ends the program.
+Every start has a cost ceiling in USD at list price, 25 unless
+`--max-cost-usd` names another. The run at the base commit gets it as its
+own `--max-cost-usd`, and the run of the working tree gets what the base run
+left, or does not start when that is nothing. A start that names no ceiling
+while ANTHROPIC_API_KEY is set is a usage error, since such a key pays for
+every run in place of the subscription login and no run says so.
 Exits 0 when it prints a comparison, whatever the scores are, since a red
 case at the base commit is the point. The status says that there is a
 comparison to read and nothing about what it is worth. The comparison says
@@ -32,9 +38,9 @@ case, a run of a case in which every shell command failed, one in which a
 shell command failed on a read-only file system, a case that the commit has
 and its suite gave no result for, a case file that a suite failed to load, a
 grant that the harness refused, and a suite that the harness cut short. When
-the run of the working tree gives no result after the run at the base commit
-gave one, it prints the table of the base run, which was paid for, and exits
-1, since there is no comparison.
+the run of the working tree gives no result or does not start after the run
+at the base commit gave one, it prints the table of the base run, which was
+paid for, and exits 1, since there is no comparison.
 """
 
 import argparse
@@ -44,6 +50,7 @@ import contextlib
 import dataclasses
 import errno
 import json
+import math
 import os
 import pathlib
 import shutil
@@ -93,6 +100,17 @@ longer, which leaves 50 (read from its binary, not measured).
 """
 
 READ_ONLY_FILE_SYSTEM: str = os.strerror(errno.EROFS).lower()
+
+Ceiling = t.NewType("Ceiling", float)
+"""An amount in USD at list price that a run of the harness may spend: finite and above 0.
+
+Only `ceiling`, `left_for` and the default make one, so no run gets what the
+harness answers without a case: 0, with an empty partial result and status 2,
+or a negative number, with status 1 and no result (measured on Claude Code
+2.1.332).
+"""
+
+DEFAULT_CEILING: Ceiling = Ceiling(25.0)
 
 WORKING_TREE_COMMITTER: dict[str, str] = {
     "GIT_AUTHOR_NAME": "compare-evals",
@@ -145,12 +163,14 @@ class Options:
     """What the operator asked for.
 
     That is the base commit, the gated tools that both runs ask the harness
-    to grant, and the other options both runs get.
+    to grant, the other options both runs get, and what the whole start may
+    spend, which is never a word of those options.
     """
 
     base: str
     granted: tuple[str, ...]
     eval_options: tuple[str, ...]
+    ceiling: Ceiling
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -274,19 +294,40 @@ def number(text: str) -> str:
     return str(runs)
 
 
-def parse_arguments(arguments: ct.Sequence[str]) -> Options:
-    """Read the command line.
+def ceiling(text: str) -> Ceiling:
+    """Return the ceiling that `--max-cost-usd` names.
+
+    Raises ValueError for text that is no number, and
+    argparse.ArgumentTypeError for a number that is not above 0 or not
+    finite. Both are usage errors.
+    """
+    usd = float(text)
+    if not 0 < usd < math.inf:
+        raise argparse.ArgumentTypeError(f"a ceiling must be a number above 0: {text!r}")
+    return Ceiling(usd)
+
+
+def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, str]) -> Options:
+    """Read the command line, and the one variable that decides whether the default ceiling counts.
 
     The options that reach `claude plugin eval` are named here, and each of
     their values can name a case, a model, a tool or a number of runs, so
     that no word of the command line can publish a report, move the result
     this program reads, or leave the harness to guess what an empty word
     means.
+
+    A start that names no ceiling while ANTHROPIC_API_KEY is set to more
+    than the empty string is a usage error, so every Options holds a ceiling
+    that counts and no later code reads the environment for it.
     """
+    # The base comes first: the list of tools takes every word that follows it.
+    usage = (
+        "%(prog)s base [-h] [--case GLOB] [--runs N] [--model MODEL] [--max-cost-usd USD]",
+        "[--allow-tools TOOL [TOOL ...]]",
+    )
     parser = argparse.ArgumentParser(
         prog="compare-evals",
-        # The base comes first: the list of tools takes every word that follows it.
-        usage="%(prog)s base [-h] [--case GLOB] [--runs N] [--model MODEL] [--allow-tools TOOL [TOOL ...]]",
+        usage=" ".join(usage),
         description=(
             "Run the eval suite at a base commit and on the working tree, "
             "and print each case's score at both. Every run is a model call on your account, "
@@ -299,6 +340,12 @@ def parse_arguments(arguments: ct.Sequence[str]) -> Options:
         "--runs", type=number, metavar="N", help="runs per case, in place of each case's own number"
     )
     _ = parser.add_argument("--model", type=value, help="the model for every case, in place of each case's own")
+    _ = parser.add_argument(
+        "--max-cost-usd",
+        type=ceiling,
+        metavar="USD",
+        help=f"what the whole start may spend at list price, in place of {DEFAULT_CEILING:g} USD",
+    )
     _ = parser.add_argument(
         "--allow-tools",
         action="extend",
@@ -315,6 +362,14 @@ def parse_arguments(arguments: ct.Sequence[str]) -> Options:
     runs = t.cast("str | None", parsed.runs)
     model = t.cast("str | None", parsed.model)
     allow_tools = t.cast("list[str]", parsed.allow_tools)
+    named_ceiling = t.cast("Ceiling | None", parsed.max_cost_usd)
+    if named_ceiling is None and environment.get("ANTHROPIC_API_KEY"):
+        words = (
+            "ANTHROPIC_API_KEY is set, and such a key pays for every run in place of the subscription login",
+            f"without the run saying so. The default ceiling of {DEFAULT_CEILING:g} USD does not count then,",
+            "so name the ceiling of this start with --max-cost-usd",
+        )
+        parser.error(" ".join(words))
     eval_options: list[str] = []
     if case is not None:
         eval_options += ["--case", case]
@@ -322,7 +377,7 @@ def parse_arguments(arguments: ct.Sequence[str]) -> Options:
         eval_options += ["--runs", runs]
     if model is not None:
         eval_options += ["--model", model]
-    return Options(base=base, granted=tuple(allow_tools), eval_options=tuple(eval_options))
+    return Options(base, tuple(allow_tools), tuple(eval_options), named_ceiling or DEFAULT_CEILING)
 
 
 def git(
@@ -532,8 +587,8 @@ def check_room_for_sandbox(scratch: pathlib.Path) -> None:
     raise StartError(" ".join(words))
 
 
-def run_suite(run: SuiteRun, scratch: pathlib.Path, options: Options) -> Result:
-    """Run the suite of a checkout and read its result.
+def run_suite(run: SuiteRun, scratch: pathlib.Path, options: Options, may_spend: Ceiling) -> Result:
+    """Run the suite of a checkout under a ceiling and read its result.
 
     The run gets the options and the tools that the operator asked for, and
     the shared documents of the checkout. The list of tools comes last, since
@@ -556,7 +611,7 @@ def run_suite(run: SuiteRun, scratch: pathlib.Path, options: Options) -> Result:
     temporary.mkdir(exist_ok=True)
     command = [*run.launcher.words, "plugin", "eval", ".", "--output-dir", str(run.checkout), "--keep-temp"]
     command += ["--no-publish", "--ablation", "none", "--trust-plugin", "--scaffold", *options.eval_options]
-    command += ["--allow-tools", *options.granted, shared_documents(run.checkout)]
+    command += ["--max-cost-usd", repr(may_spend), "--allow-tools", *options.granted, shared_documents(run.checkout)]
     print(f"compare-evals: running the suite at {run.label}", file=sys.stderr)
     progress: list[str] = []
     with subprocess.Popen(
@@ -991,14 +1046,39 @@ def suite_runs(
     )
 
 
-def run_start(options: Options) -> Printed:
-    """Run each suite run of the start in order, and return what to print.
+def left_for(run: SuiteRun, whole: Ceiling, done: ct.Sequence[tuple[SuiteRun, Result]]) -> Ceiling:
+    """Return what the results so far left of the ceiling of the start for the run.
 
-    The loop ends at the first run that gives no result, and no later run
-    starts, which spares its cost. The table then holds the runs that gave a
-    result, which were paid for, and below it what the other run said and
-    the reason. Each table keeps the trace of each run below 1.00 of the
-    results it holds, beside the scratch directory, and names where.
+    The amount alone decides, never the harness's reason: the harness checks
+    its ceiling before each run of a case, so a result can cost more than
+    its ceiling, and one that spent it all need not be partial (measured on
+    Claude Code 2.1.332). Raises RunError when 0 or less is left, with what
+    one run of a case cost and no total, since this program counts no cases
+    of a commit.
+    """
+    left = whole - sum(result.cost_usd for _, result in done)
+    if left > 0:
+        return Ceiling(left)
+    before, result = done[-1]
+    runs = sum(case.runs for case in result.cases.values())
+    spent = f"the eval run at {before.label} cost {result.cost_usd:.2f} USD"
+    lines = [f"the eval run at {run.label} did not start: {spent}, and the ceiling of this start is {whole:g} USD"]
+    if runs:
+        mean = f"a run of a case cost {result.cost_usd / runs:.2f} USD on average at {before.label}"
+        of = f"{counted(runs, 'run')} of {counted(len(result.cases), 'case')}"
+        lines.append(f"{mean} ({of}), and a start under a higher ceiling pays for every case again")
+    raise RunError("\n".join(lines), Said((), ()))
+
+
+def run_start(options: Options) -> Printed:
+    """Run each suite run of the start in order under its ceiling, and return what to print.
+
+    The loop ends at the first run that gives no result or does not start,
+    and no later run starts, which spares its cost. The table then holds the
+    runs that gave a result, which were paid for, and below it what the
+    other run said and the reason. Each table keeps the trace of each run
+    below 1.00 of the results it holds, beside the scratch directory, and
+    names where.
 
     Raises StartError outside a git repository, without `claude` or `devenv`
     on the PATH, when the harness gives no version, for an XDG_RUNTIME_DIR
@@ -1018,7 +1098,7 @@ def run_start(options: Options) -> Printed:
         runs = suite_runs(options, root, scratch, in_commit_shell, in_this_shell)
         for run in runs:
             try:
-                result = run_suite(run, scratch, options)
+                result = run_suite(run, scratch, options, left_for(run, options.ceiling, done))
             except RunError as error:
                 stopped = error
                 break
@@ -1039,6 +1119,7 @@ def run_start(options: Options) -> Printed:
         *(run.header for run in runs),
         f"claude: {version}",
         f"granted tools: {', '.join(options.granted) or 'none'}",
+        f"ceiling: {options.ceiling:g} USD",
     )
     names = {name for _, result in done for name in result.cases}
     columns = [
@@ -1058,7 +1139,7 @@ def print_start(arguments: ct.Sequence[str]) -> int:
     The status is 0 for a comparison, and 1 for none, after the table of the
     base run when that run gave a result.
     """
-    options = parse_arguments(arguments)
+    options = parse_arguments(arguments, os.environ)
     try:
         printed = run_start(options)
     except StartError as error:
