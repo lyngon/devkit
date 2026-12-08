@@ -102,7 +102,7 @@ WORKING_TREE_COMMITTER: dict[str, str] = {
 }
 
 
-class CompareError(Exception):
+class StartError(Exception):
     """A comparison that cannot be made. The message is what the operator reads."""
 
 
@@ -132,7 +132,7 @@ class Said:
     grant_refusals: tuple[str, ...]
 
 
-class RunError(CompareError):
+class RunError(StartError):
     """A run that gave no result that this program can read, with what it said before that."""
 
     def __init__(self, message: str, said: Said) -> None:
@@ -210,8 +210,8 @@ class Result:
 class Column:
     """One column of the table.
 
-    It holds the side it stands for, the result of the run at that commit,
-    and the cases present at the commit that the run gave no result for.
+    It holds the label of its run, the result of the run at that commit, and
+    the cases present at the commit that the run gave no result for.
 
     A result does not say why it lacks a case. A suite that was cut short
     leaves out each case that it did not reach, a suite leaves out each case
@@ -221,13 +221,13 @@ class Column:
     the program knows of no other.
     """
 
-    side: str
+    label: str
     result: Result
     present: frozenset[str]
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
-class Comparison:
+class Printed:
     """What the program prints.
 
     That is the lines of the comparison on stdout, and the reason there is
@@ -362,7 +362,7 @@ def working_tree_commit(root: pathlib.Path, scratch: pathlib.Path) -> str:
     """Return a commit that holds the working tree as git sees it, and that no ref names.
 
     That is the tracked files as they are now, and the untracked ones that git
-    does not ignore. Raises CompareError when git cannot build it.
+    does not ignore. Raises StartError when git cannot build it.
     """
     index = scratch / "index"
     _ = shutil.copyfile(git(root, "rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip(), index)
@@ -385,7 +385,7 @@ def working_tree_commit(root: pathlib.Path, scratch: pathlib.Path) -> str:
         else tree
     )
     if made.returncode != 0:
-        raise CompareError(f"cannot commit the working tree: {made.stderr.strip()}")
+        raise StartError(f"cannot commit the working tree: {made.stderr.strip()}")
     return made.stdout.strip()
 
 
@@ -410,7 +410,7 @@ def clone_of(root: pathlib.Path, commit: str, path: pathlib.Path) -> pathlib.Pat
     )
     checked = git(path, "checkout", "--quiet", "--detach", commit) if cloned.returncode == 0 else cloned
     if checked.returncode != 0:
-        raise CompareError(f"cannot check out {commit}: {checked.stderr.strip()}")
+        raise StartError(f"cannot check out {commit}: {checked.stderr.strip()}")
     return path
 
 
@@ -457,7 +457,7 @@ class Launcher:
 def runtime_directory(environment: ct.Mapping[str, str]) -> pathlib.Path:
     """Return the directory that the scratch directory goes in, which XDG_RUNTIME_DIR names.
 
-    Raises CompareError when the variable names no directory by its absolute
+    Raises StartError when the variable names no directory by its absolute
     path.
     """
     runtime = environment.get("XDG_RUNTIME_DIR", "")
@@ -471,14 +471,14 @@ def runtime_directory(environment: ct.Mapping[str, str]) -> pathlib.Path:
         "(issue 161). Start compare-evals with XDG_RUNTIME_DIR set to a directory of yours outside those,",
         f"such as /run/user/{os.getuid()}.",
     )
-    raise CompareError(" ".join(words))
+    raise StartError(" ".join(words))
 
 
 @contextlib.contextmanager
 def scratch_directory() -> ct.Generator[pathlib.Path]:
     """Yield a directory of its own in the runtime directory, and remove it on the way out with ENDING_SIGNALS held.
 
-    Raises CompareError as runtime_directory does.
+    Raises StartError as runtime_directory does.
     """
     scratch = tempfile.TemporaryDirectory(prefix="compare-evals-", dir=runtime_directory(os.environ), delete=False)
     try:
@@ -502,7 +502,7 @@ def traces_directory(scratch: pathlib.Path) -> pathlib.Path:
 
 
 def check_room_for_sandbox(scratch: pathlib.Path) -> None:
-    """Raise CompareError when the TMPDIR of a run is too long for the sockets of its sandbox."""
+    """Raise StartError when the TMPDIR of a run is too long for the sockets of its sandbox."""
     temporary = run_temporary(scratch)
     length = len(os.fsencode(temporary))
     if length <= LONGEST_RUN_TMPDIR:
@@ -516,10 +516,12 @@ def check_room_for_sandbox(scratch: pathlib.Path) -> None:
         f"Start compare-evals with an XDG_RUNTIME_DIR of at most {longest_start} bytes,",
         f"such as /run/user/{os.getuid()}.",
     )
-    raise CompareError(" ".join(words))
+    raise StartError(" ".join(words))
 
 
-def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher: Launcher, options: Options) -> Result:
+def run_suite(
+    checkout: pathlib.Path, label: str, scratch: pathlib.Path, launcher: Launcher, options: Options
+) -> Result:
     """Run the suite of a checkout and read its result.
 
     The run gets the options and the tools that the operator asked for, and
@@ -539,12 +541,12 @@ def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher
     status of `claude` alone does not decide that: it is 1 for a case below
     the threshold too.
     """
-    output, temporary = scratch / side, run_temporary(scratch)
+    output, temporary = scratch / label, run_temporary(scratch)
     temporary.mkdir(exist_ok=True)
     command = [*launcher.words, "plugin", "eval", ".", "--output-dir", str(output), "--keep-temp"]
     command += ["--no-publish", "--ablation", "none", "--trust-plugin", "--scaffold", *options.eval_options]
     command += ["--allow-tools", *options.granted, shared_documents(checkout)]
-    print(f"compare-evals: running the suite at {side}", file=sys.stderr)
+    print(f"compare-evals: running the suite at {label}", file=sys.stderr)
     progress: list[str] = []
     with subprocess.Popen(
         command,
@@ -572,12 +574,12 @@ def run_suite(checkout: pathlib.Path, side: str, scratch: pathlib.Path, launcher
         try:
             data = t.cast("object", json.loads(result.read_text()))
         except json.JSONDecodeError as error:
-            raise RunError(f"the result at {side} is not JSON: {error}", said) from error
+            raise RunError(f"the result at {label} is not JSON: {error}", said) from error
     elif found_no_case(progress, run.returncode):
         data = {"cases": [], "costUsd": 0.0, "partial": False}
     else:
-        raise RunError(f"the eval run at {side} wrote no result ({how_it_ended(launcher.name, run.returncode)})", said)
-    return parse_result(data, side, progress, said, traces_directory(scratch) / side)
+        raise RunError(f"the eval run at {label} wrote no result ({how_it_ended(launcher.name, run.returncode)})", said)
+    return parse_result(data, label, progress, said, traces_directory(scratch) / label)
 
 
 def how_it_ended(name: str, status: int) -> str:
@@ -748,7 +750,7 @@ def read_only_shell(results: ct.Sequence[ct.Mapping[str, object]]) -> str | None
     return None
 
 
-def parse_result(data: object, side: str, progress: ct.Sequence[str], said: Said, keep_in: pathlib.Path) -> Result:
+def parse_result(data: object, label: str, progress: ct.Sequence[str], said: Said, keep_in: pathlib.Path) -> Result:
     """Turn what a run of `claude plugin eval` wrote and said into a Result.
 
     That is the result it wrote, the trace of each run that the result
@@ -758,13 +760,13 @@ def parse_result(data: object, side: str, progress: ct.Sequence[str], said: Said
     when a trace cannot be read.
     """
     if not isinstance(data, dict):
-        raise RunError(f"the result at {side} is not a JSON object", said)
+        raise RunError(f"the result at {label} is not a JSON object", said)
     # The keys of a JSON object are strings.
     fields = t.cast("dict[str, object]", data)
     cases = fields.get("cases")
     if not isinstance(cases, list):
         schema = fields.get("schemaVersion")
-        raise RunError(f"the result at {side} has no list 'cases' (schemaVersion {schema})", said)
+        raise RunError(f"the result at {label} has no list 'cases' (schemaVersion {schema})", said)
     parsed: dict[str, Case] = {}
     try:
         for entry in t.cast("list[object]", cases):
@@ -800,9 +802,9 @@ def parse_result(data: object, side: str, progress: ct.Sequence[str], said: Said
             said=said,
         )
     except (OSError, json.JSONDecodeError) as error:
-        raise RunError(f"the trace of a run at {side} cannot be read: {error}", said) from error
+        raise RunError(f"the trace of a run at {label} cannot be read: {error}", said) from error
     except (KeyError, TypeError, ValueError) as error:
-        raise RunError(f"the result at {side} holds a field this program cannot read: {error!r}", said) from error
+        raise RunError(f"the result at {label} holds a field this program cannot read: {error!r}", said) from error
 
 
 def keep_traces(*results: Result) -> None:
@@ -857,7 +859,7 @@ def reasons(case: Case) -> list[str]:
     ]
 
 
-def about_suite(side: str, said: Said, cut_short_reason: str | None = None) -> list[str]:
+def about_suite(label: str, said: Said, cut_short_reason: str | None = None) -> list[str]:
     """Return what the run at a commit said about its suite as a whole.
 
     That is each case file that it failed to load, each entry of
@@ -865,7 +867,7 @@ def about_suite(side: str, said: Said, cut_short_reason: str | None = None) -> l
     short. The first and the last leave a case without a result, and a
     refused grant leaves a run without a tool that the header names.
     """
-    run = f"the eval run at {side}"
+    run = f"the eval run at {label}"
     lines = [f"{run} failed to load {failure}" for failure in said.load_failures]
     lines += [f"{run} said {refusal}" for refusal in said.grant_refusals]
     if cut_short_reason is not None:
@@ -882,16 +884,16 @@ def report(columns: ct.Sequence[Column], without_result: ct.Sequence[str] = ()) 
     what the runs that gave a result cost.
     """
     names = sorted({name for column in columns for name in column.result.cases})
-    header = ("case", *(column.side for column in columns))
+    header = ("case", *(column.label for column in columns))
     rows = [header, *((name, *(cell(column, name) for column in columns)) for name in names)]
     widths = [max(len(row[index]) for row in rows) for index in range(len(header))]
     lines = ["  ".join(text.ljust(width) for text, width in zip(row, widths, strict=True)).rstrip() for row in rows]
     about_suites = [
-        *(line for c in columns for line in about_suite(c.side, c.result.said, c.result.cut_short_reason)),
+        *(line for c in columns for line in about_suite(c.label, c.result.said, c.result.cut_short_reason)),
         *without_result,
     ]
     behind = [
-        f"{name} at {column.side}: {reason}"
+        f"{name} at {column.label}: {reason}"
         for name in names
         for column in columns
         if (case := column.result.cases.get(name)) is not None
@@ -900,31 +902,31 @@ def report(columns: ct.Sequence[Column], without_result: ct.Sequence[str] = ()) 
     for block in (about_suites, behind):
         if block:
             lines += ["", *block]
-    costs = ", ".join(f"{column.side} {column.result.cost_usd:.2f} USD" for column in columns)
+    costs = ", ".join(f"{column.label} {column.result.cost_usd:.2f} USD" for column in columns)
     return [*lines, "", f"cost: {costs}"]
 
 
 def working_tree_root() -> pathlib.Path:
     """Return the root of the working tree that this program runs in.
 
-    Raises CompareError outside a git repository, and outside the devenv
+    Raises StartError outside a git repository, and outside the devenv
     shell of the working tree.
     """
     toplevel = git(pathlib.Path.cwd(), "rev-parse", "--show-toplevel")
     if toplevel.returncode != 0:
-        raise CompareError("not inside a git repository")
+        raise StartError("not inside a git repository")
     root = pathlib.Path(toplevel.stdout.strip())
     shell = os.environ.get("DEVENV_ROOT")
     if not shell or pathlib.Path(shell).resolve() != root.resolve():
         where = f"the devenv shell of {shell}" if shell else "a shell without devenv"
-        raise CompareError(f"start compare-evals from the devenv shell of the working tree {root}, not from {where}")
+        raise StartError(f"start compare-evals from the devenv shell of the working tree {root}, not from {where}")
     return root
 
 
 def harness_version(harness: str) -> str:
     """Return what the harness at the path prints for `--version`, such as `2.1.325 (Claude Code)`.
 
-    Raises CompareError when it fails or prints nothing.
+    Raises StartError when it fails or prints nothing.
     """
     said = subprocess.run([harness, "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
     version = said.stdout.strip()
@@ -932,9 +934,9 @@ def harness_version(harness: str) -> str:
         return version
     cannot = f"cannot read the version of Claude Code from {harness}"
     if said.returncode == 0:
-        raise CompareError(f"{cannot}: --version printed nothing")
+        raise StartError(f"{cannot}: --version printed nothing")
     stderr = said.stderr.strip()
-    raise CompareError(f"{cannot}: {how_it_ended('--version', said.returncode)}" + (f": {stderr}" if stderr else ""))
+    raise StartError(f"{cannot}: {how_it_ended('--version', said.returncode)}" + (f": {stderr}" if stderr else ""))
 
 
 def launchers() -> tuple[str, Launcher, Launcher]:
@@ -943,21 +945,21 @@ def launchers() -> tuple[str, Launcher, Launcher]:
     Both runs start the same file, the one that `claude` on the PATH leads
     to now, without symbolic links. The base run enters the environment of
     the base commit, and the head run keeps the one it was started from, the
-    working tree's. Raises CompareError without `claude` or `devenv` on the
+    working tree's. Raises StartError without `claude` or `devenv` on the
     PATH, and when the harness gives no version.
     """
     claude, devenv = shutil.which("claude"), shutil.which("devenv")
     if claude is None:
-        raise CompareError("claude is not on the PATH")
+        raise StartError("claude is not on the PATH")
     if devenv is None:
-        raise CompareError("devenv is not on the PATH")
+        raise StartError("devenv is not on the PATH")
     harness = str(pathlib.Path(claude).resolve())
     at_base = Launcher("devenv shell", (devenv, "shell", "--", harness), without_nix_shell(os.environ))
     at_head = Launcher("claude", (harness,), os.environ)
     return harness_version(harness), at_base, at_head
 
 
-def compare(options: Options) -> Comparison:
+def compare(options: Options) -> Printed:
     """Run the suite at the base commit and on the working tree, and return what to print.
 
     The run at the base commit enters that commit's environment, and the run
@@ -969,7 +971,7 @@ def compare(options: Options) -> Comparison:
     trace of each run below 1.00 of the results it holds, beside the scratch
     directory, and names where.
 
-    Raises CompareError outside a git repository, outside the devenv shell of
+    Raises StartError outside a git repository, outside the devenv shell of
     the working tree, for a base that names no commit, without `claude` or
     `devenv` on the PATH, when the harness gives no version, for an
     XDG_RUNTIME_DIR that names no directory or is too long, when git cannot
@@ -984,7 +986,7 @@ def compare(options: Options) -> Comparison:
     root = working_tree_root()
     base_commit = commit_of(root, options.base)
     if base_commit is None:
-        raise CompareError(f"'{options.base}' names no commit")
+        raise StartError(f"'{options.base}' names no commit")
     version, at_base, at_head = launchers()
     head_commit = git(root, "rev-parse", "HEAD").stdout.strip()
     uncommitted = git(root, "status", "--porcelain").stdout.strip() != ""
@@ -1003,25 +1005,25 @@ def compare(options: Options) -> Comparison:
         try:
             base = run_suite(at_base_checkout, "base", scratch, at_base, options)
         except RunError as error:
-            raise CompareError("\n".join([str(error), *about_suite("base", error.said)])) from error
+            raise StartError("\n".join([str(error), *about_suite("base", error.said)])) from error
         try:
             head = run_suite(at_head_checkout, "head", scratch, at_head, options)
         except RunError as error:
             base_said = about_suite("base", base.said, base.cut_short_reason)
             if not base.cases:
-                raise CompareError("\n".join([str(error), *base_said, *about_suite("head", error.said)])) from error
+                raise StartError("\n".join([str(error), *base_said, *about_suite("head", error.said)])) from error
             without_result = [*about_suite("head", error.said), str(error)]
             keep_traces(base)
-            return Comparison((*header, *report([Column("base", base, frozenset())], without_result)), str(error))
+            return Printed((*header, *report([Column("base", base, frozenset())], without_result)), str(error))
         if not base.cases and not head.cases:
             why = [
                 *about_suite("base", base.said, base.cut_short_reason),
                 *about_suite("head", head.said, head.cut_short_reason),
             ]
-            raise CompareError("\n".join(["no eval case ran at either commit", *why]))
+            raise StartError("\n".join(["no eval case ran at either commit", *why]))
         for name in head.cases:
             if not working_tree_has_case(root, name):
-                raise CompareError(
+                raise StartError(
                     f"the result at head names the case {name}, which holds no prompt.md in the working tree",
                 )
         keep_traces(base, head)
@@ -1030,10 +1032,10 @@ def compare(options: Options) -> Comparison:
         Column("base", base, frozenset(name for name in only_head if commit_has_case(root, base_commit, name))),
         Column("head", head, frozenset(name for name in only_base if working_tree_has_case(root, name))),
     ]
-    return Comparison((*header, *report(columns)), None)
+    return Printed((*header, *report(columns)), None)
 
 
-def print_comparison(arguments: ct.Sequence[str]) -> int:
+def print_start(arguments: ct.Sequence[str]) -> int:
     """Print the comparison and return the exit status.
 
     The status is 0 for a comparison, and 1 for none, after the table of the
@@ -1041,19 +1043,19 @@ def print_comparison(arguments: ct.Sequence[str]) -> int:
     """
     options = parse_arguments(arguments)
     try:
-        comparison = compare(options)
-    except CompareError as error:
-        comparison = Comparison((), str(error))
-    if comparison.lines:
-        print("\n".join(comparison.lines), flush=True)
-    if comparison.error is None:
+        printed = compare(options)
+    except StartError as error:
+        printed = Printed((), str(error))
+    if printed.lines:
+        print("\n".join(printed.lines), flush=True)
+    if printed.error is None:
         return 0
-    print(f"compare-evals: {comparison.error}", file=sys.stderr)
+    print(f"compare-evals: {printed.error}", file=sys.stderr)
     return 1
 
 
 def main(arguments: ct.Sequence[str]) -> int:
-    """Return the status of print_comparison, unless a signal ends the program first.
+    """Return the status of print_start, unless a signal ends the program first.
 
     A signal that the program ignores, as Python ignores SIGPIPE and SIGXFSZ
     and nohup ignores SIGHUP, stays ignored.
@@ -1062,7 +1064,7 @@ def main(arguments: ct.Sequence[str]) -> int:
         if signal.getsignal(number) in (signal.SIG_DFL, signal.default_int_handler):
             _ = signal.signal(number, raise_ended_by_signal)
     try:
-        return print_comparison(arguments)
+        return print_start(arguments)
     except EndedBySignal as ended:
         _ = signal.signal(ended.number, signal.SIG_DFL)
         signal.raise_signal(ended.number)
