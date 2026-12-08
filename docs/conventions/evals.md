@@ -22,6 +22,9 @@ A gated tool, such as `Write` or `Bash`, is removed from a run unless `--allow-t
 A granted tool reaches a case that does not list it, and the subagents of that case (measured on Claude Code 2.1.332).
 A case removes a tool from its own runs with `disallowed_tools` in its frontmatter.
 The report lands under `evals/results/`, which git ignores.
+As written, the command runs every case of the checkout, as a run of the whole suite does, and names no cost ceiling.
+[Run the whole suite](#run-the-whole-suite) says who starts such a run.
+For the cases of a change, start `compare-evals`, as [Narrow a start](#narrow-a-start) describes.
 
 The grant of `Read` lets a run read the shared documents.
 A run may read the plugins that it loads, and `shared/` lies outside every plugin.
@@ -197,17 +200,26 @@ A case proves a change only when it scores the same in every run, so write it to
 
 ## Compare a base commit with the working tree
 
-Run the suite at a base commit and on the working tree, and print the score of each case at both:
+Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
-compare-evals origin/main --allow-tools Write
+compare-evals origin/main --plugin discover --allow-tools Write
 ```
 
-`compare-evals` checks the base commit and a commit of the working tree out into temporary clones, runs the command above in each, the scripts that seed a working directory included, and removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
-In each of the two, every case gets 3 runs on sonnet, as [Narrow a start](#narrow-a-start) describes, and the two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceiling-of-a-start) describes.
+`compare-evals` checks the base commit and a commit of the working tree out into temporary clones, runs the harness in each with the options of [Run the suite by hand](#run-the-suite-by-hand), the scripts that seed a working directory included, and removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
+`--plugin` narrows both runs to the cases of one plugin, and in each of the two, every such case gets 3 runs on sonnet, as [Narrow a start](#narrow-a-start) describes.
+The two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceiling-of-a-start) describes.
+
+Without `--plugin` and `--case` a comparison runs the whole suite at both commits.
+Only an owner starts a run of the whole suite, as [Run the whole suite](#run-the-whole-suite) describes, and a comparison of it does not fit the default ceiling.
+The tree held 69 cases on 2026-12-08, which is 207 runs at one commit.
+The design of issue 301 gives 0.11 to 0.33 USD a run on sonnet for eight measured cases, 0.60 for `review-gives-one-verdict` and 2.50 for `architect-stops-at-the-design-gate`.
+With that range for each of the other 67 cases, the base run alone would cost about 31 to 76 USD, so the ceiling of 25 USD would stop it and the head run would not start.
+The amount and the stop are inferred from those prices and not measured.
+
 Each run is granted the `shared/` of its own checkout.
 The working tree counts as head, with its uncommitted changes and its untracked files, and without the files that git ignores.
-The harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
+In a start without `--plugin`, the harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
 The commit of the working tree is made before either run, so an edit made while the suite runs reaches neither.
 Each run gets the commands of its own commit's environment, such as `check-pull-request`.
 The run at the base commit starts with `devenv shell` in its clone, and the run of the working tree keeps the devenv shell that `compare-evals` was started from, which must be the working tree's.
@@ -223,10 +235,10 @@ To see it fail first, commit the case before the change it proves and name that 
 ## Run the cases of one commit
 
 One command line of `compare-evals` is a start.
-A start with `--at` runs the cases of one commit, with no base and without the working tree:
+A start with `--at` runs the cases of one commit, with no base and without the working tree, here those of one plugin:
 
 ```sh
-compare-evals --at origin/main --allow-tools Write
+compare-evals --at origin/main --plugin discover --allow-tools Write
 ```
 
 `compare-evals` checks the commit out into a temporary clone and runs the harness there once, as it does for the base commit of a comparison.
@@ -307,7 +319,7 @@ Every start runs under a cost ceiling.
 The default is 25 USD, and `--max-cost-usd` names another for one start:
 
 ```sh
-compare-evals --at origin/main --max-cost-usd 60 --allow-tools Write
+compare-evals --at origin/main --plugin discover --max-cost-usd 10 --allow-tools Write
 ```
 
 The header of a start names its ceiling, in a line such as `ceiling: 25 USD`.
@@ -592,7 +604,7 @@ fatal: Unable to create '/tmp/claude-eval-maGtG6/home/cwd/.git/index.lock': Read
 ```
 
 Under `XDG_RUNTIME_DIR` the shell of a run writes in its working directory, its home and its temp directory (measured on Claude Code 2.1.321 and 2.1.325).
-So start a run by hand that grants Bash with `TMPDIR` set to `XDG_RUNTIME_DIR`:
+So when the command of [Run the suite by hand](#run-the-suite-by-hand) grants Bash, start it with `TMPDIR` set to `XDG_RUNTIME_DIR`:
 
 ```sh
 TMPDIR="$XDG_RUNTIME_DIR" claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Write Bash "Read(/$(pwd -P)/shared/**)"
