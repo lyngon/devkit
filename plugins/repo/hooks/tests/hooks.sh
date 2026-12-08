@@ -537,6 +537,23 @@ printf '{\n  # lyngon.structure.enable = true;\n  lyngon.structure.enable = fals
 run_session_start "$dir"
 check "the option commented out or false: nothing" equals "$code|$out|$err" "0||"
 
+tools_without_git=$tmp/tools-without-git
+mkdir -p "$tools_without_git"
+cp -P "$tools"/* "$tools_without_git/"
+rm "$tools_without_git/git"
+
+dir=$(mktemp -d "$tmp/git.XXXXXX")
+git init -q -b main "$dir"
+commit "$dir" only
+printf '{\n  lyngon.structure.enable = true;\n}\n' >"$dir/devenv.nix"
+mkdir -p "$dir/apps/demo"
+run_session_start "$dir/apps/demo"
+check "structure marker, started in a directory of the repository: the structure text" \
+  equals "$code|$out|$err" "0|$(cat "$hooks/session-start-structure.txt")|"
+run_session_start "$dir/apps/demo" PATH="$tools_without_git"
+check "structure marker, started in a directory of the repository, no git on the PATH: the structure text" \
+  equals "$code|$out|$err" "0|$(cat "$hooks/session-start-structure.txt")|"
+
 clone=$(upstream_clone 0)
 exclude=$clone/.git/info/exclude
 before=$(<"$exclude")
