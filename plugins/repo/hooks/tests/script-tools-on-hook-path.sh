@@ -23,10 +23,11 @@ tools_dir() {
   echo "$dir"
 }
 no_tools=$(tools_dir none)
-without_shfmt=$(tools_dir without-shfmt python3 pygmentize)
-without_python3=$(tools_dir without-python3 shfmt pygmentize)
-without_pygmentize=$(tools_dir without-pygmentize python3 shfmt)
-python3_only=$(tools_dir python3-only python3)
+without_python3=$(tools_dir without-python3 shfmt pygmentize git)
+without_shfmt=$(tools_dir without-shfmt python3 pygmentize git)
+without_pygmentize=$(tools_dir without-pygmentize python3 shfmt git)
+without_git=$(tools_dir without-git python3 shfmt pygmentize)
+python3_and_git_only=$(tools_dir python3-and-git-only python3 git)
 
 tree=$tmp/repository
 mkdir -p "$tree/.git" "$tree/apps/demo"
@@ -70,9 +71,20 @@ equals() {
   }
 }
 
+names_a_program_of() {
+  local named
+  named=$(operator_message)
+  named=${named%% *}
+  [[ -n $named && -x $1/$named ]] || {
+    echo "  the hook named: ${named:-nothing}"
+    return 1
+  }
+}
+
 no_python_hook_runs="No Python hook of a plugin runs, and Claude Code goes on as if it did not exist, the build plugin's guard on OpenTofu commands that write included."
 how_to_start="A session started from a shell where the repository's devenv environment is loaded runs them. In VS Code, close the window and open the repository with code . from such a shell, because the Claude Code extension keeps the first PATH it reads in a window."
-missing_all="python3, shfmt and pygmentize are missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook. $no_python_hook_runs"
+session_start_does_less="Without git, the repo plugin's session-start hook does not fetch origin, does not say when a branch is behind or its upstream is gone, does not make git ignore .claude/worktrees/, and deletes no local branch whose changes are already in the default branch of origin."
+missing_all="python3, shfmt, pygmentize and git are missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook. $no_python_hook_runs $session_start_does_less"
 
 run_hook "$script_tools:$no_tools" "$tree"
 check "the baseline's script tools on the PATH: nothing" equals "$code|$out|$err" "0||"
@@ -95,8 +107,12 @@ run_hook "$without_pygmentize" "$tree"
 check "pygmentize missing, the others there: pygmentize is named, with what the comment auditor's guard does without it" \
   equals "$(operator_message)" "pygmentize is missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook. No hook can tell comments from code without pygmentize, so the build plugin's guard on the comment auditor refuses each edit it makes inside a repository. $how_to_start"
 
-run_hook "$python3_only" "$tree"
-check "only python3 there: shfmt and pygmentize are named, with what each turns off" \
+run_hook "$without_git" "$tree"
+check "git missing, the others there: git is named, with what the session-start hook and the hook on the status marker do without it" \
+  equals "$(operator_message)" "git is missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook. $session_start_does_less The build plugin's hook on the status marker cannot show without git that the checkout holds nothing that origin lacks, so it sends back each message that ends with Session complete. $how_to_start"
+
+run_hook "$python3_and_git_only" "$tree"
+check "only python3 and git there: shfmt and pygmentize are named, with what each turns off" \
   equals "$(operator_message)" "shfmt and pygmentize are missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook. No hook can parse a shell command without shfmt, so the build plugin's guard on OpenTofu commands refuses each one that names tofu. No hook can tell comments from code without pygmentize, so the build plugin's guard on the comment auditor refuses each edit it makes inside a repository. $how_to_start"
 
 run_hook "$no_tools" "$tree/apps/demo"
@@ -105,6 +121,16 @@ check "started in a directory of the repository: the same message" \
 
 run_hook "$no_tools" "$plain"
 check "a repository without a devenv.nix, which no devenv shell can fix: nothing" equals "$code|$out|$err" "0||"
+
+IFS=: read -ra script_tool_dirs <<<"$script_tools"
+for left_out in "${script_tool_dirs[@]}"; do
+  rest=$no_tools
+  for dir in "${script_tool_dirs[@]}"; do
+    [[ $dir == "$left_out" ]] || rest+=:$dir
+  done
+  run_hook "$rest" "$tree"
+  check "the baseline's script tools without $left_out: the hook names a program of that directory" names_a_program_of "$left_out"
+done
 
 if ((failures > 0)); then
   echo "script-tools-on-hook-path tests: $failures failure(s)" >&2
