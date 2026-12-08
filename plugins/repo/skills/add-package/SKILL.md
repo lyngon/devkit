@@ -14,7 +14,8 @@ Agents invoke it on their own: a feature that needs a core library, an adapter a
 
 ## When to use
 
-- Any new package: app, library, adapter, contract, tool, infra module or environment.
+- Any new package: app, library, contract or tool. An adapter is a library.
+- Any new infra module or environment.
 - Splitting a layer out of an existing package because its dependencies leak.
 - Bringing a package that was created by hand onto the structure.
 
@@ -114,4 +115,4 @@ Commit the package as one commit, `feat(<name>): add <kind> <name>`, on the curr
 Do not push: a package is usually one step of larger work, and the push comes when that work is done.
 When `repo:init` invoked this skill, skip the commit; init commits the packages itself.
 List the files written and the registrations made.
-When the package is an app that will be deployed, say that `infra/modules/<name>/` is the next package to add once the deployment target is known.
+When the package is an app that will be deployed, say that its infra module, `infra/modules/<name>/`, is the next thing to add once the deployment target is known.

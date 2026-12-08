@@ -27,7 +27,7 @@ Adapt wording to the repository.
 - **6. Artifact audience.** Who consumes what the repository produces: end users, other services, other repositories, agents? (Drives README "usage" sections and delivery questions.)
 - **7. Technologies.** Which languages, frameworks and runtimes are involved, or already present per the inventory? Supported stacks: Python (uv), TypeScript (pnpm), Rust, Go, Nix, Shell, OpenTofu, Haskell. Anything else is handled generically.
 - **8. Structure.** Does this repository adopt the Lyngon structure from `STRUCTURE.md`, with every package in the directory its kind decides (`apps/`, `libs/`, `contracts/`, `tools/`, `infra/`) and one workspace per language? Recommend yes; no only for a repository that must keep a layout of its own. Say that the repository gets the Lyngon documents, the baseline and the workflow either way, and that the workflow lets the agent push and open pull requests without asking. Every later question about packages is skipped when the structure is not adopted.
-- **9. Artifacts.** (Only when the structure is adopted.) Which separate artifacts does the repository produce today (one is fine)? Each becomes a package; its kind (app, library, contract, tool, infra module) decides its directory, per `STRUCTURE.md`.
+- **9. Artifacts.** (Only when the structure is adopted.) Which separate artifacts does the repository produce today (one is fine)? Each becomes a package or an infra module. A package's kind (app, library, contract or tool) decides its directory, per `STRUCTURE.md`.
 
 ### Round 2, typical frontier
 
