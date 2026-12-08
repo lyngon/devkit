@@ -3,11 +3,10 @@
 
 A grader is a file graders/<name>.md in an eval case, with frontmatter whose
 `type` says how it grades and whose other keys say what of the run it reads,
-then a body. `cases` below says which directories are eval cases. The rule lets
-a grader read the outcome of its run, and a call or the trace only under one of
-two exceptions, which the grader names in its body. REFUSALS below is the rule
-as a table, one entry per type, and docs/conventions/evals.md says what each
-exception is for.
+then a body. The rule lets a grader read the outcome of its run, and a call or
+the trace only under one of two exceptions, which the grader names in its body.
+REFUSALS below is the rule as a table, one entry per type, and
+docs/conventions/evals.md says what each exception is for.
 
 scripts/graders-awaiting-rewrite.txt lists, one path per line, the graders
 that the table may still refuse. A listed path fails when its grader conforms
@@ -216,7 +215,6 @@ def cases(root: pathlib.Path) -> list[pathlib.Path]:
 
     A case is a directory at any depth below the evals/ of a plugin that holds a prompt.md or a case.yaml, and
     nothing inside a case is one: its workspace/ may seed the run with the eval cases of an imagined plugin.
-    scripts/validate-marketplace.sh finds the cases by the same rule and records its measurement.
     """
     found: list[pathlib.Path] = []
     for evals in root.glob(EVALS):
