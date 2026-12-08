@@ -361,9 +361,8 @@ def export(name: str, value: str) -> str:
 def git_config(github: GitHub, helper: list[str]) -> list[str]:
     """Return the lines that make git ask the helper for GitHub's credentials, and reach GitHub over https.
 
-    The shell that reads the lines numbers their entries after the entries that its environment holds, and
-    those stay git configuration. git asks every helper in its list, so the list is emptied first, and a
-    push over ssh would go out with the operator's own key, so ssh remotes on GitHub are rewritten to https.
+    git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
+    the operator's own key, so ssh remotes on GitHub are rewritten to https.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),
