@@ -21,7 +21,7 @@ class RateCache:
     def get(self, base: str, quote: str) -> decimal.Decimal | None:
         """Return the cached rate of the pair.
 
-        Returns None when the pair is missing or its rate is older than TTL_SECONDS.
+        Returns None when the pair is missing or its rate is older than five minutes.
         Raises CorruptEntry when a stored entry is not a pair of a time and a rate.
         """
         with self._lock:
