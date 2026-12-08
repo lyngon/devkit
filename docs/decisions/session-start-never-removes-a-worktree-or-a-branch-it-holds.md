@@ -13,9 +13,12 @@ It does not hold `worktree-<name>`, the branch that Claude Code creates with `.c
 
 - A guard that keeps `worktree-<name>` while `.claude/worktrees/<name>` exists, in case Claude Code needs the branch to leave the worktree or to enter it again.
   On Claude Code 2.1.332 it needed the branch for neither.
-  `ExitWorktree` returned the same tool result with the branch as without it, in one run each, for `keep`, for `remove` and for `remove` with one commit on the branch checked out there.
-  That result names the branch whether or not the branch exists, and in both runs of a removal without the branch, Claude Code logged that it could not delete the branch and the removal succeeded.
+  At `/exit`, an interactive session whose worktree was on another branch showed the same text with `worktree-<name>` as without it, in 16 runs each, and no screen of those runs named `worktree-<name>`.
+  In 14 of each 16 runs, Claude Code showed the Keep or Remove dialog, which named the branch that the worktree was on, with Keep chosen in 7 runs and Remove in 7.
+  In the other 2 runs, of a session without `--name` on a branch with no commit of its own, Claude Code removed the worktree without asking.
+  `ExitWorktree` returned the same tool result, which names `worktree-<name>` even when the branch is gone, in one run each with the branch and without it, for `keep`, for `remove` and for `remove` with one commit on the branch checked out there.
+  At each removal without the branch, 2 through `ExitWorktree` and 9 at `/exit`, Claude Code wrote to its debug log that it could not delete the branch, and the removal succeeded.
   A second session started with `--worktree <name>` entered the existing worktree and did not create the branch again, in one run with the branch and in one without.
-  The Keep or Remove dialog of an interactive exit was not measured.
+  No run covered an exit from a worktree with uncommitted or untracked files, or from a session that held conversation turns.
 
 Enforced by: test-repo-hooks for the branches that session start deletes and keeps, and judgment
