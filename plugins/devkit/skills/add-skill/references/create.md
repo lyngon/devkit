@@ -25,8 +25,9 @@ What the skill says about the structure goes under a `With the Lyngon structure`
 
 ## Evals
 
-Create at least one case under `plugins/<concern>/evals/<case>/`: a `prompt.md` with the must-trigger prompt and one grader (`regex`, `tool_used`, `file_exists` or `llm`) that checks the skill's observable effect.
-Score it as the skill's step "Finish the change" says.
+Create at least one case under `plugins/<concern>/evals/<case>/`: a `prompt.md` with the must-trigger prompt and one grader that reads an outcome of the skill, such as a file that the run left or the last reply of the run.
+`.claude/rules/a-grader-reads-what-the-run-left.md` says what a grader may read, and the section "Grade what the run left" of `docs/conventions/evals.md` names the grader that reads each kind of outcome.
+Score the case as the skill's step "Finish the change" says.
 Report the result faithfully; a failing eval is a finding, not a reason to delete the case.
 
 ## Bookkeeping
