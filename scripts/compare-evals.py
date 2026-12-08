@@ -11,14 +11,14 @@ tree: its tracked files as they are, and the untracked ones that git does not
 ignore. The commit of the working tree is made before either run, so an edit
 made while the suite runs reaches neither. Every run is `claude plugin eval .`
 from the root of its checkout: a model call on the account of whoever runs
-this, with the report kept off claude.ai, no baseline arm, 3 runs of each
-case on sonnet unless the start names others, and a grant to read the shared
-documents of that checkout. Every run starts the same file of Claude Code,
-and the header names its version. The run at a commit that the start names
-starts with `devenv shell`, so it gets the commands of that commit's
-environment, and the run of the working tree keeps the devenv shell that
-this program starts from, which only a comparison needs. A case that seeds
-its working directory does so with a script of its own, which runs as
+this, with the report kept off claude.ai, no baseline arm, DEFAULT_RUNS runs
+of each case on DEFAULT_MODEL unless the start names others, and a grant to
+read the shared documents of that checkout. Every run starts the same file of
+Claude Code, and the header names its version. The run at a commit that the
+start names starts with `devenv shell`, so it gets the commands of that
+commit's environment, and the run of the working tree keeps the devenv shell
+that this program starts from, which only a comparison needs. A case that
+seeds its working directory does so with a script of its own, which runs as
 whoever runs this, in every run.
 The clones and everything a run writes go in a directory of their own in
 XDG_RUNTIME_DIR, and are removed again, all but the trace of each run that
@@ -30,23 +30,23 @@ which the sandbox of a run would have no room for its sockets, which would
 fail every shell command. A signal that ends a process, such as the SIGTERM
 of TaskStop, ends the run that is on and removes that directory before it
 ends the program.
-Every start has a cost ceiling in USD at list price, 25 unless
+Every start has a cost ceiling in USD at list price, DEFAULT_CEILING unless
 `--max-cost-usd` names another. Its first run gets it as its own
 `--max-cost-usd`, and the run of the working tree gets what the base run
 left, or does not start when that is nothing. A start that names no ceiling
 while ANTHROPIC_API_KEY is set is a usage error, since such a key pays for
 every run in place of the subscription login and no run says so.
-Exits 0 when every run of the start gave a result and it prints their table,
-whatever the scores are, since a red case at the base commit is the point.
+Exits 0 when it prints the table of every run of the start, whatever the
+scores are, since a red case at the base commit is the point.
 The status says that there is a table to read and nothing about what it is
 worth. The table says that itself: a tool that a suite lacked, an error that
 ended a run of a case, a run of a case in which every shell command failed,
 one in which a shell command failed on a read-only file system, a case that
 the commit has and its suite gave no result for, a case file that a suite
 failed to load, a grant that the harness refused, and a suite that the
-harness cut short. Exits 1 when a run gives no result or does not start,
-after the table of the base run when that run gave a result with a case,
-which was paid for. Exits 2 for a usage error.
+harness cut short. Exits 1 when no case ran, and when a run gives no result
+or does not start, after the table of the base run when that run gave a
+result with a case, which was paid for. Exits 2 for a usage error.
 """
 
 import argparse
@@ -329,10 +329,10 @@ def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, st
     """Read the command line, and the one variable that decides whether the default ceiling counts.
 
     The options that reach `claude plugin eval` are named here, and each of
-    their values can name a case, a model, a tool or a number of runs, so
-    that no word of the command line can publish a report, move the result
-    this program reads, or leave the harness to guess what an empty word
-    means.
+    their values can name a plugin, a case, a model, a tool, a number of
+    runs or a ceiling, so that no word of the command line can publish a
+    report, move the result this program reads, or leave the harness to
+    guess what an empty word means.
 
     A start that names no ceiling while ANTHROPIC_API_KEY is set to more
     than the empty string is a usage error, so every Options holds a ceiling
@@ -1158,9 +1158,10 @@ def run_start(options: Options) -> Printed:
 def print_start(arguments: ct.Sequence[str]) -> int:
     """Print what the start gives and return the exit status.
 
-    The status is 0 when every run of the start gave a result, and 1 when one
-    gave none or did not start, after the table of the runs that did. A
-    usage error leaves through argparse with status 2.
+    The status is 0 when the table holds every run of the start, and 1 when
+    a run gave no result or did not start, after the table of the runs that
+    did, and when no case ran. A usage error leaves through argparse with
+    status 2.
     """
     options = parse_arguments(arguments, os.environ)
     try:
