@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Check that the commit hooks validate-marketplace and validate-shipped-text
-# judge a commit by what it holds (issue 94). Each case commits a throwaway
-# marketplace whose hook configuration holds the two hooks as this
-# repository's configuration defines them, then makes a partial commit through
-# prek beside untracked files: an untracked file that would fail a check
-# leaves the commit alone, and a staged file that needs an untracked one fails
-# it. A commit that only deletes files or only stages a link is checked too
-# (issue 97). Run through `devenv test`.
-#
-# Usage: validators-check-the-commit.sh <prek> <hook configuration>
 set -euo pipefail
 
 usage="usage: validators-check-the-commit.sh <prek> <hook configuration>"
@@ -21,12 +11,11 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 PREK_HOME="$tmp/prek"
 failures=0
 
-# The two hooks as this repository defines them, in a configuration of their
-# own. The generated file opens with comment lines, which JSON does not allow.
+# The generated file opens with comment lines, which JSON does not allow.
 hooks=$(grep -v '^#' "$configuration" | jq '{repos: [{repo: "local", hooks: [.repos[].hooks[]
-  | select(.id == "validate-marketplace" or .id == "validate-shipped-text")]}]}')
-if [[ $(jq '.repos[0].hooks | length' <<<"$hooks") != 2 ]]; then
-  echo "FAIL: $configuration defines the hooks validate-marketplace and validate-shipped-text not once each" >&2
+  | select(.id == "validate-marketplace" or .id == "validate-shipped-text" or .id == "validate-graders")]}]}')
+if [[ $(jq '.repos[0].hooks | length' <<<"$hooks") != 3 ]]; then
+  echo "FAIL: $configuration defines the hooks validate-marketplace, validate-shipped-text and validate-graders not once each" >&2
   exit 1
 fi
 
@@ -57,9 +46,6 @@ plugin_manifest() {
     "$name" "$deps" >"$repo/plugins/$name/.claude-plugin/plugin.json"
 }
 
-# A marketplace that passes both checks, committed with the two hooks
-# installed: a plugin `one` whose skill `main` links the shared document, the
-# principles plugin with one principle, and the bundle `all` over both.
 marketplace() {
   local repo index
   repo=$(mktemp -d "$tmp/repo.XXXXXX")
@@ -101,6 +87,16 @@ principles() {
 stage_a_change() {
   echo "One more line." >>"$1/plugins/one/skills/main/SKILL.md"
   git -C "$1" add plugins/one/skills/main/SKILL.md
+}
+
+stage_a_grader_awaiting_rewrite() {
+  local repo=$1 grader=$2 list=scripts/graders-awaiting-rewrite.txt
+  local prompt_of_its_case=${grader%/graders/*}/prompt.md
+  mkdir -p "$repo/${grader%/*}" "$repo/${list%/*}"
+  printf -- '---\nplugins: ["../../.."]\n---\n\nSay hello.\n' >"$repo/$prompt_of_its_case"
+  printf -- '---\ntype: tool_order\nbefore: { tool: Write }\nafter: { tool: Agent }\n---\n' >"$repo/$grader"
+  echo "$grader" >>"$repo/$list"
+  git -C "$repo" add "$prompt_of_its_case" "$grader" "$list"
 }
 
 # --- Assertions --------------------------------------------------------------
@@ -189,6 +185,14 @@ ln -s ../../../../shared/GONE.md "$repo/plugins/one/skills/main/GONE.md"
 git -C "$repo" add plugins/one/skills/main/GONE.md
 expect_refused "commit that only stages a link that leads nowhere" "$repo" \
   "plugins/one/skills/main/GONE.md: symlink does not resolve to a file"
+
+repo=$(marketplace)
+grader=plugins/one/evals/a-case/graders/reads-the-order-of-calls.md
+stage_a_grader_awaiting_rewrite "$repo" "$grader"
+expect_commit "commit of a grader that reads calls, with its line on the list of graders awaiting a rewrite" "$repo"
+git -C "$repo" rm -q "$grader"
+expect_refused "commit that only deletes a grader that the list of graders awaiting a rewrite still names" "$repo" \
+  "$grader: scripts/graders-awaiting-rewrite.txt lists it and no grader has that path"
 
 if ((failures > 0)); then
   echo "test-validators-check-the-commit: $failures failure(s)" >&2
