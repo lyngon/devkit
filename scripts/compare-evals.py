@@ -1,22 +1,28 @@
 #!/usr/bin/env python3
-"""Run the eval suite at a base commit and on the working tree, and print each case's score at both.
+"""Run the eval suite of a commit, alone or beside the working tree, and print each case's score.
 
-The base commit is checked out into a clone in a temporary directory, which
+`compare-evals <base>` runs the suite at a base commit and on the working
+tree and prints each case's score at both, and `compare-evals --at <commit>`
+runs the suite of one commit and prints one column, named by the abbreviated
+hash of the commit. `--plugin` narrows either to the cases of one plugin.
+A commit is checked out into a clone in a temporary directory, which
 borrows the objects of this repository, and so is a commit of the working
 tree: its tracked files as they are, and the untracked ones that git does not
 ignore. The commit of the working tree is made before either run, so an edit
-made while the suite runs reaches neither. Both runs are `claude plugin eval .`
-from the root of their checkout: a model call on the account of whoever runs
-this, with the report kept off claude.ai, no baseline arm, and a grant to
-read the shared documents of that checkout. Both runs start the same file
-of Claude Code, and the comparison names its version. The run at the base
-commit starts with `devenv shell`, so it gets the commands of that commit's
+made while the suite runs reaches neither. Every run is `claude plugin eval .`
+from the root of its checkout: a model call on the account of whoever runs
+this, with the report kept off claude.ai, no baseline arm, 3 runs of each
+case on sonnet unless the start names others, and a grant to read the shared
+documents of that checkout. Every run starts the same file of Claude Code,
+and the header names its version. The run at a commit that the start names
+starts with `devenv shell`, so it gets the commands of that commit's
 environment, and the run of the working tree keeps the devenv shell that
-this program starts from. A case that seeds its working directory does so
-with a script of its own, which runs as whoever runs this, at both commits.
+this program starts from, which only a comparison needs. A case that seeds
+its working directory does so with a script of its own, which runs as
+whoever runs this, in every run.
 The clones and everything a run writes go in a directory of their own in
 XDG_RUNTIME_DIR, and are removed again, all but the trace of each run that
-scored below 1.00: a comparison that is printed keeps a copy of each such
+scored below 1.00: a table that is printed keeps a copy of each such
 trace in a directory beside it, and names the copy below the table, so that
 a failure that a rerun does not repeat can still be read. Before the first
 run it refuses an XDG_RUNTIME_DIR that names no directory, and one under
@@ -25,22 +31,22 @@ fail every shell command. A signal that ends a process, such as the SIGTERM
 of TaskStop, ends the run that is on and removes that directory before it
 ends the program.
 Every start has a cost ceiling in USD at list price, 25 unless
-`--max-cost-usd` names another. The run at the base commit gets it as its
-own `--max-cost-usd`, and the run of the working tree gets what the base run
+`--max-cost-usd` names another. Its first run gets it as its own
+`--max-cost-usd`, and the run of the working tree gets what the base run
 left, or does not start when that is nothing. A start that names no ceiling
 while ANTHROPIC_API_KEY is set is a usage error, since such a key pays for
 every run in place of the subscription login and no run says so.
-Exits 0 when it prints a comparison, whatever the scores are, since a red
-case at the base commit is the point. The status says that there is a
-comparison to read and nothing about what it is worth. The comparison says
-that itself: a tool that a suite lacked, an error that ended a run of a
-case, a run of a case in which every shell command failed, one in which a
-shell command failed on a read-only file system, a case that the commit has
-and its suite gave no result for, a case file that a suite failed to load, a
-grant that the harness refused, and a suite that the harness cut short. When
-the run of the working tree gives no result or does not start after the run
-at the base commit gave one, it prints the table of the base run, which was
-paid for, and exits 1, since there is no comparison.
+Exits 0 when every run of the start gave a result and it prints their table,
+whatever the scores are, since a red case at the base commit is the point.
+The status says that there is a table to read and nothing about what it is
+worth. The table says that itself: a tool that a suite lacked, an error that
+ended a run of a case, a run of a case in which every shell command failed,
+one in which a shell command failed on a read-only file system, a case that
+the commit has and its suite gave no result for, a case file that a suite
+failed to load, a grant that the harness refused, and a suite that the
+harness cut short. Exits 1 when a run gives no result or does not start,
+after the table of the base run when that run gave a result with a case,
+which was paid for. Exits 2 for a usage error.
 """
 
 import argparse
@@ -111,6 +117,8 @@ or a negative number, with status 1 and no result (measured on Claude Code
 """
 
 DEFAULT_CEILING: Ceiling = Ceiling(25.0)
+DEFAULT_RUNS: str = "3"
+DEFAULT_MODEL: str = "sonnet"
 
 WORKING_TREE_COMMITTER: dict[str, str] = {
     "GIT_AUTHOR_NAME": "compare-evals",
@@ -121,7 +129,7 @@ WORKING_TREE_COMMITTER: dict[str, str] = {
 
 
 class StartError(Exception):
-    """A comparison that cannot be made. The message is what the operator reads."""
+    """A start that cannot give what it was asked for. The message is what the operator reads."""
 
 
 class EndedBySignal(BaseException):
@@ -151,7 +159,7 @@ class Said:
 
 
 class RunError(StartError):
-    """A run that gave no result that this program can read, with what it said before that."""
+    """A run that gave no result that this program can read, or that did not start, with what it said before that."""
 
     def __init__(self, message: str, said: Said) -> None:
         super().__init__(message)
@@ -162,12 +170,15 @@ class RunError(StartError):
 class Options:
     """What the operator asked for.
 
-    That is the base commit, the gated tools that both runs ask the harness
-    to grant, the other options both runs get, and what the whole start may
-    spend, which is never a word of those options.
+    That is the one commit that the command line names, whether the working
+    tree runs too, as head beside that commit as base, the gated tools that
+    every run asks the harness to grant, the other options every run gets,
+    and what the whole start may spend, which is never a word of those
+    options.
     """
 
-    base: str
+    revision: str
+    compares: bool
     granted: tuple[str, ...]
     eval_options: tuple[str, ...]
     ceiling: Ceiling
@@ -175,7 +186,7 @@ class Options:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class TraceToKeep:
-    """The trace of a run that scored below 1.00, where the harness wrote it and where the comparison keeps a copy.
+    """The trace of a run that scored below 1.00, where the harness wrote it and where the start keeps a copy.
 
     The run is numbered from 1, in the order of the runs of its case in the
     result.
@@ -237,7 +248,7 @@ class Column:
     leaves out each case that it did not reach, a suite leaves out each case
     whose file it failed to load, and no result holds a case that the commit
     does not have. The files of the commit tell the last from the others.
-    Only the cases that the other run gave a result for are looked up, since
+    Only the cases that another run gave a result for are looked up, since
     the program knows of no other.
     """
 
@@ -250,10 +261,10 @@ class Column:
 class Printed:
     """What the program prints.
 
-    That is the lines of the comparison on stdout, and the reason there is
-    none on stderr. When the run of the working tree gave no result after the
-    run at the base commit gave one, the lines hold the table of the base run,
-    which was paid for, and below it what the other run said and the reason.
+    That is the header and the table on stdout, and on stderr the reason
+    that a run gave no result. When a run gave none after another gave one
+    with a case, the lines hold the table of the other, which was paid for,
+    and below it what the run without a result said and the reason.
     """
 
     lines: tuple[str, ...]
@@ -267,7 +278,7 @@ def value(text: str) -> str:
     starts with a dash as an option. No case, model or tool is named by an
     empty word, by one that opens or ends with white space, or by one that
     starts with a dash, so such a value raises argparse.ArgumentTypeError,
-    which makes it a usage error. A comparison then never depends on what the
+    which makes it a usage error. A start then never depends on what the
     harness makes of a value that names nothing, such as the empty word that
     `--model=$MODEL` gives where the variable is not set.
     """
@@ -285,7 +296,7 @@ def number(text: str) -> str:
 
     The digits can differ from the text, which may open with white space.
     Raises ValueError for text that is no whole number, and
-    argparse.ArgumentTypeError for a number below 1, since no comparison has
+    argparse.ArgumentTypeError for a number below 1, since no start has
     fewer runs. Both are usage errors.
     """
     runs = int(text)
@@ -295,16 +306,23 @@ def number(text: str) -> str:
 
 
 def ceiling(text: str) -> Ceiling:
-    """Return the ceiling that `--max-cost-usd` names.
-
-    Raises ValueError for text that is no number, and
-    argparse.ArgumentTypeError for a number that is not above 0 or not
-    finite. Both are usage errors.
-    """
+    """Return the ceiling that `--max-cost-usd` names. Raises as `number` does, for all but a finite number above 0."""
     usd = float(text)
     if not 0 < usd < math.inf:
         raise argparse.ArgumentTypeError(f"a ceiling must be a number above 0: {text!r}")
     return Ceiling(usd)
+
+
+def cases_of_plugin(text: str) -> str:
+    """Return the eval directory of the plugin that `--plugin` names, a path from the root, as the harness gets it.
+
+    Raises argparse.ArgumentTypeError as `value` does, and for a path, which
+    could lead the harness out of `plugins/`.
+    """
+    name = value(text)
+    if "/" in name or name in {".", ".."}:
+        raise argparse.ArgumentTypeError(f"a plugin is named by its name, not by a path: {text!r}")
+    return f"plugins/{name}/evals"
 
 
 def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, str]) -> Options:
@@ -322,24 +340,26 @@ def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, st
     """
     # The base comes first: the list of tools takes every word that follows it.
     usage = (
-        "%(prog)s base [-h] [--case GLOB] [--runs N] [--model MODEL] [--max-cost-usd USD]",
-        "[--allow-tools TOOL [TOOL ...]]",
+        "%(prog)s (base | --at COMMIT) [-h] [--plugin NAME] [--case GLOB] [--runs N] [--model MODEL]",
+        "[--max-cost-usd USD] [--allow-tools TOOL [TOOL ...]]",
     )
-    parser = argparse.ArgumentParser(
-        prog="compare-evals",
-        usage=" ".join(usage),
-        description=(
-            "Run the eval suite at a base commit and on the working tree, "
-            "and print each case's score at both. Every run is a model call on your account, "
-            "and a case that seeds its working directory runs its script as you, at both commits."
-        ),
+    description = (
+        "Run the eval suite at a base commit and on the working tree, and print each case's score at both,",
+        "or run the suite of one commit alone with --at. Every run is a model call on your account,",
+        "and a case that seeds its working directory runs its script as you, in every run.",
     )
-    _ = parser.add_argument("base", help="the commit to compare the working tree with, such as origin/main")
+    parser = argparse.ArgumentParser(prog="compare-evals", usage=" ".join(usage), description=" ".join(description))
+    kind = parser.add_mutually_exclusive_group(required=True)
+    _ = kind.add_argument("base", nargs="?", help="the commit to compare the working tree with, such as origin/main")
+    _ = kind.add_argument("--at", metavar="COMMIT", help="the one commit to run, without the working tree")
+    _ = parser.add_argument("--plugin", type=cases_of_plugin, metavar="NAME", help="run only the cases of the plugin")
     _ = parser.add_argument("--case", type=value, metavar="GLOB", help="run only the cases whose name matches")
     _ = parser.add_argument(
-        "--runs", type=number, metavar="N", help="runs per case, in place of each case's own number"
+        "--runs", type=number, default=DEFAULT_RUNS, metavar="N", help=f"runs per case, in place of {DEFAULT_RUNS}"
     )
-    _ = parser.add_argument("--model", type=value, help="the model for every case, in place of each case's own")
+    _ = parser.add_argument(
+        "--model", type=value, default=DEFAULT_MODEL, help=f"the model for every case, in place of {DEFAULT_MODEL}"
+    )
     _ = parser.add_argument(
         "--max-cost-usd",
         type=ceiling,
@@ -357,10 +377,11 @@ def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, st
     )
     parsed = parser.parse_args(arguments)
     # A namespace types every value as Any; argparse has run each given one through its type.
-    base = t.cast("str", parsed.base)
-    case = t.cast("str | None", parsed.case)
-    runs = t.cast("str | None", parsed.runs)
-    model = t.cast("str | None", parsed.model)
+    at = t.cast("str | None", parsed.at)
+    # The group took exactly one of the two.
+    revision = t.cast("str", parsed.base) if at is None else at
+    plugin, case = t.cast("str | None", parsed.plugin), t.cast("str | None", parsed.case)
+    runs, model = t.cast("str", parsed.runs), t.cast("str", parsed.model)
     allow_tools = t.cast("list[str]", parsed.allow_tools)
     named_ceiling = t.cast("Ceiling | None", parsed.max_cost_usd)
     if named_ceiling is None and environment.get("ANTHROPIC_API_KEY"):
@@ -370,14 +391,12 @@ def parse_arguments(arguments: ct.Sequence[str], environment: ct.Mapping[str, st
             "so name the ceiling of this start with --max-cost-usd",
         )
         parser.error(" ".join(words))
-    eval_options: list[str] = []
+    eval_options = ["--runs", runs, "--model", model]
     if case is not None:
-        eval_options += ["--case", case]
-    if runs is not None:
-        eval_options += ["--runs", runs]
-    if model is not None:
-        eval_options += ["--model", model]
-    return Options(base, tuple(allow_tools), tuple(eval_options), named_ceiling or DEFAULT_CEILING)
+        eval_options = ["--case", case, *eval_options]
+    if plugin is not None:
+        eval_options = ["--eval-dir", plugin, *eval_options]
+    return Options(revision, at is None, tuple(allow_tools), tuple(eval_options), named_ceiling or DEFAULT_CEILING)
 
 
 def git(
@@ -697,9 +716,9 @@ def load_failures_in(checkout: pathlib.Path, progress: ct.Iterable[str]) -> tupl
     The harness leaves such a case out of its result and names it in a line
     of its own: a cross, a space, the absolute path without symbolic links of
     the directory of the case, or of its case.yaml where it has one, a colon
-    and the error (measured on Claude Code 2.1.283). The checkout of the base
-    commit is gone when the comparison is read, so the path of the checkout
-    is dropped. None of the words after it are read.
+    and the error (measured on Claude Code 2.1.283). The checkout is gone when
+    the table is read, so its path is dropped. None of the words after it
+    are read.
     """
     opening = f"✗ {checkout.resolve()}/"
     return tuple(line.removeprefix(opening) for line in progress if line.startswith(opening))
@@ -875,7 +894,7 @@ def parse_result(data: object, label: str, progress: ct.Sequence[str], said: Sai
 
 
 def keep_traces(*results: Result) -> None:
-    """Copy the trace of each run below 1.00 of the results to the place that the comparison names."""
+    """Copy the trace of each run below 1.00 of the results to the place that the table names."""
     for result in results:
         for case in result.cases.values():
             for trace in case.kept_traces:
@@ -1027,15 +1046,21 @@ def suite_runs(
 ) -> tuple[SuiteRun, ...]:
     """Return the runs of the start in the order they start, each with its commit checked out in the scratch directory.
 
-    The commit of the working tree is made before either clone, so an edit
-    made while a run is on reaches neither. Raises StartError for a base that
-    names no commit, outside the devenv shell of the working tree, when git
-    cannot commit the working tree, and when a commit cannot be checked out.
+    A start of one commit gives one run, labelled with the abbreviated hash
+    of the commit. A comparison gives `base` and `head`, and makes the commit
+    of the working tree before either clone, so an edit made while a run is
+    on reaches neither. Raises StartError for a revision that names no
+    commit and when a commit cannot be checked out, and for a comparison
+    outside the devenv shell of the working tree and when git cannot commit
+    the working tree.
     """
-    commit = commit_of(root, options.base)
+    commit = commit_of(root, options.revision)
     if commit is None:
-        raise StartError(f"'{options.base}' names no commit")
-    named = commit if options.base == commit else f"{commit} ({options.base})"
+        raise StartError(f"'{options.revision}' names no commit")
+    named = commit if options.revision == commit else f"{commit} ({options.revision})"
+    if not options.compares:
+        label = git(root, "rev-parse", "--short", commit).stdout.strip()
+        return (SuiteRun(label, f"at: {named}", commit, clone_of(root, commit, scratch / label), in_commit_shell),)
     check_working_tree_shell(root)
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     uncommitted = " with uncommitted changes" if git(root, "status", "--porcelain").stdout.strip() else ""
@@ -1115,12 +1140,9 @@ def run_start(options: Options) -> Printed:
             ]
             raise StartError("\n".join([why, *said, *without_result[:-1]]))
         keep_traces(*(result for _, result in done))
-    header = (
-        *(run.header for run in runs),
-        f"claude: {version}",
-        f"granted tools: {', '.join(options.granted) or 'none'}",
-        f"ceiling: {options.ceiling:g} USD",
-    )
+    header = [run.header for run in runs]
+    header += [f"claude: {version}", f"granted tools: {', '.join(options.granted) or 'none'}"]
+    header += [f"ceiling: {options.ceiling:g} USD", ""]
     names = {name for _, result in done for name in result.cases}
     columns = [
         Column(
@@ -1130,14 +1152,15 @@ def run_start(options: Options) -> Printed:
         )
         for run, result in done
     ]
-    return Printed((*header, "", *report(columns, without_result)), None if stopped is None else str(stopped))
+    return Printed((*header, *report(columns, without_result)), None if stopped is None else str(stopped))
 
 
 def print_start(arguments: ct.Sequence[str]) -> int:
-    """Print the comparison and return the exit status.
+    """Print what the start gives and return the exit status.
 
-    The status is 0 for a comparison, and 1 for none, after the table of the
-    base run when that run gave a result.
+    The status is 0 when every run of the start gave a result, and 1 when one
+    gave none or did not start, after the table of the runs that did. A
+    usage error leaves through argparse with status 2.
     """
     options = parse_arguments(arguments, os.environ)
     try:

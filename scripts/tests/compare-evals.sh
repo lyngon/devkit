@@ -675,9 +675,11 @@ for flag in "--no-publish" "--ablation none" "--trust-plugin" "--scaffold"; do
   check "two commits: the base run passes $flag" contains "$(call_at base)" "$flag"
 done
 check "two commits: no filter unless asked" lacks "$calls" "--case"
-check "two commits: the base run gets the default ceiling" contains "$(call_at base)" " --max-cost-usd 25.0 --allow-tools "
-check "two commits: the head run gets what the base run left of the ceiling" \
-  contains "$(call_at head)" " --max-cost-usd 24.75 --allow-tools "
+check "two commits: no eval directory unless asked" lacks "$calls" "--eval-dir"
+check "two commits: the base run gets 3 runs on sonnet and the default ceiling" \
+  contains "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling" \
+  contains "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75 --allow-tools "
 # A skill links a document in shared/, outside every plugin, and a run may
 # read through a link only where it may read the file that the link leads to
 # (measured on Claude Code 2.1.283). So each run is granted the shared
@@ -691,9 +693,9 @@ check "two commits: the base run is granted the shared documents of its own chec
 check "two commits: nothing is left behind" nothing_left "$repo" "$out"
 
 repo=$(two_commits)
-compare "$repo" "$(sha "$repo" main~1)" --case 'red-*' --allow-tools Write 'Bash(git:*)' --runs 1 --model sonnet
+compare "$repo" "$(sha "$repo" main~1)" --case 'red-*' --allow-tools Write 'Bash(git:*)' --runs 1 --model haiku
 check "options: exits 0" equals "$code" 0
-for option in "--case red-*" "--allow-tools Write Bash(git:*)" "--runs 1" "--model sonnet"; do
+for option in "--case red-*" "--allow-tools Write Bash(git:*)" "--runs 1" "--model haiku"; do
   check "options: the head run gets $option" contains "$(call_at head)" "$option"
   check "options: the base run gets $option" contains "$(call_at base)" "$option"
 done
@@ -731,6 +733,77 @@ check "a checkout behind a symbolic link: its run is granted its shared document
   equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
 check "a checkout behind a symbolic link: the path is not the one through the link" \
   lacks "$(grant_of "$call")" "$tmp/link"
+
+# A start of one commit runs the suite of that commit alone, in a clone and
+# through the devenv shell of the commit, as the base run of a comparison
+# does. The abbreviated hash of the commit names the run.
+repo=$(two_commits)
+short=$(git -C "$repo" rev-parse --short main~1)
+compare "$repo" --at main~1
+check "one commit: exits 0" equals "$code" 0
+check "one commit: prints the commit, then each case with its score in a column named by the abbreviated hash, then the graders that failed and where the trace of each run below 1.00 is kept" equals "$out" "at: $(sha "$repo" main~1) (main~1)
+claude: 2.1.325 (Claude Code)
+granted tools: none
+ceiling: 25 USD
+
+case                               $short
+plugins/one/evals/red-then-green   0.00 (1 run)
+plugins/one/evals/removed-at-head  1.00 (1 run)
+plugins/one/evals/stays-green      1.00 (3 runs)
+
+plugins/one/evals/red-then-green at $short: grader writes-the-file failed in 1 of 1 runs
+plugins/one/evals/red-then-green at $short: run 1 of 1 scored 0.00, and its trace is kept at $(kept_root)/$short/plugins/one/evals/red-then-green/run-1.jsonl
+
+cost: $short 0.25 USD"
+check "one commit: one run" equals "$(wc -l <<<"$calls")" 1
+check "one commit: the run is in a clone, outside the working tree" \
+  contains "$(directory_of_call "$calls")/" "$runtime/compare-evals-"
+check "one commit: the run enters the environment of the commit" contains "$err" "✓ Running devenv:enterShell"
+check "one commit: the run gets 3 runs on sonnet and the default ceiling" \
+  contains "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "one commit: nothing but the trace that the table names is left behind" nothing_left "$repo" "$out"
+
+# Only a head run keeps the shell that the program starts from, so a start of
+# one commit needs no devenv shell of the working tree.
+shell_root=$tmp/empty
+compare "$repo" --at main~1
+shell_root=""
+check "one commit, from the devenv shell of another directory: exits 0" equals "$code" 0
+
+result 0 >"$repo/canned-result.json"
+commit "$repo" "chore: a commit without a case"
+compare "$repo" --at main --case 'no-such-case'
+check "one commit in which no case ran: exits 1 without a table" equals "$code $out" "1 "
+check "one commit in which no case ran: says so" contains "$err" "
+compare-evals: no eval case ran at $(git -C "$repo" rev-parse --short main)"
+
+git -C "$repo" rm -q canned-result.json
+commit "$repo" "chore: a commit whose run dies"
+compare "$repo" --at main
+check "one commit whose run gave no result: exits 1 without a table" equals "$code $out" "1 "
+check "one commit whose run gave no result: says which run and how it ended" contains "$err" "
+compare-evals: the eval run at $(git -C "$repo" rev-parse --short main) wrote no result (devenv shell exited with status 1)"
+
+# --plugin hands the harness the eval directory of one plugin as a path from
+# the root, and the root stays the target. The harness selects the cases, so
+# the stub answers as it does without the option.
+repo=$(two_commits)
+compare "$repo" main~1 --plugin one
+check "a plugin: the base run gets its eval directory" \
+  contains "$(call_at base)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
+check "a plugin: the head run gets its eval directory" \
+  contains "$(call_at head)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
+compare "$repo" --at main --plugin two --case 'new-*'
+check "a plugin and a filter in a start of one commit: the run gets both" \
+  contains "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "a plugin and a filter in a start of one commit: the target is the root" \
+  contains "$calls" $'\tplugin eval . --output-dir '
+for plugin in plugins/one . ..; do
+  compare "$repo" main~1 --plugin "$plugin"
+  check "a plugin given as the path $plugin: is a usage error that runs nothing" equals "$code $calls" "2 "
+  check "a plugin given as the path $plugin: says so" \
+    contains "$err" "compare-evals: error: argument --plugin: a plugin is named by its name, not by a path: '$plugin'"
+done
 
 # The working tree here gives another score for one case and has lost the
 # prompt.md of another case, which keeps only a workspace, and none of it is
@@ -1193,7 +1266,24 @@ the eval run at head did not start: the eval run at base cost 10.44 USD, and the
 $price
 
 cost: base 10.44 USD"
-check "a base run past the ceiling: nothing is left behind" nothing_left "$repo" "$out"
+
+# In a start of one commit, such a run is the last one, so nothing fails to
+# start, and there is a table to read.
+short=$(git -C "$repo" rev-parse --short main)
+compare "$repo" --at main --max-cost-usd 10
+check "one commit that the harness cut short at a named ceiling: exits 0" equals "$code" 0
+check "one commit that the harness cut short at a named ceiling: the run gets the ceiling" \
+  contains "$calls" " --max-cost-usd 10.0 --allow-tools "
+check "one commit that the harness cut short at a named ceiling: the header names the ceiling" contains "$out" "
+ceiling: 10 USD
+
+case                              $short
+"
+check "one commit that the harness cut short at a named ceiling: a line below the table gives the harness's reason" contains "$out" "
+
+the eval run at $short was cut short (cost_ceiling): the table may lack cases
+
+cost: $short 10.44 USD"
 
 # Nothing is left for the head run either when the base run spent the ceiling
 # to the cent.
@@ -1204,6 +1294,17 @@ check "a base run that spent the ceiling exactly: exits 1 without a head run" eq
 check "a base run that spent the ceiling exactly: says so below the table of the base run" contains "$out" "
 the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10.44 USD
 $price
+
+cost: base 10.44 USD"
+
+# No run of the real harness gave a result that cost money without a run of a
+# case. From such a result there is no price to name.
+result 10.44 "$(case_of plugins/one/evals/red-then-green 0 0)" >"$repo/canned-result.json"
+commit "$repo" "chore: a commit whose result holds a case without a run"
+compare "$repo" main --max-cost-usd 10
+check "a base run past the ceiling without a run of a case: exits 1 and names no price" equals "$code $(grep -c "on average" <<<"$out")" "1 0"
+check "a base run past the ceiling without a run of a case: says why the head run did not start" contains "$out" "
+the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
 
 cost: base 10.44 USD"
 
@@ -1622,12 +1723,18 @@ repo=$(two_commits)
 compare "$repo"
 check "no base: is a usage error" equals "$code" 2
 check "no base: runs nothing" equals "$calls" ""
+check "no base: says that a start names a base or one commit" \
+  contains "$err" "compare-evals: error: one of the arguments base --at is required"
+compare "$repo" main~1 --at main
+check "a base and one commit: is a usage error that runs nothing" equals "$code $calls" "2 "
+check "a base and one commit: says so" contains "$err" "compare-evals: error: argument --at: not allowed with argument base"
 
 # The list of tools takes every word after it, the base included.
 repo=$(two_commits)
 compare "$repo" --allow-tools Write main~1
 check "a base after the list of tools: is a usage error" equals "$code" 2
-check "a base after the list of tools: the usage line puts the base first" contains "$err" "usage: compare-evals base ["
+check "a base after the list of tools: the usage line puts the base first" \
+  contains "$err" "usage: compare-evals (base | --at COMMIT) [-h] [--plugin NAME] [--case GLOB] [--runs N] [--model MODEL] [--max-cost-usd USD] [--allow-tools TOOL [TOOL ...]]"
 check "a base after the list of tools: runs nothing" equals "$calls" ""
 
 # Only the options of the usage line reach the harness, so none can move the
