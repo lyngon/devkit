@@ -121,36 +121,90 @@ export GIT_AUTHOR_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export GIT_COMMITTER_NAME='acme-developer[bot]'
 export GIT_COMMITTER_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export LYNGON_AGENT_OPERATOR='Ada Operator <ada@example.com>'
-export GIT_CONFIG_COUNT=4
-export GIT_CONFIG_KEY_0=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_0=''
-export GIT_CONFIG_KEY_1=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_1='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
-export GIT_CONFIG_KEY_2=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_2=git@github.com:
-export GIT_CONFIG_KEY_3=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_3=ssh://git@github.com/
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 0))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 0))=''
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 1))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 2))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 2))=git@github.com:
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 3))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 3))=ssh://git@github.com/
+export GIT_CONFIG_COUNT=\$((\${GIT_CONFIG_COUNT:-0} + 4))
 export GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\""
 check "both installed: the App whose owner owns the repository acts, though declared second" \
   equals "$code|$out" "0|$expected_lines"
 check "both installed: the message names the bot and the operator as co-author" \
   equals "$err" "Agent identity: agents in this session act on GitHub as acme-developer[bot], the App Acme Developer, and every commit they make names you, Ada Operator <ada@example.com>, as its co-author. Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator."
 printf '%s\n' "$out" >"$tmp/exports.sh"
+cat "$tmp/exports.sh" "$tmp/exports.sh" >"$tmp/exports-twice.sh"
 
+# zsh sources /etc/zshenv whatever its options say, and the one that NixOS writes replaces the
+# PATH unless __ETC_ZSHENV_SOURCED says that it ran already.
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 read_back() {
+  local shell=$1 lines=$2 script=$3
+  shift 3
   env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$session_runtime" GITHUB_API_URL=http://127.0.0.1:9 \
-    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash --norc --noprofile -c 'source "$1"; cd "$2"; eval "$3"' \
-    bash "$tmp/exports.sh" "$repo" "$1" 2>&1
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 __ETC_ZSHENV_SOURCED=1 "$@" \
+    "$shell" -c 'source "$1"; cd "$2"; eval "$3"' "$shell" "$lines" "$repo" "$script" 2>&1
 }
-# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
-check "read back: GH_TOKEN is the session's token, from the cache with GitHub out of reach" \
-  equals "$(read_back 'printf %s "$GH_TOKEN"')" "ghs_minted_77"
-check "read back: git asks agent-identity alone for GitHub's credentials" \
-  equals "$(read_back 'printf "protocol=https\nhost=github.com\n\n" | git credential fill')" \
-  "protocol=https"$'\n'"host=github.com"$'\n'"username=x-access-token"$'\n'"password=ghs_minted_77"
-check "read back: a remote over ssh on GitHub is reached over https" \
-  equals "$(read_back 'git ls-remote --get-url origin')" "https://github.com/acme/widgets.git"
+
+operator_entries=(GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0=/operator/ignore
+  GIT_CONFIG_KEY_1=init.defaultBranch GIT_CONFIG_VALUE_1=trunk)
+what_git_does='git config --get core.excludesFile
+git config --get init.defaultBranch
+printf "protocol=https\nhost=github.com\n\n" | git credential fill
+git ls-remote --get-url origin'
+as_the_identity="protocol=https
+host=github.com
+username=x-access-token
+password=ghs_minted_77
+https://github.com/acme/widgets.git"
+
+cat >"$tmp/bin/operator-helper" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >>"$tmp/operator-asked"
+printf 'username=operator\npassword=operator-secret\n'
+EOF
+chmod +x "$tmp/bin/operator-helper"
+operator_helpers=(GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper "GIT_CONFIG_VALUE_0=!$tmp/bin/operator-helper general"
+  GIT_CONFIG_KEY_1=credential.https://github.com.helper "GIT_CONFIG_VALUE_1=!$tmp/bin/operator-helper github")
+get_store_and_erase='printf "protocol=https\nhost=github.com\n\n" | git credential fill 2>/dev/null | grep password || echo refused
+printf "protocol=https\nhost=github.com\nusername=someone\npassword=stale\n\n" | git credential approve
+printf "protocol=https\nhost=github.com\nusername=someone\npassword=stale\n\n" | git credential reject'
+asked_of_the_operator() {
+  : >"$tmp/operator-asked"
+  read_back "$1" "$2" "$get_store_and_erase" "${operator_helpers[@]}"
+  cat "$tmp/operator-asked"
+}
+operator_alone="password=operator-secret
+general get
+general store
+github store
+general erase
+github erase"
+
+for shell in bash zsh; do
+  # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+  check "read back in $shell: GH_TOKEN is the session's token, from the cache with GitHub out of reach" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" 'printf %s "$GH_TOKEN"')" "ghs_minted_77"
+  check "read back in $shell: git asks agent-identity alone for GitHub's credentials" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" 'printf "protocol=https\nhost=github.com\n\n" | git credential fill')" \
+    "protocol=https"$'\n'"host=github.com"$'\n'"username=x-access-token"$'\n'"password=ghs_minted_77"
+  check "read back in $shell: a remote over ssh on GitHub is reached over https" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" 'git ls-remote --get-url origin')" "https://github.com/acme/widgets.git"
+  check "read back in $shell after an operator's two entries: git keeps both, and the identity's beside them" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" "$what_git_does" "${operator_entries[@]}")" \
+    "/operator/ignore"$'\n'"trunk"$'\n'"$as_the_identity"
+  check "read back in $shell twice, as a nested session does: git keeps the operator's entries, and the identity's" \
+    equals "$(read_back "$shell" "$tmp/exports-twice.sh" "$what_git_does" "${operator_entries[@]}")" \
+    "/operator/ignore"$'\n'"trunk"$'\n'"$as_the_identity"
+  check "read back in $shell after an empty GIT_CONFIG_COUNT: the identity's entries, as with none" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" "$what_git_does" GIT_CONFIG_COUNT=)" "$as_the_identity"
+  check "an operator's own credential helpers, read back in $shell: git asks them before the lines and agent-identity alone after, to store and to erase too" \
+    equals "$(asked_of_the_operator "$shell" /dev/null)|$(asked_of_the_operator "$shell" "$tmp/exports.sh")" \
+    "$operator_alone|password=ghs_minted_77"
+done
 
 built_out=$(cd "$repo" && env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$config" XDG_RUNTIME_DIR="$session_runtime" \
   GITHUB_API_URL="$api" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$built" session --root "$repo" 2>/dev/null)
@@ -203,6 +257,11 @@ check "none installed: the message names each App's install link, the owner and 
 check "none installed: git gets no credential, and stops asking" \
   equals "$(printf '%s\n' "$out" >"$tmp/closed.sh" && env -i PATH="$PATH" HOME="$tmp/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_TERMINAL_PROMPT=0 bash --norc --noprofile -c 'source "$1"; printf "protocol=https\nhost=github.com\n\n" | git credential fill >/dev/null 2>&1 && echo filled || echo refused' bash "$tmp/closed.sh")" "refused"
+for shell in bash zsh; do
+  check "none installed, an operator's own credential helpers, read back in $shell: git asks them before the lines, and after is refused and asks them nothing" \
+    equals "$(asked_of_the_operator "$shell" /dev/null)|$(asked_of_the_operator "$shell" "$tmp/closed.sh")" \
+    "$operator_alone|refused"
+done
 
 installed "$acme_id" 77
 chmod 640 "$tmp/keys/$lyngon_id.pem"
