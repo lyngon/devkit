@@ -259,6 +259,15 @@ gone=$nested_case/graders/gone.md
 put_on_the_list "$root" "$gone"
 expect_one_error "a listed path in a nested case whose grader is gone" "$root" "$gone" "$list lists it and no grader has that path; remove its line from the list"
 
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+mkdir -p "$root/$(dirname "$list")"
+printf '\xff\xfe\n' >"$root/$list"
+expect_one_error "a list that is no UTF-8 text" "$root" "$list" "it is no UTF-8 text; make it a UTF-8 text file with one grader path per line"
+
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+mkdir -p "$root/$list"
+expect_one_error "a directory with the name of the list" "$root" "$list" "it is no file that can be read (Is a directory); make it a UTF-8 text file with one grader path per line"
+
 if ((failures > 0)); then
   echo "test-validate-graders: $failures failure(s)" >&2
   exit 1

@@ -60,6 +60,10 @@ class UnreadableGraderError(Exception):
     """A grader that is no file that can be read, or has no frontmatter that parses. Its writer reads the message."""
 
 
+class UnreadableListError(Exception):
+    """A list of graders that is no file that can be read as UTF-8 text. Its writer reads the message."""
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class Grader:
     """One grader file: its path from the root, its frontmatter and the text under it, without the space around."""
@@ -191,11 +195,20 @@ def read_grader(root: pathlib.Path, path: str) -> Grader:
 
 
 def awaiting_rewrite(root: pathlib.Path) -> frozenset[str]:
-    """Return the paths that the list holds, and none for a tree without the list."""
-    listing = root / AWAITING_REWRITE
-    if not listing.is_file():
+    """Return the paths that the list holds, and none for a tree without the list.
+
+    Raises UnreadableListError when the list exists and cannot be read as UTF-8 text.
+    """
+    remedy = "make it a UTF-8 text file with one grader path per line"
+    try:
+        text = (root / AWAITING_REWRITE).read_text(encoding="utf-8")
+    except FileNotFoundError:
         return frozenset()
-    return frozenset(line.strip() for line in listing.read_text(encoding="utf-8").splitlines() if line.strip())
+    except OSError as error:
+        raise UnreadableListError(f"it is no file that can be read ({error.strerror}); {remedy}") from error
+    except UnicodeDecodeError as error:
+        raise UnreadableListError(f"it is no UTF-8 text; {remedy}") from error
+    return frozenset(line.strip() for line in text.splitlines() if line.strip())
 
 
 def cases(root: pathlib.Path) -> list[pathlib.Path]:
@@ -216,7 +229,10 @@ def cases(root: pathlib.Path) -> list[pathlib.Path]:
 
 def failures(root: pathlib.Path) -> dict[str, str]:
     """Return what fails in the tree: the reason by the path of each grader and of each line of the list."""
-    awaiting = awaiting_rewrite(root)
+    try:
+        awaiting = awaiting_rewrite(root)
+    except UnreadableListError as error:
+        return {AWAITING_REWRITE: str(error)}
     paths = sorted(path.relative_to(root).as_posix() for case in cases(root) for path in case.glob(GRADERS_OF_A_CASE))
     found = dict.fromkeys(
         awaiting.difference(paths),
