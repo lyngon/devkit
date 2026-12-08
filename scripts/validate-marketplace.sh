@@ -221,10 +221,6 @@ else
   done <<<"$actual"
 fi
 
-# The settings template of /repo:init enables `all` and every member by name:
-# Claude Code does not count a plugin installed with the bundle as enabled
-# when it checks what another plugin depends on (seen in Claude Code 2.1.278),
-# so the settings do not rely on the bundle to enable its members.
 settings_template=plugins/repo/skills/init/references/repo-files.md
 if [[ -f plugins/all/.claude-plugin/plugin.json && -f "$settings_template" ]]; then
   marketplace=$(jq -r '.name' "$manifest")
@@ -236,7 +232,7 @@ if [[ -f plugins/all/.claude-plugin/plugin.json && -f "$settings_template" ]]; t
   if jq -e '.enabledPlugins | type == "object"' <<<"$settings" >/dev/null 2>&1; then
     expected=$(jq -r --arg m "$marketplace" '"all@" + $m, (.dependencies // [] | .[] | (if type == "string" then . else .name end) + "@" + $m)' plugins/all/.claude-plugin/plugin.json | sort)
     actual=$(jq -r '.enabledPlugins | keys[]' <<<"$settings" | sort)
-    [[ "$expected" == "$actual" ]] || fail "$settings_template: enabledPlugins in the .claude/settings.json template must be exactly: $(tr '\n' ' ' <<<"$expected")"
+    [[ "$expected" == "$actual" ]] || fail "$settings_template: Claude Code 2.1.332 enables a member of all only by the member's own entry, and an install of all changes a committed .claude/settings.json that lacks such an entry, so enabledPlugins in the template must be exactly: $(tr '\n' ' ' <<<"$expected")"
   else
     fail "$settings_template: the .claude/settings.json section needs a JSON block with an enabledPlugins object"
   fi

@@ -168,7 +168,8 @@ One item per line, with the date it was deferred.
 Committed, hand-maintained.
 Registers the marketplace, which Claude Code adds for colleagues once they trust the folder, and enables `all@lyngon` and each of its members by name.
 `build@lyngon` is among them, and its hook prints the standing instructions, so every repository this skill sets up adopts the Lyngon workflow.
-Claude Code installs a bundle's members as its dependencies, but does not count a plugin installed that way as enabled when it checks what another plugin depends on (seen in Claude Code 2.1.278), so the settings do not rely on the bundle to enable its members.
+Each member has its own entry, because the bundle's entry does not enable it.
+With `all@lyngon` as the only entry and every member installed, a session loads no plugin of the marketplace and reports a dependency of the bundle as not installed (Claude Code 2.1.332).
 Plugins are not installed for colleagues automatically (Claude Code 2.1.195 and later); Claude Code shows them the install command, and the README repeats it.
 The README's install command names the bundle; it does not enumerate the members, which only these settings do.
 The key under `extraKnownMarketplaces` must equal the marketplace manifest name (`lyngon`): Claude Code registers under the manifest name and the `@marketplace` suffixes in `enabledPlugins` must match it. Project marketplaces are applied once per Claude Code process start, after the folder is trusted.
@@ -178,7 +179,9 @@ Without `commit` and `pr`, Claude Code tells every session and subagent to add i
 Every project install of a plugin rewrites this file with the top-level keys in Claude Code's own order and the keys it does not know last (Claude Code 2.1.283 and 2.1.319).
 For the keys measured, that order is `$schema`, `env`, `attribution`, `permissions`, `hooks`, `enabledPlugins`, `extraKnownMarketplaces`.
 Inside an object that Claude Code knows, such as `attribution`, the keys follow its order too, while the entries of `enabledPlugins` keep theirs.
-The template is in that order, so an install leaves the committed file unchanged; in any other order, every install leaves it modified.
+An install of the bundle adds an entry for each member that `enabledPlugins` lacks, after the bundle's entry and in the order of the bundle's `dependencies` (Claude Code 2.1.332).
+The template has its keys in Claude Code's order and an entry for every member, so an install leaves the committed file unchanged.
+With the keys in any other order, every install leaves it modified, and without the entry of a member, an install of the bundle does.
 
 ```json
 {
