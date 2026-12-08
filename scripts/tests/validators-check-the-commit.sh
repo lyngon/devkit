@@ -91,10 +91,12 @@ stage_a_change() {
 
 stage_a_grader_awaiting_rewrite() {
   local repo=$1 grader=$2 list=scripts/graders-awaiting-rewrite.txt
+  local prompt_of_its_case=${grader%/graders/*}/prompt.md
   mkdir -p "$repo/${grader%/*}" "$repo/${list%/*}"
+  printf -- '---\nplugins: ["../../.."]\n---\n\nSay hello.\n' >"$repo/$prompt_of_its_case"
   printf -- '---\ntype: tool_order\nbefore: { tool: Write }\nafter: { tool: Agent }\n---\n' >"$repo/$grader"
   echo "$grader" >>"$repo/$list"
-  git -C "$repo" add "$grader" "$list"
+  git -C "$repo" add "$prompt_of_its_case" "$grader" "$list"
 }
 
 # --- Assertions --------------------------------------------------------------

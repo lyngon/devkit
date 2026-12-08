@@ -8,18 +8,39 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 failures=0
 
 rule=a-grader-reads-what-the-run-left
-planted=plugins/one/evals/a-case/graders/planted.md
+a_case=plugins/one/evals/a-case
+planted=$a_case/graders/planted.md
 list=scripts/graders-awaiting-rewrite.txt
 
-tree_with_frontmatter() {
+tree_without_a_case() {
   local root
   root=$(mktemp -d "$tmp/tree.XXXXXX")
-  mkdir -p "$root/${planted%/*}" "$root/${list%/*}"
+  mkdir -p "$root/${list%/*}"
+  echo "$root"
+}
+
+make_a_case() {
+  local root=$1 directory=$2 file=$3
+  mkdir -p "$root/$directory"
+  : >"$root/$directory/$file"
+}
+
+plant_a_grader() {
+  local root=$1 path=$2
+  shift 2
+  mkdir -p "$root/${path%/*}"
   {
     echo ---
     printf '%s\n' "$@"
     echo ---
-  } >"$root/$planted"
+  } >"$root/$path"
+}
+
+tree_with_frontmatter() {
+  local root
+  root=$(tree_without_a_case)
+  make_a_case "$root" "$a_case" prompt.md
+  plant_a_grader "$root" "$planted" "$@"
   echo "$root"
 }
 
@@ -180,18 +201,50 @@ root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
 echo "PASS if the reply is short." >"$root/$planted"
 expect_refused "no frontmatter" "$root" "it has no frontmatter; write its frontmatter as a YAML mapping between two lines of \`---\`"
 
-root=$(tree_with_frontmatter "type: tool_order" "before: { tool: Write }" "after: { tool: Agent }")
+reads_the_order_of_calls=("type: tool_order" "before: { tool: Write }" "after: { tool: Agent }")
+type_not_named="its type is \`\"tool_order\"\`, which the rule does not name"
+
+nested_case=plugins/one/evals/group/a-case
+root=$(tree_without_a_case)
+make_a_case "$root" "$nested_case" prompt.md
+plant_a_grader "$root" "$nested_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
+expect_one_error "a refused grader in a case two levels below evals/" "$root" "$nested_case/graders/planted.md" "$type_not_named"
+
+deeper_case=plugins/one/evals/group/subgroup/a-case
+root=$(tree_without_a_case)
+make_a_case "$root" "$deeper_case" case.yaml
+plant_a_grader "$root" "$deeper_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
+expect_one_error "a refused grader in a case three levels below evals/ that a case.yaml alone makes" "$root" "$deeper_case/graders/planted.md" "$type_not_named"
+
+imagined_case=$a_case/workspace/plugins/imagined/evals/its-case
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+make_a_case "$root" "$imagined_case" prompt.md
+plant_a_grader "$root" "$imagined_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
+expect_ok "a refused grader in the eval case of an imagined plugin, under the workspace/ of a case" "$root"
+
+root=$(tree_with_frontmatter "${reads_the_order_of_calls[@]}")
 put_on_the_list "$root" "$planted"
 expect_ok "a listed grader that the rule refuses" "$root"
+
+root=$(tree_without_a_case)
+make_a_case "$root" "$nested_case" prompt.md
+plant_a_grader "$root" "$nested_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
+put_on_the_list "$root" "$nested_case/graders/planted.md"
+expect_ok "a listed grader of a nested case that the rule refuses" "$root"
 
 root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
 put_on_the_list "$root" "$planted"
 expect_refused "a listed grader that conforms" "$root" "it conforms and $list still lists it; remove its line from the list"
 
 root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-gone=plugins/one/evals/a-case/graders/gone.md
+gone=$a_case/graders/gone.md
 put_on_the_list "$root" "$gone"
 expect_one_error "a listed path whose grader is gone" "$root" "$gone" "$list lists it and no grader has that path; remove its line from the list"
+
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+gone=$nested_case/graders/gone.md
+put_on_the_list "$root" "$gone"
+expect_one_error "a listed path in a nested case whose grader is gone" "$root" "$gone" "$list lists it and no grader has that path; remove its line from the list"
 
 if ((failures > 0)); then
   echo "test-validate-graders: $failures failure(s)" >&2

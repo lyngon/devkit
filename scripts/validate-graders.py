@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Hold every grader of the eval cases to the rule a-grader-reads-what-the-run-left.
 
-A grader is a file plugins/<plugin>/evals/<case>/graders/<name>.md: frontmatter
-whose `type` says how it grades and whose other keys say what of the run it
-reads, then a body. The rule lets a grader read the outcome of its run, and a
-call or the trace only under one of two exceptions, which the grader names in
-its body. REFUSALS below is the rule as a table, one entry per type, and
-docs/conventions/evals.md says what each exception is for.
+A grader is a file graders/<name>.md in an eval case, with frontmatter whose
+`type` says how it grades and whose other keys say what of the run it reads,
+then a body. `cases` below says which directories are eval cases. The rule lets
+a grader read the outcome of its run, and a call or the trace only under one of
+two exceptions, which the grader names in its body. REFUSALS below is the rule
+as a table, one entry per type, and docs/conventions/evals.md says what each
+exception is for.
 
 scripts/graders-awaiting-rewrite.txt lists, one path per line, the graders
 that the table may still refuse. A listed path fails when its grader conforms
@@ -32,7 +33,11 @@ import yaml
 
 RULE: str = "a-grader-reads-what-the-run-left"
 
-GRADERS: str = "plugins/*/evals/*/graders/*.md"
+EVALS: str = "plugins/*/evals"
+
+FILES_THAT_MAKE_A_CASE: frozenset[str] = frozenset({"prompt.md", "case.yaml"})
+
+GRADERS_OF_A_CASE: str = "graders/*.md"
 
 AWAITING_REWRITE: str = "scripts/graders-awaiting-rewrite.txt"
 
@@ -181,10 +186,26 @@ def awaiting_rewrite(root: pathlib.Path) -> frozenset[str]:
     return frozenset(line.strip() for line in listing.read_text(encoding="utf-8").splitlines() if line.strip())
 
 
+def cases(root: pathlib.Path) -> list[pathlib.Path]:
+    """Return the directories that the eval tool loads as cases.
+
+    A case is a directory at any depth below the evals/ of a plugin that holds a prompt.md or a case.yaml, and
+    nothing inside a case is one: its workspace/ may seed the run with the eval cases of an imagined plugin.
+    scripts/validate-marketplace.sh finds the cases by the same rule and records its measurement.
+    """
+    found: list[pathlib.Path] = []
+    for evals in root.glob(EVALS):
+        for directory, subdirectories, files in evals.walk():
+            if directory != evals and not FILES_THAT_MAKE_A_CASE.isdisjoint(files):
+                found.append(directory)
+                subdirectories.clear()
+    return found
+
+
 def failures(root: pathlib.Path) -> dict[str, str]:
     """Return what fails in the tree: the reason by the path of each grader and of each line of the list."""
     awaiting = awaiting_rewrite(root)
-    paths = sorted(path.relative_to(root).as_posix() for path in root.glob(GRADERS))
+    paths = sorted(path.relative_to(root).as_posix() for case in cases(root) for path in case.glob(GRADERS_OF_A_CASE))
     found = dict.fromkeys(
         awaiting.difference(paths),
         f"{AWAITING_REWRITE} lists it and no grader has that path; remove its line from the list",
