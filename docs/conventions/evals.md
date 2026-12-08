@@ -357,8 +357,13 @@ In that start it stopped after 1 of the 3 runs of its first case.
 It ends no run that is on, so a start can cost more than its ceiling.
 That start cost 0.02 USD under a ceiling of 0.015 USD.
 In each of 7 runs of the harness by hand that ended above their ceiling, the amount above it was less than one run of a case cost (measured on Claude Code 2.1.332).
+
+The harness skips the paid graders of the run that passes the ceiling, and the free graders of that run still score it (from its help on Claude Code 2.1.332, and not measured).
+The help names the paid graders as `llm` and `baseline`, and a judge is a grader of type `llm`.
+So the score of that one run may lack the vote of its judge.
 When the run that passes the ceiling is the last one of the suite, the result is whole and gives no reason (measured in 2 of those 7 runs).
-A start of one commit then prints no line about the ceiling.
+A start of one commit then prints no line about the ceiling, so no line below its table points at a score that may lack that vote.
+What the result holds for a skipped grader is not measured, and neither is how `compare-evals` prints such a grader.
 
 ### When the base run of a comparison uses the ceiling up
 
