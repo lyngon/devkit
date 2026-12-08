@@ -22,8 +22,6 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 # The checks read the usage line of argparse as plain text, which Python 3.14
 # colors under FORCE_COLOR or PYTHON_COLORS=1. PYTHON_COLORS=0 wins over both.
 export PYTHON_COLORS=0
-# A start that names no ceiling is refused while this variable is set, so
-# only the scenarios about the refusal set it.
 unset ANTHROPIC_API_KEY
 failures=0
 
@@ -735,9 +733,6 @@ check "a checkout behind a symbolic link: its run is granted its shared document
 check "a checkout behind a symbolic link: the path is not the one through the link" \
   lacks "$(grant_of "$call")" "$tmp/link"
 
-# A start of one commit runs the suite of that commit alone, in a clone and
-# through the devenv shell of the commit, as the base run of a comparison
-# does. The abbreviated hash of the commit names the run.
 repo=$(two_commits)
 short=$(git -C "$repo" rev-parse --short main~1)
 compare "$repo" --at main~1
@@ -764,8 +759,6 @@ check "one commit: the run gets 3 runs on sonnet and the default ceiling" \
   contains "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
 check "one commit: nothing but the trace that the table names is left behind" nothing_left "$repo" "$out"
 
-# Only a head run keeps the shell that the program starts from, so a start of
-# one commit needs no devenv shell of the working tree.
 shell_root=$tmp/empty
 compare "$repo" --at main~1
 shell_root=""
@@ -785,9 +778,6 @@ check "one commit whose run gave no result: exits 1 without a table" equals "$co
 check "one commit whose run gave no result: says which run and how it ended" contains "$err" "
 compare-evals: the eval run at $(git -C "$repo" rev-parse --short main) wrote no result (devenv shell exited with status 1)"
 
-# --plugin hands the harness the eval directory of one plugin as a path from
-# the root, and the root stays the target. The harness selects the cases, so
-# the stub answers as it does without the option.
 repo=$(two_commits)
 compare "$repo" main~1 --plugin one
 check "a plugin: the base run gets its eval directory" \
@@ -1193,9 +1183,6 @@ plugins/one/evals/red-then-green at base: run 1 of 1 scored 0.00, and its trace 
 
 cost: base 0.25 USD, head 0.40 USD"
 
-# Both suites cut short, each for its own reason: the base run by an interrupt,
-# and the head run at what the base run left of the ceiling. The program reads
-# none of the reasons, and repeats the harness's word.
 repo=$(two_commits)
 result 0.1 "$(case_of plugins/one/evals/red-then-green 0 1)" | cut_short interrupted >"$repo/canned-result.json"
 echo 130 >"$repo/canned-exit"
@@ -1218,9 +1205,6 @@ check "both suites cut short: a case that the base commit has and its run did no
 plugins/one/evals/stays-green     no result     1.00 (3 runs)
 "
 
-# The ceiling bounds the whole start. The base run gets all of it, and the
-# head run gets what the base run left, here a tenth of a cent, which two
-# decimals would turn into the 0 that the harness answers without a case.
 repo=$(two_commits)
 compare "$repo" main~1 --max-cost-usd 0.251
 check "a named ceiling: exits 0" equals "$code" 0
@@ -1233,11 +1217,6 @@ check "a named ceiling: the base run gets it" contains "$(call_at base)" " --max
 check "a named ceiling: the head run gets what the base run left, as the number that reads back the same" \
   contains "$(call_at head)" " --max-cost-usd 0.0010000000000000009 --allow-tools "
 
-# A base run that used the ceiling up keeps the head run from starting. The
-# harness checks its ceiling before each run of a case, so the base run here
-# passed a ceiling of 10 with the first run of its fourth case. The price of
-# a run is the mean over the 10 runs. A mean over the 4 cases would count
-# the case that the run stopped inside as a whole one.
 repo=$(two_commits)
 result 10.44 "$(case_of plugins/one/evals/red-then-green 1 3)" "$(case_of plugins/one/evals/stays-green 1 3)" \
   "$(case_of plugins/two/evals/new-at-head 1 3)" "$(case_of plugins/two/evals/stopped-inside 1 1)" |
@@ -1271,8 +1250,6 @@ $price
 
 cost: base 10.44 USD"
 
-# In a start of one commit, such a run is the last one, so nothing fails to
-# start, and there is a table to read.
 short=$(git -C "$repo" rev-parse --short main)
 compare "$repo" --at main --max-cost-usd 10
 check "one commit that the harness cut short at a named ceiling: exits 0" equals "$code" 0
@@ -1289,8 +1266,6 @@ the eval run at $short was cut short (cost_ceiling): the table may lack cases
 
 cost: $short 10.44 USD"
 
-# Nothing is left for the head run either when the base run spent the ceiling
-# to the cent.
 stopped_at_the_ceiling 10.44 4 10.44 >"$repo/canned-progress"
 commit "$repo" "chore: a commit whose run spends a ceiling of 10.44"
 compare "$repo" main --max-cost-usd 10.44
@@ -1301,8 +1276,6 @@ $price
 
 cost: base 10.44 USD"
 
-# No run of the real harness gave a result that cost money without a run of a
-# case. From such a result there is no price to name.
 result 10.44 "$(case_of plugins/one/evals/red-then-green 0 0)" >"$repo/canned-result.json"
 commit "$repo" "chore: a commit whose result holds a case without a run"
 compare "$repo" main --max-cost-usd 10
@@ -1312,10 +1285,6 @@ the eval run at head did not start: the eval run at base cost 10.44 USD, and the
 
 cost: base 10.44 USD"
 
-# A run that spent its whole ceiling need not be partial: the harness starts
-# the last run of a suite below the ceiling and ends above it, with a whole
-# result and status 0. So the amount that is left decides, and the reason
-# that the harness gives does not. The numbers are those of the real run.
 repo=$(two_commits)
 result 0.00383031 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 1)" \
   "$(case_of plugins/two/evals/new-at-head 1 1)" >"$repo/canned-result.json"
@@ -1412,9 +1381,6 @@ the eval run at head was cut short (interrupted): the table may lack cases
 
 "
 
-# The program looks a case up by the path that a result gives it, in the
-# commit of the run. A result whose path names no case there has another
-# shape than the one the program was written against.
 repo=$(two_commits)
 result 0.5 "$(case_of one/evals/red-then-green 1 1)" >"$repo/canned-result.json"
 compare "$repo" base
@@ -1806,9 +1772,6 @@ check "a number of runs below 1 after a space: runs nothing" equals "$calls" ""
 compare "$repo" main~1 --runs ' 3'
 check "a number of runs after white space: reaches the harness as digits" contains "$calls" "--scaffold --runs 3 --"
 
-# A ceiling is a number above 0. The harness answers a ceiling of 0 with an
-# empty partial result and a negative one with no result (measured on Claude
-# Code 2.1.332), and Python reads `inf` and `nan` as numbers.
 for usd in 0 -1 inf nan; do
   compare "$repo" main~1 "--max-cost-usd=$usd"
   check "a ceiling of $usd: is a usage error" equals "$code" 2
@@ -1820,10 +1783,6 @@ compare "$repo" main~1 --max-cost-usd abc
 check "a ceiling that is no number: is a usage error" equals "$code" 2
 check "a ceiling that is no number: runs nothing" equals "$calls" ""
 
-# A key in ANTHROPIC_API_KEY pays for every run in place of the subscription
-# login, and no run says so, so the default ceiling does not count for a start
-# with one. The empty string is no key: a run under it used the login
-# (measured on Claude Code 2.1.332).
 ANTHROPIC_API_KEY=a-key-of-the-fixture compare "$repo" main~1
 check "a key and no ceiling: is a usage error" equals "$code" 2
 check "a key and no ceiling: runs nothing" equals "$calls" ""
@@ -1832,6 +1791,8 @@ compare-evals: error: ANTHROPIC_API_KEY is set, and such a key pays for every ru
 ANTHROPIC_API_KEY=a-key-of-the-fixture compare "$repo" main~1 --max-cost-usd 25
 check "a key and a named ceiling: the comparison runs at both commits" \
   equals "$code $(wc -l <<<"$calls")" "0 2"
+# The empty string is no key: a run under it used the login (measured on
+# Claude Code 2.1.332).
 ANTHROPIC_API_KEY="" compare "$repo" main~1
 check "an empty key and no ceiling: the comparison runs at both commits" \
   equals "$code $(wc -l <<<"$calls")" "0 2"
