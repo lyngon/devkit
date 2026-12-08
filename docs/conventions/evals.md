@@ -352,6 +352,7 @@ That start ended with status 0, because a start of one commit that the ceiling s
 So read the line to learn that the ceiling stopped a start of one commit, since the status does not say it.
 A stopped start loses no run of a case, since the table holds every case that the harness reached.
 The score of the run that passed the ceiling can still count a judge that never voted, as the end of this section describes.
+For a stopped start, that score is inferred from the help of the harness on Claude Code 2.1.332 and not measured.
 
 The harness stops between two runs of a case as well as between two cases, so the last case that it reached can have fewer runs than the start asked for.
 In that start it stopped after 1 of the 3 runs of its first case.
@@ -385,6 +386,7 @@ When the run that passes the ceiling is the last one of the suite, the result is
 The run with the skipped judge was such a run too.
 A start of one commit then prints no line about the ceiling below its table, so only the line of the harness tells a skipped judge from a judge that failed the reply.
 A base run of a comparison can end so too, and the line that says why the head run did not start then names the ceiling and no grader.
+That line is read from the source of `compare-evals` and from its test of a base run past the ceiling with a whole result, and not measured.
 
 ### When the base run of a comparison uses the ceiling up
 
