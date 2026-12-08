@@ -887,7 +887,7 @@ compare "$repo" without-the-case --case 'new-*'
 check "no case at either commit, and a file that fails to load at head: exits 1" equals "$code" 1
 check "no case at either commit, and a file that fails to load at head: prints no table" equals "$out" ""
 check "no case at either commit, and a file that fails to load at head: the error names the file" contains "$err" "
-compare-evals: no eval case ran at either commit
+compare-evals: no eval case ran at base or at head
 the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml"
 check "no case at either commit, and a file that fails to load at head: nothing is left behind" nothing_left "$repo" "$out"
 
@@ -1183,16 +1183,21 @@ the eval run at head was cut short (interrupted): the table may lack cases
 
 "
 
-# The program looks a case up by the path that a result gives it. A result
-# whose path names no case in the working tree has another shape than the one
-# the program was written against.
+# The program looks a case up by the path that a result gives it, in the
+# commit of the run. A result whose path names no case there has another
+# shape than the one the program was written against.
 repo=$(two_commits)
 result 0.5 "$(case_of one/evals/red-then-green 1 1)" >"$repo/canned-result.json"
 compare "$repo" base
 check "a path that names no case at head: exits 1" equals "$code" 1
-check "a path that names no case at head: names the path" contains "$err" "compare-evals: the result at head names the case one/evals/red-then-green, which holds no prompt.md in the working tree"
+check "a path that names no case at head: names the path" contains "$err" "compare-evals: the result at head names the case one/evals/red-then-green, which holds no prompt.md at its commit"
 check "a path that names no case at head: keeps no trace of the base run, though a run of it scored below 1.00" \
   equals "$(ls -A "$tmp/scratch")" ""
+git -C "$repo" commit -q -a -m "chore: a result that names no case of its commit"
+compare "$repo" main
+check "a path that names no case at base: exits 1 after the base run, before the head run" \
+  equals "$code $(wc -l <<<"$calls")" "1 1"
+check "a path that names no case at base: names the path" contains "$err" "compare-evals: the result at base names the case one/evals/red-then-green, which holds no prompt.md at its commit"
 
 # A result that does not say whether it is partial is not taken for a whole
 # one.
@@ -1440,7 +1445,7 @@ result 0 >"$repo/canned-result.json"
 commit "$repo" "chore: no case at head"
 compare "$repo" main --case 'no-such-case'
 check "no case at either commit: exits 1" equals "$code" 1
-check "no case at either commit: says so" contains "$err" "compare-evals: no eval case ran at either commit"
+check "no case at either commit: says so" contains "$err" "compare-evals: no eval case ran at base or at head"
 
 repo=$(two_commits)
 git -C "$repo" tag -a -m "the first release" release base
