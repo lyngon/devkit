@@ -176,7 +176,7 @@ A case proves a change only when it scores the same in every run, so write it to
   Where a program of the seed keeps a run record of what it found, a grader reads the record.
   Without one, the claim is not verified by a case, and the pull request lists it so, as [a-skill-change-owes-an-eval.md](../../.claude/rules/a-skill-change-owes-an-eval.md) asks.
 - Grade that a run with a shell wrote no file on its working directory, not on its calls of `Edit` and `Write`.
-  An agent with a shell writes files through it, as the delegate of `bug-fix-repro-first` did in 29 of 40 runs, and a `tool_used` grader with `max: 0` on the two tools passes each such run.
+  An agent with a shell writes files through it, as the delegate of `bug-fix-repro-first` did in 29 of 40 runs, and a `tool_used` grader with `min: 0` and `max: 0` on the two tools passes each such run.
   A `regex` on the target `files` with `match: not_contains` fails a file that the run created, whatever wrote it.
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
@@ -273,6 +273,7 @@ When a file failed to load and no case that the filter matches loads, the harnes
 `compare-evals` reads such a run as one in which no case ran, not as one that died, and repeats the line all the same.
 When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load.
 Below the table each grader that failed is listed with the number of runs it failed in.
+A listed grader that is an eval defect, in a case that the change at hand does not touch, becomes one comment on the open issue with the label `eval-defects` and no issue of its own, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
 A run of a case that the harness refused or cut short is counted as an error beside the score, and its reason is listed too.
 A run in which every call of the shell tool ended in an error is counted as a failed shell beside the score.
 Below the table, the last line of what its first call said is listed with the number of runs that said it:

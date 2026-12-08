@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Hold every grader of the eval cases to the rule a-grader-reads-what-the-run-left.
 
-A grader is a file plugins/<plugin>/evals/<case>/graders/<name>.md: frontmatter
-whose `type` says how it grades and whose other keys say what of the run it
-reads, then a body. The rule lets a grader read the outcome of its run, and a
-call or the trace only under one of two exceptions, which the grader names in
-its body. REFUSALS below is the rule as a table, one entry per type, and
+A grader is a file graders/<name>.md in an eval case, with frontmatter whose
+`type` says how it grades and whose other keys say what of the run it reads,
+then a body. The rule lets a grader read the outcome of its run, and a call or
+the trace only under one of two exceptions, which the grader names in its body.
+REFUSALS below is the rule as a table, one entry per type, and
 docs/conventions/evals.md says what each exception is for.
 
 scripts/graders-awaiting-rewrite.txt lists, one path per line, the graders
@@ -32,7 +32,11 @@ import yaml
 
 RULE: str = "a-grader-reads-what-the-run-left"
 
-GRADERS: str = "plugins/*/evals/*/graders/*.md"
+EVALS: str = "plugins/*/evals"
+
+FILES_THAT_MAKE_A_CASE: frozenset[str] = frozenset({"prompt.md", "case.yaml"})
+
+GRADERS_OF_A_CASE: str = "graders/*.md"
 
 AWAITING_REWRITE: str = "scripts/graders-awaiting-rewrite.txt"
 
@@ -52,7 +56,11 @@ class ValidationError(Exception):
 
 
 class UnreadableGraderError(Exception):
-    """A grader file without frontmatter that parses. The message is what its writer reads."""
+    """A grader that is no file that can be read, or has no frontmatter that parses. Its writer reads the message."""
+
+
+class UnreadableListError(Exception):
+    """A list of graders that is no file that can be read as UTF-8 text. Its writer reads the message."""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -151,10 +159,18 @@ def refusal(grader: Grader) -> str | None:
 
 
 def read_grader(root: pathlib.Path, path: str) -> Grader:
-    """Read one grader file. Raises UnreadableGraderError when no YAML mapping stands between two lines of `---`."""
+    """Read one grader file.
+
+    Raises UnreadableGraderError when the path holds no file that can be read, and when no YAML mapping stands between
+    two lines of `---`.
+    """
     remedy = "write its frontmatter as a YAML mapping between two lines of `---`"
     try:
         lines = (root / path).read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise UnreadableGraderError(
+            f"it is no file that can be read ({error.strerror}); make it a file, and {remedy}"
+        ) from error
     except UnicodeDecodeError as error:
         raise UnreadableGraderError(f"it is no UTF-8 text; {remedy}") from error
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
@@ -164,6 +180,10 @@ def read_grader(root: pathlib.Path, path: str) -> Grader:
         fields = t.cast("object", yaml.safe_load("\n".join(lines[1:end])))
     except yaml.YAMLError as error:
         raise UnreadableGraderError(f"its frontmatter is no YAML ({' '.join(str(error).split())}); {remedy}") from error
+    except ValueError as error:
+        raise UnreadableGraderError(
+            f"its frontmatter holds a value that YAML cannot read ({error}); write that value in quotes"
+        ) from error
     if not isinstance(fields, dict):
         raise UnreadableGraderError(f"its frontmatter is no mapping; {remedy}")
     return Grader(
@@ -174,17 +194,44 @@ def read_grader(root: pathlib.Path, path: str) -> Grader:
 
 
 def awaiting_rewrite(root: pathlib.Path) -> frozenset[str]:
-    """Return the paths that the list holds, and none for a tree without the list."""
-    listing = root / AWAITING_REWRITE
-    if not listing.is_file():
+    """Return the paths that the list holds, and none for a tree without the list.
+
+    Raises UnreadableListError when the list exists and cannot be read as UTF-8 text.
+    """
+    remedy = "make it a UTF-8 text file with one grader path per line"
+    try:
+        text = (root / AWAITING_REWRITE).read_text(encoding="utf-8")
+    except FileNotFoundError:
         return frozenset()
-    return frozenset(line.strip() for line in listing.read_text(encoding="utf-8").splitlines() if line.strip())
+    except OSError as error:
+        raise UnreadableListError(f"it is no file that can be read ({error.strerror}); {remedy}") from error
+    except UnicodeDecodeError as error:
+        raise UnreadableListError(f"it is no UTF-8 text; {remedy}") from error
+    return frozenset(line.strip() for line in text.splitlines() if line.strip())
+
+
+def cases(root: pathlib.Path) -> list[pathlib.Path]:
+    """Return the directories that the eval tool loads as cases.
+
+    A case is a directory at any depth below the evals/ of a plugin that holds a prompt.md or a case.yaml, and
+    nothing inside a case is one: its workspace/ may seed the run with the eval cases of an imagined plugin.
+    """
+    found: list[pathlib.Path] = []
+    for evals in root.glob(EVALS):
+        for directory, subdirectories, files in evals.walk():
+            if directory != evals and not FILES_THAT_MAKE_A_CASE.isdisjoint(files):
+                found.append(directory)
+                subdirectories.clear()
+    return found
 
 
 def failures(root: pathlib.Path) -> dict[str, str]:
     """Return what fails in the tree: the reason by the path of each grader and of each line of the list."""
-    awaiting = awaiting_rewrite(root)
-    paths = sorted(path.relative_to(root).as_posix() for path in root.glob(GRADERS))
+    try:
+        awaiting = awaiting_rewrite(root)
+    except UnreadableListError as error:
+        return {AWAITING_REWRITE: str(error)}
+    paths = sorted(path.relative_to(root).as_posix() for case in cases(root) for path in case.glob(GRADERS_OF_A_CASE))
     found = dict.fromkeys(
         awaiting.difference(paths),
         f"{AWAITING_REWRITE} lists it and no grader has that path; remove its line from the list",
