@@ -1192,22 +1192,25 @@ plugins/one/evals/red-then-green at base: run 1 of 1 scored 0.00, and its trace 
 
 cost: base 0.25 USD, head 0.40 USD"
 
-# Both suites cut short, each for its own reason. The program reads none of the
-# reasons, and repeats the harness's word.
+# Both suites cut short, each for its own reason: the base run by an interrupt,
+# and the head run at what the base run left of the ceiling. The program reads
+# none of the reasons, and repeats the harness's word.
 repo=$(two_commits)
-result 0.1 "$(case_of plugins/one/evals/red-then-green 0 1)" | cut_short cost_ceiling >"$repo/canned-result.json"
-echo 2 >"$repo/canned-exit"
+result 0.1 "$(case_of plugins/one/evals/red-then-green 0 1)" | cut_short interrupted >"$repo/canned-result.json"
+echo 130 >"$repo/canned-exit"
 commit "$repo" "chore: a commit whose run is cut short" plugins/one/evals/stays-green
 git -C "$repo" tag cut-short
-result 0.3 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 3)" |
-  cut_short interrupted >"$repo/canned-result.json"
-echo 130 >"$repo/canned-exit"
+result 25.02 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 3)" |
+  cut_short cost_ceiling >"$repo/canned-result.json"
+stopped_at_the_ceiling 24.9 2 25.02 >"$repo/canned-progress"
+echo 2 >"$repo/canned-exit"
 commit "$repo" "chore: a head whose run is cut short too"
 compare "$repo" cut-short
+check "both suites cut short: exits 0" equals "$code" 0
 check "both suites cut short: each has its line, the base first" contains "$out" "
 
-the eval run at base was cut short (cost_ceiling): the table may lack cases
-the eval run at head was cut short (interrupted): the table may lack cases
+the eval run at base was cut short (interrupted): the table may lack cases
+the eval run at head was cut short (cost_ceiling): the table may lack cases
 
 plugins/one/evals/red-then-green at base: run 1 of 1"
 check "both suites cut short: a case that the base commit has and its run did not reach has no dash there" contains "$out" "
