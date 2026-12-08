@@ -11,6 +11,7 @@ tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
+said=""
 
 tools_dir() {
   local dir=$tmp/tools-$1 tool
@@ -42,6 +43,7 @@ run_hook() {
   out=$(cd "$2" && env -i PATH="$1" HOME="$tmp" CLAUDE_PLUGIN_ROOT="$plugin_root" CLAUDE_PROJECT_DIR="$2" \
     "$no_tools/bash" -c "${command:-exit 99}" 2>"$tmp/stderr" <<<'{"hook_event_name":"SessionStart","source":"startup"}') || code=$?
   err=$(<"$tmp/stderr")
+  said+=$out
 }
 
 operator_message() {
@@ -69,6 +71,17 @@ equals() {
     echo "  actual:   $1"
     return 1
   }
+}
+
+holds_text_and_no_status_marker() {
+  local marker
+  [[ -n $1 ]] || return 1
+  for marker in ⏳ 🔔 🏁; do
+    [[ $1 != *$marker* ]] || {
+      echo "  a message holds $marker"
+      return 1
+    }
+  done
 }
 
 names_a_program_of() {
@@ -131,6 +144,9 @@ for left_out in "${script_tool_dirs[@]}"; do
   run_hook "$rest" "$tree"
   check "the baseline's script tools without $left_out: the hook names a program of that directory" names_a_program_of "$left_out"
 done
+
+check "no message holds the emoji of a status marker, since the build plugin's hook sends back a reply that repeats one before its last line" \
+  holds_text_and_no_status_marker "$said"
 
 if ((failures > 0)); then
   echo "script-tools-on-hook-path tests: $failures failure(s)" >&2
