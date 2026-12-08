@@ -272,13 +272,20 @@ env -u CLAUDE_CODE_PLUGIN_DIRS claude -p "<prompt>" --plugin-dir "<plugin direct
 
 The eval cases of a plugin lie under `plugins/<plugin>/evals/`, and which changes owe one is in [a-skill-change-owes-an-eval.md](.claude/rules/a-skill-change-owes-an-eval.md).
 Evals run on the author's machine and never in CI, and every run is a model call on the author's account.
+`compare-evals` runs them, and every start of it runs under a cost ceiling, 25 USD at list price unless `--max-cost-usd` names another.
 Run the suite at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
 compare-evals origin/main --allow-tools Write
 ```
 
-[Writing and running evals](docs/conventions/evals.md) says how to write a case, run the suite by hand, read a comparison and prepare the machine for a run that grants Bash.
+Run the cases of one commit without the working tree, here those of one plugin:
+
+```sh
+compare-evals --at origin/main --plugin discover --allow-tools Write
+```
+
+[Writing and running evals](docs/conventions/evals.md) says how to write a case, how to run the suite by hand, how to narrow a start, what the ceiling of a start does, how to read what a start prints, how to run the whole suite, and how to prepare the machine for a run that grants Bash.
 
 ## Adding a plugin
 
