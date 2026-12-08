@@ -361,8 +361,9 @@ def export(name: str, value: str) -> str:
 def git_config(github: GitHub, helper: list[str]) -> list[str]:
     """Return the lines that make git ask the helper for GitHub's credentials, and reach GitHub over https.
 
-    git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
-    the operator's own key, so ssh remotes on GitHub are rewritten to https.
+    The shell that reads the lines numbers their entries after the entries that its environment holds, and
+    those stay git configuration. git asks every helper in its list, so the list is emptied first, and a
+    push over ssh would go out with the operator's own key, so ssh remotes on GitHub are rewritten to https.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),
@@ -370,9 +371,12 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
         (f"url.{github.server}/.insteadOf", f"git@{github.host}:"),
         (f"url.{github.server}/.insteadOf", f"ssh://git@{github.host}/"),
     ]
-    lines = [export("GIT_CONFIG_COUNT", str(len(entries)))]
-    for number, (key, value) in enumerate(entries):
+    held = "${GIT_CONFIG_COUNT:-0}"
+    lines: list[str] = []
+    for offset, (key, value) in enumerate(entries):
+        number = f"$(({held} + {offset}))"
         lines += [export(f"GIT_CONFIG_KEY_{number}", key), export(f"GIT_CONFIG_VALUE_{number}", value)]
+    lines.append(f"export GIT_CONFIG_COUNT=$(({held} + {len(entries)}))")
     return lines
 
 

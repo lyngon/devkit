@@ -121,15 +121,15 @@ export GIT_AUTHOR_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export GIT_COMMITTER_NAME='acme-developer[bot]'
 export GIT_COMMITTER_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export LYNGON_AGENT_OPERATOR='Ada Operator <ada@example.com>'
-export GIT_CONFIG_COUNT=4
-export GIT_CONFIG_KEY_0=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_0=''
-export GIT_CONFIG_KEY_1=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_1='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
-export GIT_CONFIG_KEY_2=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_2=git@github.com:
-export GIT_CONFIG_KEY_3=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_3=ssh://git@github.com/
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 0))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 0))=''
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 1))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 2))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 2))=git@github.com:
+export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 3))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 3))=ssh://git@github.com/
+export GIT_CONFIG_COUNT=\$((\${GIT_CONFIG_COUNT:-0} + 4))
 export GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\""
 check "both installed: the App whose owner owns the repository acts, though declared second" \
   equals "$code|$out" "0|$expected_lines"
