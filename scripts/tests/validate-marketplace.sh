@@ -275,7 +275,7 @@ settings_marketplace() {
   echo "$repo"
 }
 
-enabled_exactly="enabledPlugins in the template must be exactly: all@test one@test repo@test"
+enabled_exactly="plugins/repo/skills/init/references/repo-files.md: enabledPlugins in the .claude/settings.json template must be exactly: all@test one@test repo@test"
 
 repo=$(settings_marketplace '{"enabledPlugins": {"all@test": true, "one@test": true, "repo@test": true}}')
 expect_ok "settings template that enables the all bundle and each of its members" "$repo"

@@ -179,7 +179,7 @@ Without `commit` and `pr`, Claude Code tells every session and subagent to add i
 Every project install of a plugin rewrites this file with the top-level keys in Claude Code's own order and the keys it does not know last (Claude Code 2.1.283 and 2.1.319).
 For the keys measured, that order is `$schema`, `env`, `attribution`, `permissions`, `hooks`, `enabledPlugins`, `extraKnownMarketplaces`.
 Inside an object that Claude Code knows, such as `attribution`, the keys follow its order too, while the entries of `enabledPlugins` keep theirs.
-An install of the bundle adds an entry for each member that `enabledPlugins` lacks, after the bundle's entry and in the order of the bundle's `dependencies` (Claude Code 2.1.332).
+A colleague's first project install of the bundle adds an entry for each member that `enabledPlugins` lacks, after the bundle's entry and in the order of the bundle's `dependencies` (Claude Code 2.1.332).
 The template has its keys in Claude Code's order and an entry for every member, so an install leaves the committed file unchanged.
 With the keys in any other order, every install leaves it modified, and without the entry of a member, an install of the bundle does.
 

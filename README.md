@@ -182,7 +182,7 @@ In an existing repository, init shows a diff for every file it would touch, merg
 
 Colleagues who clone the repository get the marketplace registered as soon as they trust the folder.
 Plugins are not installed for them automatically (Claude Code 2.1.195 and later); Claude Code reports them as not installed and shows the command.
-The settings name every plugin, because Claude Code enables a member of the bundle only by the member's own entry, and an install adds each entry that the settings lack (Claude Code 2.1.332).
+The settings name every plugin, because Claude Code enables a member of the bundle only by the member's own entry, and a colleague's first install of the bundle at project scope adds each entry that the settings lack (Claude Code 2.1.332).
 Settings that named the bundle alone would come out of every colleague's install modified.
 One command still installs them all:
 
