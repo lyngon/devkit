@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Exercise validate-marketplace.sh against throwaway marketplaces: a clean
-# one, one without the `all` bundle, a member of it that declares
-# dependencies, a settings template that enables other plugins than the bundle
-# and its members, a local plugin with a version or a changelog, skills whose
-# frontmatter breaks a rule, agent files whose frontmatter or place breaks one,
-# the flag that only a conventions skill carries, vendored records and license
-# links that break a rule, standing instructions and a mode that are too long,
-# a mode without its flag, a principles index that disagrees with its files,
-# eval cases that load the wrong plugins, and files of a case's workspace that
-# are no case.
-# Run through `devenv test`.
 set -euo pipefail
 
 validator=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/validate-marketplace.sh
@@ -275,17 +264,14 @@ depend "$repo" devkit '["one"]'
 categorize "$repo" devkit devkit
 expect_ok "plugin outside the all bundle that depends on a member" "$repo"
 
-# settings_marketplace <settings as JSON>: a clean marketplace with the plugin
-# repo among the members of all, whose template of the files of /repo:init
-# holds those settings in its section on .claude/settings.json.
 settings_marketplace() {
-  local repo template
+  local settings_json=$1 repo template
   repo=$(clean_marketplace)
   plugin "$repo" repo
   plugin "$repo" all one repo
   template="$repo/plugins/repo/skills/init/references/repo-files.md"
   mkdir -p "${template%/*}"
-  printf '%s\n' "# Repository files" "" "## .claude/settings.json" "" '```json' "$1" '```' >"$template"
+  printf '%s\n' "# Repository files" "" "## .claude/settings.json" "" '```json' "$settings_json" '```' >"$template"
   echo "$repo"
 }
 
