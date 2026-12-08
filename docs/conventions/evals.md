@@ -273,7 +273,7 @@ When a file failed to load and no case that the filter matches loads, the harnes
 `compare-evals` reads such a run as one in which no case ran, not as one that died, and repeats the line all the same.
 When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load.
 Below the table each grader that failed is listed with the number of runs it failed in.
-A listed grader that is an eval defect, in a case that the change at hand does not touch, becomes one comment on the open issue with the label `eval-defects` and no issue of its own, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
+Every eval defect in a case that the change at hand does not touch becomes one comment on the open issue with the label `eval-defects` and no issue of its own, whether a failed grader in that list shows it or not, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
 A run of a case that the harness refused or cut short is counted as an error beside the score, and its reason is listed too.
 A run in which every call of the shell tool ended in an error is counted as a failed shell beside the score.
 Below the table, the last line of what its first call said is listed with the number of runs that said it:
