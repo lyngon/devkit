@@ -74,10 +74,11 @@ expect_one_error() {
   output=$(run_validator "$root")
   if grep -qF -- "error: $path: $reason" <<<"$output" &&
     grep -qE "^error: .* \(rule $rule\)$" <<<"$output" &&
-    grep -qx "validate-graders: 1 error(s)" <<<"$output"; then
+    grep -qx "validate-graders: 1 error(s)" <<<"$output" &&
+    ! grep -qF Traceback <<<"$output"; then
     echo "ok: $label"
   else
-    echo "FAIL: $label: expected one error on $path, '$reason', with the rule $rule, got:" && echo "  ${output//$'\n'/$'\n'  }"
+    echo "FAIL: $label: expected one error on $path, '$reason', with the rule $rule, and no traceback, got:" && echo "  ${output//$'\n'/$'\n'  }"
     failures=$((failures + 1))
   fi
 }
@@ -200,6 +201,18 @@ expect_refused "frontmatter that is no YAML" "$root" "its frontmatter is no YAML
 root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
 echo "PASS if the reply is short." >"$root/$planted"
 expect_refused "no frontmatter" "$root" "it has no frontmatter; write its frontmatter as a YAML mapping between two lines of \`---\`"
+
+root=$(tree_with_frontmatter "type: file_exists" "path: 2026-13-45")
+expect_refused "frontmatter with a value that YAML reads as a date that does not exist" "$root" "its frontmatter holds a value that YAML cannot read (month must be in 1..12"
+
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+ln -sf missing.md "$root/$planted"
+expect_refused "a grader that is a link to a missing file" "$root" "it is no file that can be read (No such file or directory); make it a file, and write its frontmatter as a YAML mapping between two lines of \`---\`"
+
+root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
+rm "$root/$planted"
+mkdir "$root/$planted"
+expect_refused "a directory with the name of a grader" "$root" "it is no file that can be read (Is a directory); make it a file, and write its frontmatter as a YAML mapping between two lines of \`---\`"
 
 reads_the_order_of_calls=("type: tool_order" "before: { tool: Write }" "after: { tool: Agent }")
 type_not_named="its type is \`\"tool_order\"\`, which the rule does not name"

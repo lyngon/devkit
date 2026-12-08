@@ -57,7 +57,7 @@ class ValidationError(Exception):
 
 
 class UnreadableGraderError(Exception):
-    """A grader file without frontmatter that parses. The message is what its writer reads."""
+    """A grader that is no file that can be read, or has no frontmatter that parses. Its writer reads the message."""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -156,10 +156,18 @@ def refusal(grader: Grader) -> str | None:
 
 
 def read_grader(root: pathlib.Path, path: str) -> Grader:
-    """Read one grader file. Raises UnreadableGraderError when no YAML mapping stands between two lines of `---`."""
+    """Read one grader file.
+
+    Raises UnreadableGraderError when the path holds no file that can be read, and when no YAML mapping stands between
+    two lines of `---`.
+    """
     remedy = "write its frontmatter as a YAML mapping between two lines of `---`"
     try:
         lines = (root / path).read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise UnreadableGraderError(
+            f"it is no file that can be read ({error.strerror}); make it a file, and {remedy}"
+        ) from error
     except UnicodeDecodeError as error:
         raise UnreadableGraderError(f"it is no UTF-8 text; {remedy}") from error
     if not lines or lines[0] != "---" or "---" not in lines[1:]:
@@ -169,6 +177,10 @@ def read_grader(root: pathlib.Path, path: str) -> Grader:
         fields = t.cast("object", yaml.safe_load("\n".join(lines[1:end])))
     except yaml.YAMLError as error:
         raise UnreadableGraderError(f"its frontmatter is no YAML ({' '.join(str(error).split())}); {remedy}") from error
+    except ValueError as error:
+        raise UnreadableGraderError(
+            f"its frontmatter holds a value that YAML cannot read ({error}); write that value in quotes"
+        ) from error
     if not isinstance(fields, dict):
         raise UnreadableGraderError(f"its frontmatter is no mapping; {remedy}")
     return Grader(
