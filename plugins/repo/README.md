@@ -80,6 +80,7 @@ A hook that a plugin ships runs only the tools of the baseline option `lyngon.sc
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 Without `python3`, no Python hook of any plugin runs, and Claude Code treats each failed start as a non-blocking error and runs the call as if the hook did not exist.
 The `build` plugin's guard on OpenTofu commands that write is one of those hooks.
+Without `shfmt`, the `build` plugin's guard on OpenTofu commands refuses each command that names `tofu`, since it cannot parse a shell command.
 Without `pygmentize`, the `build` plugin's guard on the comment auditor refuses the auditor every edit inside a repository, since it cannot tell comments from code.
 Without `git`, `hooks/session-start.sh` does not fetch `origin` and does not say when a branch is behind or its upstream is gone.
 It also adds no `/.claude/worktrees/` line to `info/exclude`, and deletes no local branch whose changes the default branch of `origin` already holds.
