@@ -45,7 +45,8 @@ failures=0
 # stands for a filter that matches none: the stub says so and writes a result
 # only where --json names a file.
 # So no canned result can stand for a partial result without a case, which
-# the harness was not measured to treat like that filter.
+# the harness writes, with status 2, under a ceiling of 0 (measured on Claude
+# Code 2.1.332 in one run).
 # A checkout with the file canned-hang stands for a run that never ends: the
 # stub writes its process ID to the file that FAKE_CLAUDE_PID names and stays.
 # The stub also writes to the file that FAKE_BUILD_LOG names what the command
