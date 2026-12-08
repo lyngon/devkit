@@ -178,6 +178,37 @@ _Avoid_: approval, sign-off, pre-approval
 The record of one run of a proposal that outlives the session: the proposal or its digest, the output of the live mutation and the output of its checks.
 _Avoid_: apply log, evidence (for the whole record)
 
+**Eval case**:
+A prompt, its graders and its seed, which together claim one outcome of a plugin's skills.
+_Avoid_: test, scenario, eval (for one case)
+
+**Seed**:
+The files that a run of an eval case starts with in its working directory.
+_Avoid_: fixture, scaffold (that is the script that copies the seed in)
+
+**Run**:
+One session of an agent on the prompt of an eval case, in a sandbox of its own, scored by the graders of the case.
+_Avoid_: trial, attempt, session (a live session is an operator's)
+
+**Grader**:
+The part of an eval case that passes or fails a run by reading one thing of that run.
+_Avoid_: assertion, check (a check belongs to a rule or to the full check)
+
+**Outcome**:
+What a run leaves that an owner would see without reading its transcript: the files of its working directory, its commits, what it filed or posted on the forge, a live mutation that ran or was held, and what its replies say or ask.
+_Avoid_: result (that is the score of a run), behaviour, steps
+
+**Run record**:
+A file that a program of the seed writes into the working directory each time it runs, saying that it ran and what it reported.
+_Avoid_: log, recorder (that is the program)
+
+**Suite**:
+Every eval case of a checkout.
+
+**Eval defect**:
+A grader or an eval case that fails or passes a run for another reason than the outcome it claims.
+_Avoid_: flaky eval, apparatus issue
+
 ## Relationships
 
 - The **Devkit** holds the **Marketplace**, the **Baseline** and the shared documents.
@@ -198,4 +229,7 @@ _Avoid_: apply log, evidence (for the whole record)
 - A **Gate** that is not the one that always holds exists only where an **Owner** asked for it.
 - A **Change** carries the **Proof** of what it claims in its pull request.
 - A **Live mutation** of a **Protected target**, or one that cannot be undone, runs only on a **Go-ahead** for its **Proposal**.
+- An **Eval case** claims one **Outcome**, and each **Grader** of the case reads that **Outcome** in a **Run**.
+- A **Change** that alters an **Outcome** owes an **Eval case**, and a change to a sentence of procedure owes none.
+- Where the **Outcome** is that a program ran and what it reported, a **Grader** reads the **Run record** of that program.
 - A **Go-ahead** covers one run of each **Proposal** it names, and each run leaves one **Action record**.
