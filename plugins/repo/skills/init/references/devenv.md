@@ -90,6 +90,9 @@ The option `lyngon.mistakes.maxAgeDays` sets how long a file of the mistake ledg
 The option `lyngon.scriptTools` lists the tools that the scripts and hooks of the plugins run, Python, Pygments, shfmt and git by default, and the baseline adds them to the shell.
 A value set there replaces the default, so build it from the default, as in `options.lyngon.scriptTools.default ++ [ pkgs.jq ]`.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
+The baseline sets `env.dontAddPythonPath`, so no Python package of the shell puts its modules on `PYTHONPATH`, neither one that `packages` or `lyngon.scriptTools` lists nor the tool of a git hook.
+In a shell without `languages.python`, `python3` imports no module of such a package, and the package's programs still run.
+A script there that imports a module gets its interpreter from `pkgs.python3.withPackages`.
 The option `lyngon.mcp.enable` writes `.mcp.json` with the devenv MCP server; it is off by default, because each Claude Code session then starts a server of its own.
 The option `lyngon.fullCheck.showOutput`, on by default, makes a passing [full check](#verification) print the result of each git hook, the output of each task that runs before `devenv:enterTest`, and the output of `enterTest`, also in an agent session.
 Otherwise devenv hides what passes.
