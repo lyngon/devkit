@@ -209,15 +209,15 @@ for shell in bash zsh; do
 done
 
 # A start without CLAUDE_ENV_FILE writes no identity line, and ends before the hook runs a tool
-# that the PATH of this test lacks.
+# that the PATH of this test lacks. These checks hold the format of the lines, so each looks for
+# the clause that names what the hook read. The sentences are the plugin's, and its test holds them.
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 session_start_without_identity='CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
 context_of_a_session_started_under() {
   read_back bash "$1" "$session_start_without_identity" session_start_hook="$session_start_hook"
 }
 check "a session that a command under the App's lines starts, without an identity of its own: the repo plugin's hook reads the lines and names the bot" \
-  equals "$(context_of_a_session_started_under "$tmp/exports.sh")" \
-  "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because CLAUDE_ENV_FILE is not set. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator.\"}}"
+  grep -qF "act on GitHub as acme-developer[bot]" <<<"$(context_of_a_session_started_under "$tmp/exports.sh")"
 
 built_out=$(cd "$repo" && env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$config" XDG_RUNTIME_DIR="$session_runtime" \
   GITHUB_API_URL="$api" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$built" session --root "$repo" 2>/dev/null)
@@ -271,8 +271,7 @@ check "none installed: git gets no credential, and stops asking" \
   equals "$(printf '%s\n' "$out" >"$tmp/closed.sh" && env -i PATH="$PATH" HOME="$tmp/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_TERMINAL_PROMPT=0 bash --norc --noprofile -c 'source "$1"; printf "protocol=https\nhost=github.com\n\n" | git credential fill >/dev/null 2>&1 && echo filled || echo refused' bash "$tmp/closed.sh")" "refused"
 check "none installed, and a session that a command under the closed lines starts, without an identity of its own: the repo plugin's hook reads the lines and says that agents cannot reach GitHub" \
-  equals "$(context_of_a_session_started_under "$tmp/closed.sh")" \
-  "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because CLAUDE_ENV_FILE is not set. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them.\"}}"
+  grep -qF "agents cannot reach GitHub in this session" <<<"$(context_of_a_session_started_under "$tmp/closed.sh")"
 for shell in bash zsh; do
   check "none installed, an operator's own credential helpers, read back in $shell: git asks them before the lines, and after is refused and asks them nothing" \
     equals "$(asked_of_the_operator "$shell" /dev/null)|$(asked_of_the_operator "$shell" "$tmp/closed.sh")" \
