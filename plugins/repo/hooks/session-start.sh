@@ -19,7 +19,11 @@ if [[ $event == UserPromptSubmit ]] && ! rm "$untold" 2>/dev/null; then
 fi
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$PWD
+root=$PWD
+while [[ -n $root && ! -e $root/.git ]]; do
+  root=${root%/*}
+done
+root=${root:-$PWD}
 
 commits() {
   if (($1 == 1)); then echo "1 commit"; else echo "$1 commits"; fi
