@@ -7,6 +7,6 @@ A worktree does not hold `worktree-<name>`, the branch that Claude Code creates 
 ## Considered options
 
 - A guard that keeps `worktree-<name>` while `.claude/worktrees/<name>` exists, in case Claude Code needs the branch to leave the worktree or to enter it again.
-  It needs the branch for neither (measured on Claude Code 2.1.332).
+  Claude Code 2.1.332 needed the branch for neither, in 80 runs with the branch and without it.
 
 Enforced by: test-repo-hooks for the branches that session start deletes and keeps, and judgment
