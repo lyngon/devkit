@@ -44,7 +44,7 @@ Agent identity: agents in this session act on GitHub as acme-developer[bot], a G
 Under an inherited closed door the line reads:
 
 ```text
-Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because the origin of this repository is not on github.com. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them.
+Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because its agent-identity command resolved none for /home/ada/widgets. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them.
 ```
 
 The second caller is the hook's own code.
