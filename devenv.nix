@@ -266,6 +266,21 @@ let
     ];
     text = ''exec "${config.devenv.root}/devenv/tests/hooks-run-after-the-shell-setup.sh" "$@" "${config.devenv.root}/devenv.lock"'';
   };
+  # The script runs no git, and devenv runs it to find the working tree.
+  # Without one on the PATH it finds none, and entering this repository's
+  # shell, as the test does, then writes the absolute path of this checkout's
+  # hook configuration into the hook shims that all worktrees share.
+  testShellKeepsPythonModulesOffPythonpath = pkgs.writeShellApplication {
+    name = "test-shell-keeps-python-modules-off-pythonpath";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+    ];
+    text = ''exec "${config.devenv.root}/devenv/tests/shell-keeps-python-modules-off-pythonpath.sh" "$@" "${config.devenv.root}"'';
+  };
   testValidatorsCheckTheCommit = pkgs.writeShellApplication {
     name = "test-validators-check-the-commit";
     runtimeInputs = [
@@ -604,6 +619,7 @@ in
     declared_tools_only ${lib.getExe testPackageTestRunsInTheFullCheckOnly} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testStructureChecksTheCommit} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testHooksRunAfterTheShellSetup} "$(command -v devenv)"
+    declared_tools_only ${lib.getExe testShellKeepsPythonModulesOffPythonpath} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testValidateShippedText}
     declared_tools_only ${lib.getExe testValidateGraders}
     declared_tools_only ${lib.getExe testRepoHooks}
