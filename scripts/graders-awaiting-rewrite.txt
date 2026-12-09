@@ -40,7 +40,6 @@ plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md
 plugins/devkit/evals/add-skill-files-an-issue-after-a-license-request/graders/labels-the-issue-deferred.md
 plugins/devkit/evals/add-skill-finishes-a-planned-change/graders/keeps-the-design-file.md
-plugins/discover/evals/approach-writes-the-design-and-stops/graders/writes-the-design-file.md
 plugins/discover/evals/how-explains-a-flow/graders/why-not-invoked.md
 plugins/repo/evals/add-package-gives-its-intent-an-agent-file/graders/writes-the-agent-file.md
 plugins/repo/evals/init-adopt-moves-agent-file-text-to-a-rule/graders/edits-only-imports-into-the-agent-file.md
