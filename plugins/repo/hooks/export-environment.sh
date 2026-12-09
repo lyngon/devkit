@@ -64,8 +64,6 @@ inherited_git() {
   fi
 }
 
-# The agent-identity command writes the first value where a declared App cannot serve, and this
-# hook writes the second where the command fails.
 inherited_gh() {
   case ${GH_TOKEN-} in
     agent-identity-unavailable | agent-identity-failed) echo rejected ;;

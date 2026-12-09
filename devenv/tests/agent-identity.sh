@@ -208,9 +208,6 @@ for shell in bash zsh; do
     "$operator_alone|password=ghs_minted_77"
 done
 
-# A start without CLAUDE_ENV_FILE writes no identity line, and ends before the hook runs a tool
-# that the PATH of this test lacks. These checks hold the format of the lines, so each looks for
-# the clause that names what the hook read. The sentences are the plugin's, and its test holds them.
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 session_start_without_identity='CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
 context_of_a_session_started_under() {

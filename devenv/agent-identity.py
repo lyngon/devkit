@@ -364,8 +364,7 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
     """Return the lines that make git ask the helper for GitHub's credentials, and reach GitHub over https.
 
     git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
-    the operator's own key, so ssh remotes on GitHub are rewritten to https. The repo plugin's hook reads
-    the empty entry and the helper's entry back, as `session` says.
+    the operator's own key, so ssh remotes on GitHub are rewritten to https.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),
@@ -383,10 +382,7 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
 
 
 def closed(github: GitHub, settings: Settings, reason: str) -> tuple[list[str], str]:
-    """Return the exports and the message of a session whose declared Apps cannot serve.
-
-    The repo plugin's hook reads these lines back, as `session` says.
-    """
+    """Return the exports and the message of a session whose declared Apps cannot serve."""
     lines = [export("GH_TOKEN", GITHUB_REJECTS), *git_config(github, [settings.program, "git-credential"])]
     message = (
         f"Agent identity: agents cannot reach GitHub in this session, because {reason}. "
@@ -397,26 +393,12 @@ def closed(github: GitHub, settings: Settings, reason: str) -> tuple[list[str], 
 
 
 def operator_identity(reason: str) -> tuple[list[str], str]:
-    """Return no exports, and the message of a session whose process acts as the operator.
-
-    A process that a command of another session started may act as that session's App, or hold a GH_TOKEN
-    that GitHub rejects. The repo plugin's hook then gives a message of its own in place of this one.
-    """
+    """Return no exports, and the message of a session whose process acts as the operator."""
     return [], f"Agent identity: agents act on GitHub as you, the operator, because {reason}."
 
 
 def session(github: GitHub, settings: Settings, root: pathlib.Path, now: float) -> tuple[list[str], str]:
-    """Return the session's export lines and its message: the App that acts, none of its own, or a closed door.
-
-    The lines of an acting App and of a closed door are a format that the repo plugin's hook reads. A session
-    that a command of this session starts inherits what they export. Where its own start writes no line, the
-    hook reads two facts apart. The first is who git asks: the first credential helper for the GitHub server
-    after the empty entry that git_config writes, which is an App's with --installation under a bot as
-    GIT_AUTHOR_NAME, and a closed door's without options. The second is whether GitHub rejects GH_TOKEN, as
-    it does GITHUB_REJECTS and agent-identity-failed, the value that the hook writes when this program fails.
-    The plugin is installed apart from this program, so a hook of any version meets these lines.
-    tests/agent-identity.sh runs them through the hook it is given.
-    """
+    """Return the session's export lines and its message: the App that acts, none of its own, or a closed door."""
     if not settings.enabled:
         return operator_identity("this repository sets lyngon.agentIdentity.enable = false in devenv.nix")
     origin = git(root, "remote", "get-url", "origin")
