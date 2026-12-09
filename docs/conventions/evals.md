@@ -93,8 +93,8 @@ A grader reads the outcome of its run, which is what an owner would see without 
 The rule is [a-grader-reads-what-the-run-left.md](../../.claude/rules/a-grader-reads-what-the-run-left.md), and `validate-graders` holds every grader to it, on each commit and in `devenv test`.
 An outcome is one of these:
 
-- A file of the working directory. A `regex` whose `target` names the file reads it, and so does a judge whose `focus` names it.
-- The list of created files. A `regex` on the target `files` reads it, and `file_exists` reads one path of it.
+- A file of the working directory. A `regex` whose `target` names the file reads it, and so does a judge whose `focus` names it. Each names the file by one literal path.
+- The list of created files. A `regex` on the target `files` reads it, and `file_exists` reads one path of it, or the paths that a glob matches.
 - The commit log. A `regex` on `.git/logs/HEAD` reads it.
 - A run record, which is a file that a program of the seed writes when the run starts the program.
 - A reply. A `regex` without a `target` reads the last one, and so does a judge whose `focus` is `last_message`.
@@ -172,6 +172,12 @@ A case proves a change only when it scores the same in every run, so write it to
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
+- Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
+  `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
+  A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
+  Given the path `docs/plans/*.md`, each of the two threw `path "docs/plans/*.md" does not exist`, in a run that had written `docs/plans/2026-12-09-probe.md`.
+  In that run, `file_exists` on the same glob passed, and so did a `regex` on the target `files` (measured on Claude Code 2.1.336, in one run on haiku).
+  So `writes-the-design-file` of `approach-writes-the-design-and-stops` reads that a design file exists and none of its words.
 - A seeded file that the right run deletes is out of reach of a grader on the working directory.
   A grader that targets a file that is gone fails whatever it looks for, and `file_exists` and the target `files` see only what the run created (measured on Claude Code 2.1.283).
   For `file_exists` a seeded file that was deleted and written again is no file the run created either (measured on Claude Code 2.1.283).
@@ -184,7 +190,14 @@ A case proves a change only when it scores the same in every run, so write it to
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
   The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-shell-writes` holds their patterns to seeded working directories that a shell wrote into.
-- A run leaves no file under a protected path that it writes with `Write`. A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants, and `/repo:init` writes four of them: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329). A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two, so a case whose agent writes them so measures another run than the one an owner starts. What a refused `Write` would have written is therefore not verified by a case.
+- A run leaves no file under a protected path that it writes with `Write`.
+  A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
+  `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
+  It also writes rule files under `.claude/rules/` and, as `/repo:add-package` does, the `.claude/CLAUDE.md` of a package.
+  One run refused a `Write` to `.claude/rules/heights.md`, and another run refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`, each with the message `Permission to use Write has been denied because Claude Code is running in don't ask mode` (measured on Claude Code 2.1.336, in one run each on haiku).
+  The second call named its file by that relative path, and no run measured it with an absolute one.
+  A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
+  What a refused `Write` would have written is therefore not verified by a case.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - List `Write` in a case that expects no file, and grant it to the run. Without the grant the agent has no tool that creates a file, so the grader cannot fail. A run prints `not granted` for a case that lists a tool the run lacks, unless `--json` names a file for its result (measured on Claude Code 2.1.283), and `compare-evals` repeats that line below its table.
 - Give a case that is written for no shell `disallowed_tools: [Bash]` in its frontmatter.
@@ -668,10 +681,16 @@ Its scaffold script copies the stand-in into the working directory, and the vari
 env: { EVAL_PREPEND_TO_PATH: ".git/forge/bin" }
 ```
 
-The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the case `add-skill-finishes-a-planned-change` run `forge/gh` of the case `pull-request-says-it-met-nothing` this way.
+The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the two `add-skill` cases of `devkit` run `forge/gh` of the case `pull-request-says-it-met-nothing` this way.
 It answers the commands that filing an issue and opening a pull request take, for the repository that the scaffold script writes into `.git/forge/repository`, such as `acme/orders`, and records both under `.git/forge`, where the graders read them.
 The scaffold script of `pull-request-body` seeds the working directory as that case does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
 Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
+
+Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it.
+They go into `.git/forge/issues/<number>.labels`, one label per line in the order given, and that file is empty for an issue without a label.
+`gh issue view --json labels` answers them as a list of objects with a `name`.
+The stand-in records no label of a pull request, and it answers no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
+`test-eval-forge` checks the file for an issue with one label, with two and with none, and the answer for an issue with two and with none.
 
 ## The working directory of a run holds devices of the sandbox
 
