@@ -22,6 +22,7 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 # The checks read the usage line of argparse as plain text, which Python 3.14
 # colors under FORCE_COLOR or PYTHON_COLORS=1. PYTHON_COLORS=0 wins over both.
 export PYTHON_COLORS=0
+unset ANTHROPIC_API_KEY
 failures=0
 
 # --- The stub ----------------------------------------------------------------
@@ -42,7 +43,8 @@ failures=0
 # stands for a filter that matches none: the stub says so and writes a result
 # only where --json names a file.
 # So no canned result can stand for a partial result without a case, which
-# the harness was not measured to treat like that filter.
+# the harness writes, with status 2, under a ceiling of 0 (measured on Claude
+# Code 2.1.332 in one run).
 # A checkout with the file canned-hang stands for a run that never ends: the
 # stub writes its process ID to the file that FAKE_CLAUDE_PID names and stays.
 # The stub also writes to the file that FAKE_BUILD_LOG names what the command
@@ -243,11 +245,39 @@ result() {
 }
 
 # cut_short <reason>: the result on stdin as the harness writes it for a suite
-# that it ended before every run started, with its reason. The two fields are
-# the ones that the documentation of the harness names; no run here produced
-# such a result.
+# that it ended before every run started, with its reason. At its cost
+# ceiling the harness wrote these two fields with the reason `cost_ceiling`
+# and exited with status 2. Its result lacked each case that it did not
+# reach, and held the case that it stopped inside with the runs that had
+# finished (measured on Claude Code 2.1.332). For another reason the two
+# fields are the ones that the documentation of the harness names.
 cut_short() {
   jq --arg reason "$1" '.partial = true | .partialReason = $reason'
+}
+
+# stopped_at_the_ceiling <ceiling> <cases> <cost>: what the real command
+# prints when it stops at its cost ceiling, copied from a run on Claude Code
+# 2.1.332 that printed `$0.002`, `2 case(s)` and `$0.00`: its warning, on
+# stderr, and the summary below its table, on stdout. It prints a ceiling as
+# the number that it read, so `1e-3` came out as `$0.001`.
+stopped_at_the_ceiling() {
+  cat <<EOF
+⚠ cost ceiling \$$1 hit; skipping remaining cases
+
+$2 case(s) · 3s · \$$3 · ⚠ partial (cost ceiling hit)
+EOF
+}
+
+# passed_the_ceiling: what the real command prints when the last run of its
+# suite takes it past its cost ceiling, as a run on Claude Code 2.1.332
+# printed it under a ceiling of 0.003. That run cost 0.00383031, exited with
+# status 0, and its result held every case and was not partial.
+passed_the_ceiling() {
+  cat <<'EOF'
+⚠ cost ceiling $0.003 exceeded: $0.00 spent by runs already in flight when it was crossed; nothing was skipped
+
+3 case(s) · 4s · $0.00
+EOF
 }
 
 # progress_of <case name> [<line about the case as a whole>...]: what the real
@@ -606,6 +636,7 @@ check "two commits: prints the commits, the version that the harness printed, th
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
+ceiling: 25 USD
 
 case                               base           head
 plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)
@@ -643,6 +674,11 @@ for flag in "--no-publish" "--ablation none" "--trust-plugin" "--scaffold"; do
   check "two commits: the base run passes $flag" contains "$(call_at base)" "$flag"
 done
 check "two commits: no filter unless asked" lacks "$calls" "--case"
+check "two commits: no eval directory unless asked" lacks "$calls" "--eval-dir"
+check "two commits: the base run gets 3 runs on sonnet and the default ceiling" \
+  contains "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling" \
+  contains "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75 --allow-tools "
 # A skill links a document in shared/, outside every plugin, and a run may
 # read through a link only where it may read the file that the link leads to
 # (measured on Claude Code 2.1.283). So each run is granted the shared
@@ -656,9 +692,9 @@ check "two commits: the base run is granted the shared documents of its own chec
 check "two commits: nothing is left behind" nothing_left "$repo" "$out"
 
 repo=$(two_commits)
-compare "$repo" "$(sha "$repo" main~1)" --case 'red-*' --allow-tools Write 'Bash(git:*)' --runs 1 --model sonnet
+compare "$repo" "$(sha "$repo" main~1)" --case 'red-*' --allow-tools Write 'Bash(git:*)' --runs 1 --model haiku
 check "options: exits 0" equals "$code" 0
-for option in "--case red-*" "--allow-tools Write Bash(git:*)" "--runs 1" "--model sonnet"; do
+for option in "--case red-*" "--allow-tools Write Bash(git:*)" "--runs 1" "--model haiku"; do
   check "options: the head run gets $option" contains "$(call_at head)" "$option"
   check "options: the base run gets $option" contains "$(call_at base)" "$option"
 done
@@ -666,6 +702,7 @@ check "options: a commit given by its hash is named once" contains "$out" "base:
 check "options: the tools that both runs were granted follow the commits and the version of the harness" contains "$out" "head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: Write, Bash(git:*)
+ceiling: 25 USD
 
 case "
 
@@ -695,6 +732,69 @@ check "a checkout behind a symbolic link: its run is granted its shared document
   equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
 check "a checkout behind a symbolic link: the path is not the one through the link" \
   lacks "$(grant_of "$call")" "$tmp/link"
+
+repo=$(two_commits)
+short=$(git -C "$repo" rev-parse --short main~1)
+compare "$repo" --at main~1
+check "one commit: exits 0" equals "$code" 0
+check "one commit: prints the commit, then each case with its score in a column named by the abbreviated hash, then the graders that failed and where the trace of each run below 1.00 is kept" equals "$out" "at: $(sha "$repo" main~1) (main~1)
+claude: 2.1.325 (Claude Code)
+granted tools: none
+ceiling: 25 USD
+
+case                               $short
+plugins/one/evals/red-then-green   0.00 (1 run)
+plugins/one/evals/removed-at-head  1.00 (1 run)
+plugins/one/evals/stays-green      1.00 (3 runs)
+
+plugins/one/evals/red-then-green at $short: grader writes-the-file failed in 1 of 1 runs
+plugins/one/evals/red-then-green at $short: run 1 of 1 scored 0.00, and its trace is kept at $(kept_root)/$short/plugins/one/evals/red-then-green/run-1.jsonl
+
+cost: $short 0.25 USD"
+check "one commit: one run" equals "$(wc -l <<<"$calls")" 1
+check "one commit: the run is in a clone, outside the working tree" \
+  contains "$(directory_of_call "$calls")/" "$runtime/compare-evals-"
+check "one commit: the run enters the environment of the commit" contains "$err" "✓ Running devenv:enterShell"
+check "one commit: the run gets 3 runs on sonnet and the default ceiling" \
+  contains "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "one commit: nothing but the trace that the table names is left behind" nothing_left "$repo" "$out"
+
+shell_root=$tmp/empty
+compare "$repo" --at main~1
+shell_root=""
+check "one commit, from the devenv shell of another directory: exits 0" equals "$code" 0
+
+result 0 >"$repo/canned-result.json"
+commit "$repo" "chore: a commit without a case"
+compare "$repo" --at main --case 'no-such-case'
+check "one commit in which no case ran: exits 1 without a table" equals "$code $out" "1 "
+check "one commit in which no case ran: says so" contains "$err" "
+compare-evals: no eval case ran at $(git -C "$repo" rev-parse --short main)"
+
+git -C "$repo" rm -q canned-result.json
+commit "$repo" "chore: a commit whose run dies"
+compare "$repo" --at main
+check "one commit whose run gave no result: exits 1 without a table" equals "$code $out" "1 "
+check "one commit whose run gave no result: says which run and how it ended" contains "$err" "
+compare-evals: the eval run at $(git -C "$repo" rev-parse --short main) wrote no result (devenv shell exited with status 1)"
+
+repo=$(two_commits)
+compare "$repo" main~1 --plugin one
+check "a plugin: the base run gets its eval directory" \
+  contains "$(call_at base)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
+check "a plugin: the head run gets its eval directory" \
+  contains "$(call_at head)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
+compare "$repo" --at main --plugin two --case 'new-*'
+check "a plugin and a filter in a start of one commit: the run gets both" \
+  contains "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "a plugin and a filter in a start of one commit: the target is the root" \
+  contains "$calls" $'\tplugin eval . --output-dir '
+for plugin in plugins/one . ..; do
+  compare "$repo" main~1 --plugin "$plugin"
+  check "a plugin given as the path $plugin: is a usage error that runs nothing" equals "$code $calls" "2 "
+  check "a plugin given as the path $plugin: says so" \
+    contains "$err" "compare-evals: error: argument --plugin: a plugin is named by its name, not by a path: '$plugin'"
+done
 
 # The working tree here gives another score for one case and has lost the
 # prompt.md of another case, which keeps only a workspace, and none of it is
@@ -863,6 +963,7 @@ check "no case at the base commit, and a file that fails to load there: the case
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
+ceiling: 25 USD
 
 case                           base  head
 plugins/two/evals/new-at-head  -     1.00 (1 run)
@@ -887,7 +988,7 @@ compare "$repo" without-the-case --case 'new-*'
 check "no case at either commit, and a file that fails to load at head: exits 1" equals "$code" 1
 check "no case at either commit, and a file that fails to load at head: prints no table" equals "$out" ""
 check "no case at either commit, and a file that fails to load at head: the error names the file" contains "$err" "
-compare-evals: no eval case ran at either commit
+compare-evals: no eval case ran at base or at head
 the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml"
 check "no case at either commit, and a file that fails to load at head: nothing is left behind" nothing_left "$repo" "$out"
 
@@ -1067,6 +1168,7 @@ check "a suite cut short: a line below the table names the commit and the harnes
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
+ceiling: 25 USD
 
 case                               base           head
 plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)
@@ -1081,27 +1183,122 @@ plugins/one/evals/red-then-green at base: run 1 of 1 scored 0.00, and its trace 
 
 cost: base 0.25 USD, head 0.40 USD"
 
-# Both suites cut short, each for its own reason. The program reads none of the
-# reasons, and repeats the harness's word.
 repo=$(two_commits)
-result 0.1 "$(case_of plugins/one/evals/red-then-green 0 1)" | cut_short cost_ceiling >"$repo/canned-result.json"
-echo 2 >"$repo/canned-exit"
+result 0.1 "$(case_of plugins/one/evals/red-then-green 0 1)" | cut_short interrupted >"$repo/canned-result.json"
+echo 130 >"$repo/canned-exit"
 commit "$repo" "chore: a commit whose run is cut short" plugins/one/evals/stays-green
 git -C "$repo" tag cut-short
-result 0.3 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 3)" |
-  cut_short interrupted >"$repo/canned-result.json"
-echo 130 >"$repo/canned-exit"
+result 25.02 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 3)" |
+  cut_short cost_ceiling >"$repo/canned-result.json"
+stopped_at_the_ceiling 24.9 2 25.02 >"$repo/canned-progress"
+echo 2 >"$repo/canned-exit"
 commit "$repo" "chore: a head whose run is cut short too"
 compare "$repo" cut-short
+check "both suites cut short: exits 0" equals "$code" 0
 check "both suites cut short: each has its line, the base first" contains "$out" "
 
-the eval run at base was cut short (cost_ceiling): the table may lack cases
-the eval run at head was cut short (interrupted): the table may lack cases
+the eval run at base was cut short (interrupted): the table may lack cases
+the eval run at head was cut short (cost_ceiling): the table may lack cases
 
 plugins/one/evals/red-then-green at base: run 1 of 1"
 check "both suites cut short: a case that the base commit has and its run did not reach has no dash there" contains "$out" "
 plugins/one/evals/stays-green     no result     1.00 (3 runs)
 "
+
+repo=$(two_commits)
+compare "$repo" main~1 --max-cost-usd 0.251
+check "a named ceiling: exits 0" equals "$code" 0
+check "a named ceiling: the header names it, also below a cent" contains "$out" "
+granted tools: none
+ceiling: 0.251 USD
+
+"
+check "a named ceiling: the base run gets it" contains "$(call_at base)" " --max-cost-usd 0.251 --allow-tools "
+check "a named ceiling: the head run gets what the base run left, as the number that reads back the same" \
+  contains "$(call_at head)" " --max-cost-usd 0.0010000000000000009 --allow-tools "
+
+repo=$(two_commits)
+result 10.44 "$(case_of plugins/one/evals/red-then-green 1 3)" "$(case_of plugins/one/evals/stays-green 1 3)" \
+  "$(case_of plugins/two/evals/new-at-head 1 3)" "$(case_of plugins/two/evals/stopped-inside 1 1)" |
+  cut_short cost_ceiling >"$repo/canned-result.json"
+stopped_at_the_ceiling 10 4 10.44 >"$repo/canned-progress"
+echo 2 >"$repo/canned-exit"
+commit "$repo" "chore: a commit whose run passes a ceiling of 10"
+compare "$repo" main --max-cost-usd 10
+price="a run of a case cost 1.04 USD on average at base (10 runs of 4 cases), and a start under a higher ceiling pays for every case again"
+check "a base run past the ceiling: exits 1" equals "$code" 1
+check "a base run past the ceiling: gets the whole ceiling" contains "$(call_at base)" " --max-cost-usd 10.0 --allow-tools "
+check "a base run past the ceiling: the head run does not start" equals "$(call_at head)" ""
+check "a base run past the ceiling: the error says what the base run cost, the ceiling, and what a run of a case cost" contains "$err" "
+compare-evals: the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+$price"
+check "a base run past the ceiling: prints the table of the base run, which was paid for, and why there is no other" equals "$out" "base: $(sha "$repo" main) (main)
+head: $(sha "$repo" main)
+claude: 2.1.325 (Claude Code)
+granted tools: none
+ceiling: 10 USD
+
+case                              base
+plugins/one/evals/red-then-green  1.00 (3 runs)
+plugins/one/evals/stays-green     1.00 (3 runs)
+plugins/two/evals/new-at-head     1.00 (3 runs)
+plugins/two/evals/stopped-inside  1.00 (1 run)
+
+the eval run at base was cut short (cost_ceiling): the table may lack cases
+the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+$price
+
+cost: base 10.44 USD"
+
+short=$(git -C "$repo" rev-parse --short main)
+compare "$repo" --at main --max-cost-usd 10
+check "one commit that the harness cut short at a named ceiling: exits 0" equals "$code" 0
+check "one commit that the harness cut short at a named ceiling: the run gets the ceiling" \
+  contains "$calls" " --max-cost-usd 10.0 --allow-tools "
+check "one commit that the harness cut short at a named ceiling: the header names the ceiling" contains "$out" "
+ceiling: 10 USD
+
+case                              $short
+"
+check "one commit that the harness cut short at a named ceiling: a line below the table gives the harness's reason" contains "$out" "
+
+the eval run at $short was cut short (cost_ceiling): the table may lack cases
+
+cost: $short 10.44 USD"
+
+stopped_at_the_ceiling 10.44 4 10.44 >"$repo/canned-progress"
+commit "$repo" "chore: a commit whose run spends a ceiling of 10.44"
+compare "$repo" main --max-cost-usd 10.44
+check "a base run that spent the ceiling exactly: exits 1 without a head run" equals "$code $(call_at head)" "1 "
+check "a base run that spent the ceiling exactly: says so below the table of the base run" contains "$out" "
+the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10.44 USD
+$price
+
+cost: base 10.44 USD"
+
+result 10.44 "$(case_of plugins/one/evals/red-then-green 0 0)" >"$repo/canned-result.json"
+commit "$repo" "chore: a commit whose result holds a case without a run"
+compare "$repo" main --max-cost-usd 10
+check "a base run past the ceiling without a run of a case: exits 1 and names no price" equals "$code $(grep -c "on average" <<<"$out")" "1 0"
+check "a base run past the ceiling without a run of a case: says why the head run did not start" contains "$out" "
+the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+
+cost: base 10.44 USD"
+
+repo=$(two_commits)
+result 0.00383031 "$(case_of plugins/one/evals/red-then-green 1 1)" "$(case_of plugins/one/evals/stays-green 1 1)" \
+  "$(case_of plugins/two/evals/new-at-head 1 1)" >"$repo/canned-result.json"
+passed_the_ceiling >"$repo/canned-progress"
+commit "$repo" "chore: a commit whose last run passes a ceiling of 0.003"
+compare "$repo" main --max-cost-usd 0.003
+check "a base run past the ceiling with a whole result: exits 1 without a head run" equals "$code $(call_at head)" "1 "
+check "a base run past the ceiling with a whole result: says so below the table of the base run" contains "$out" "
+plugins/two/evals/new-at-head     1.00 (1 run)
+
+the eval run at head did not start: the eval run at base cost 0.00 USD, and the ceiling of this start is 0.003 USD
+a run of a case cost 0.00 USD on average at base (3 runs of 3 cases), and a start under a higher ceiling pays for every case again
+
+cost: base 0.00 USD"
 
 # A whole result can lack a case that the commit has too: the harness leaves
 # out each case whose file it failed to load, says so on stderr and exits
@@ -1124,6 +1321,7 @@ check "case files that failed to load: each line of the harness follows the tabl
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
+ceiling: 25 USD
 
 case                               base           head
 plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)
@@ -1183,16 +1381,18 @@ the eval run at head was cut short (interrupted): the table may lack cases
 
 "
 
-# The program looks a case up by the path that a result gives it. A result
-# whose path names no case in the working tree has another shape than the one
-# the program was written against.
 repo=$(two_commits)
 result 0.5 "$(case_of one/evals/red-then-green 1 1)" >"$repo/canned-result.json"
 compare "$repo" base
 check "a path that names no case at head: exits 1" equals "$code" 1
-check "a path that names no case at head: names the path" contains "$err" "compare-evals: the result at head names the case one/evals/red-then-green, which holds no prompt.md in the working tree"
+check "a path that names no case at head: names the path" contains "$err" "compare-evals: the result at head names the case one/evals/red-then-green, which holds no prompt.md at its commit"
 check "a path that names no case at head: keeps no trace of the base run, though a run of it scored below 1.00" \
   equals "$(ls -A "$tmp/scratch")" ""
+git -C "$repo" commit -q -a -m "chore: a result that names no case of its commit"
+compare "$repo" main
+check "a path that names no case at base: exits 1 after the base run, before the head run" \
+  equals "$code $(wc -l <<<"$calls")" "1 1"
+check "a path that names no case at base: names the path" contains "$err" "compare-evals: the result at base names the case one/evals/red-then-green, which holds no prompt.md at its commit"
 
 # A result that does not say whether it is partial is not taken for a whole
 # one.
@@ -1224,6 +1424,7 @@ check "no result at head: prints what each case scored at the base commit, which
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
+ceiling: 25 USD
 
 case                               base
 plugins/one/evals/red-then-green   0.00 (1 run)
@@ -1440,7 +1641,7 @@ result 0 >"$repo/canned-result.json"
 commit "$repo" "chore: no case at head"
 compare "$repo" main --case 'no-such-case'
 check "no case at either commit: exits 1" equals "$code" 1
-check "no case at either commit: says so" contains "$err" "compare-evals: no eval case ran at either commit"
+check "no case at either commit: says so" contains "$err" "compare-evals: no eval case ran at base or at head"
 
 repo=$(two_commits)
 git -C "$repo" tag -a -m "the first release" release base
@@ -1492,12 +1693,18 @@ repo=$(two_commits)
 compare "$repo"
 check "no base: is a usage error" equals "$code" 2
 check "no base: runs nothing" equals "$calls" ""
+check "no base: says that a start names a base or one commit" \
+  contains "$err" "compare-evals: error: one of the arguments base --at is required"
+compare "$repo" main~1 --at main
+check "a base and one commit: is a usage error that runs nothing" equals "$code $calls" "2 "
+check "a base and one commit: says so" contains "$err" "compare-evals: error: argument --at: not allowed with argument base"
 
 # The list of tools takes every word after it, the base included.
 repo=$(two_commits)
 compare "$repo" --allow-tools Write main~1
 check "a base after the list of tools: is a usage error" equals "$code" 2
-check "a base after the list of tools: the usage line puts the base first" contains "$err" "usage: compare-evals base ["
+check "a base after the list of tools: the usage line puts the base first" \
+  contains "$err" "usage: compare-evals (base | --at COMMIT) [-h] [--plugin NAME] [--case GLOB] [--runs N] [--model MODEL] [--max-cost-usd USD] [--allow-tools TOOL [TOOL ...]]"
 check "a base after the list of tools: runs nothing" equals "$calls" ""
 
 # Only the options of the usage line reach the harness, so none can move the
@@ -1563,7 +1770,32 @@ compare "$repo" main~1 --runs 0
 check "a number of runs below 1 after a space: is a usage error" equals "$code" 2
 check "a number of runs below 1 after a space: runs nothing" equals "$calls" ""
 compare "$repo" main~1 --runs ' 3'
-check "a number of runs after white space: reaches the harness as digits" contains "$calls" "--scaffold --runs 3 --allow-tools "
+check "a number of runs after white space: reaches the harness as digits" contains "$calls" "--scaffold --runs 3 --"
+
+for usd in 0 -1 inf nan; do
+  compare "$repo" main~1 "--max-cost-usd=$usd"
+  check "a ceiling of $usd: is a usage error" equals "$code" 2
+  check "a ceiling of $usd: says so" \
+    contains "$err" "compare-evals: error: argument --max-cost-usd: a ceiling must be a number above 0: '$usd'"
+  check "a ceiling of $usd: runs nothing" equals "$calls" ""
+done
+compare "$repo" main~1 --max-cost-usd abc
+check "a ceiling that is no number: is a usage error" equals "$code" 2
+check "a ceiling that is no number: runs nothing" equals "$calls" ""
+
+ANTHROPIC_API_KEY=a-key-of-the-fixture compare "$repo" main~1
+check "a key and no ceiling: is a usage error" equals "$code" 2
+check "a key and no ceiling: runs nothing" equals "$calls" ""
+check "a key and no ceiling: says why, and what to name" contains "$err" "
+compare-evals: error: ANTHROPIC_API_KEY is set, and such a key pays for every run in place of the subscription login without the run saying so. The default ceiling of 25 USD does not count then, so name the ceiling of this start with --max-cost-usd"
+ANTHROPIC_API_KEY=a-key-of-the-fixture compare "$repo" main~1 --max-cost-usd 25
+check "a key and a named ceiling: the comparison runs at both commits" \
+  equals "$code $(wc -l <<<"$calls")" "0 2"
+# The empty string is no key: a run under it used the login (measured on
+# Claude Code 2.1.332).
+ANTHROPIC_API_KEY="" compare "$repo" main~1
+check "an empty key and no ceiling: the comparison runs at both commits" \
+  equals "$code $(wc -l <<<"$calls")" "0 2"
 
 path=$without_claude
 repo=$(two_commits)

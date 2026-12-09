@@ -22,6 +22,9 @@ A gated tool, such as `Write` or `Bash`, is removed from a run unless `--allow-t
 A granted tool reaches a case that does not list it, and the subagents of that case (measured on Claude Code 2.1.332).
 A case removes a tool from its own runs with `disallowed_tools` in its frontmatter.
 The report lands under `evals/results/`, which git ignores.
+As written, the command runs every case of the checkout, as a run of the whole suite does, and names no cost ceiling.
+[Run the whole suite](#run-the-whole-suite) says who starts such a run.
+For the cases of a change, start `compare-evals`, as [Narrow a start](#narrow-a-start) describes.
 
 The grant of `Read` lets a run read the shared documents.
 A run may read the plugins that it loads, and `shared/` lies outside every plugin.
@@ -133,7 +136,7 @@ A list of failing graders from a suite run therefore never finds it.
 Two things hold it:
 
 - The pull request that brings the grader under the rule shows it fail once. It evaluates the pattern in Node, as the harness does, against a trace line recorded from a real run in which the thing did start, and quotes the line and the verdict. A pull request that later changes the pattern owes the same proof again.
-- At each run of the whole suite, the session reads one passing trace of each such grader and confirms that the thing did not start by another route.
+- At each [run of the whole suite](#run-the-whole-suite), the session reads one passing trace of each such grader and confirms that the thing did not start by another route.
 
 What a `tool_used` grader counts:
 
@@ -197,16 +200,26 @@ A case proves a change only when it scores the same in every run, so write it to
 
 ## Compare a base commit with the working tree
 
-Run the suite at a base commit and on the working tree, and print the score of each case at both:
+Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
-compare-evals origin/main --allow-tools Write
+compare-evals origin/main --plugin discover --allow-tools Write
 ```
 
-`compare-evals` checks the base commit and a commit of the working tree out into temporary clones, runs the command above in each, the scripts that seed a working directory included, and removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
+`compare-evals` checks the base commit and a commit of the working tree out into temporary clones, runs the harness in each with the options of [Run the suite by hand](#run-the-suite-by-hand), the scripts that seed a working directory included, and removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
+`--plugin` narrows both runs to the cases of one plugin, and in each of the two, every such case gets 3 runs on sonnet, as [Narrow a start](#narrow-a-start) describes.
+The two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceiling-of-a-start) describes.
+
+Without `--plugin` and `--case` a comparison runs the whole suite at both commits.
+Only an owner starts a run of the whole suite, as [Run the whole suite](#run-the-whole-suite) describes, and a comparison of it does not fit the default ceiling.
+The tree held 69 cases on 2026-12-08, which is 207 runs at one commit.
+The design of issue 301 gives 0.11 to 0.33 USD a run on sonnet for eight measured cases, 0.60 for `review-gives-one-verdict` and 2.50 for `architect-stops-at-the-design-gate`.
+With that range for each of the other 67 cases, the base run alone would cost about 31 to 76 USD, so the ceiling of 25 USD would stop it and the head run would not start.
+The amount and the stop are inferred from those prices and not measured.
+
 Each run is granted the `shared/` of its own checkout.
 The working tree counts as head, with its uncommitted changes and its untracked files, and without the files that git ignores.
-The harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
+In a start without `--plugin`, the harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
 The commit of the working tree is made before either run, so an edit made while the suite runs reaches neither.
 Each run gets the commands of its own commit's environment, such as `check-pull-request`.
 The run at the base commit starts with `devenv shell` in its clone, and the run of the working tree keeps the devenv shell that `compare-evals` was started from, which must be the working tree's.
@@ -219,15 +232,203 @@ The clone is a repository of its own, so the git hook shims that entering an env
 A case that is new at head has no score at the base commit.
 To see it fail first, commit the case before the change it proves and name that commit as the base.
 
-While iterating, narrow both runs to one case, one run and a cheaper model:
+## Run the cases of one commit
+
+One command line of `compare-evals` is a start.
+A start with `--at` runs the cases of one commit, with no base and without the working tree, here those of one plugin:
 
 ```sh
-compare-evals origin/main --allow-tools Write --case python-domain-value --runs 1 --model sonnet
+compare-evals --at origin/main --plugin discover --allow-tools Write
 ```
+
+`compare-evals` checks the commit out into a temporary clone and runs the harness there once, as it does for the base commit of a comparison.
+The start runs the commit and not the working tree, so an edit that is not committed is not run.
+To run the cases of a change, commit the change and name that commit, such as `HEAD`.
+The run starts with `devenv shell` in its clone and leaves out the entries of the PATH that lie in the Nix store, so it gets the commands of the commit's environment.
+Only the head run of a comparison keeps the devenv shell of the working tree, so a start of one commit does not need that shell.
+The devenv shell of another checkout of this repository works too, and its `compare-evals` is the program of that checkout.
+
+A start of one commit on a scratch plugin of three cases, under a ceiling that stopped it, printed this (Claude Code 2.1.332):
+
+```text
+at: 75f5e26e6311ebfe3967b65b0990613ed32754a0 (HEAD)
+claude: 2.1.332 (Claude Code)
+granted tools: none
+ceiling: 0.015 USD
+
+case                              75f5e26
+plugins/scratch/evals/says-alpha  1.00 (1 run)
+
+the eval run at 75f5e26 was cut short (cost_ceiling): the table may lack cases
+
+cost: 75f5e26 0.02 USD
+```
+
+The header names the commit in the line `at:`, by its full hash and, in parentheses, as the start named it.
+The table has one column, and the abbreviated hash of the commit heads it.
+That hash is the label of the run.
+It stands wherever a comparison says `base` or `head`: in each line below the table, in the directory of the kept traces and in the cost line.
+[Read a comparison](#read-a-comparison) describes the lines below a table, and each of them reads the same after a start of one commit.
+
+The table holds a row for each case that the run gave a result for, and for no other, because `compare-evals` learns the cases of a commit from the results alone.
+So no cell says `no result` and none holds a dash.
+A case that the run did not reach, or whose file failed to load, has no row, and only a line below the table says that cases are missing.
+The commit of the start above holds three cases of the plugin, and the table has one row.
+When no case ran, the start prints no table, says `no eval case ran at` with the label, and ends with status 1.
+
+The plain harness command of [Run the suite by hand](#run-the-suite-by-hand) cannot stand in for a start of one commit.
+It lacks four things, which a session would have to redo by hand at every run:
+
+- It runs the working tree and not a commit, with every case in a directory that git ignores.
+- It sets no `TMPDIR` in which a run with a shell can write, unless you set one as [Prepare the machine for a run that grants Bash](#prepare-the-machine-for-a-run-that-grants-bash) shows.
+- It reads no trace for a shell that failed, so a run in which every shell command failed scores like any other and nothing says so.
+- It keeps no trace of a failing run.
+
+## Narrow a start
+
+In every start each case gets 3 runs on sonnet, unless the start names another number with `--runs` or another model with `--model`.
+No case of this repository sets a number of runs or a model of its own.
+`--case` narrows a start to the cases whose name matches one pattern.
+While iterating, narrow a start to one case and one run:
+
+```sh
+compare-evals origin/main --allow-tools Write --case python-domain-value --runs 1
+```
+
+The pattern is matched against the name of a case, and `*` stands for any text.
+A list of names selects nothing (measured for issue 301 on Claude Code 2.1.332, one run for each form of a list), so `--case` cannot select the cases of a plugin.
+`--plugin` does:
+
+```sh
+compare-evals --at origin/main --plugin discover --allow-tools Write
+```
+
+The option takes the name of one plugin and refuses a path as a usage error.
+It hands the harness `plugins/discover/evals` as its eval directory, and the target stays the root.
+So each case still loads the plugins that its `plugins` line names, and the table still names each case by its path from the root.
+In one comparison, `--plugin scratch` ran the 3 cases of that plugin in both runs, on a checkout that held 69 cases of other plugins (measured on Claude Code 2.1.332).
+The help of the harness calls the value of `--eval-dir` a directory name below the plugin, and `compare-evals` hands it a path from the root, which Claude Code 2.1.332 takes.
+
+`--plugin` works in a comparison and in a start of one commit.
+With `--case` it selects the cases of the plugin that the pattern matches.
+A start takes one plugin, so a change that covers four plugins takes four starts.
+
+## The cost ceiling of a start
+
+Every start runs under a cost ceiling.
+The default is 25 USD, and `--max-cost-usd` names another for one start:
+
+```sh
+compare-evals --at origin/main --plugin discover --max-cost-usd 10 --allow-tools Write
+```
+
+The header of a start names its ceiling, in a line such as `ceiling: 25 USD`.
+The ceiling counts list price, so under a subscription it bounds real cost only indirectly.
+It bounds one start, not the number of starts.
+[eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md](../decisions/eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md) says why a session starts the runs that its change owes without asking, and what the session does when a ceiling is hit.
+The plain harness command of [Run the suite by hand](#run-the-suite-by-hand) names no ceiling.
+
+The ceiling reaches the harness as its own `--max-cost-usd`.
+The one run of a start of one commit gets the whole ceiling.
+In a comparison the base run gets the whole ceiling, and the head run gets what the base run left, which is the ceiling less the cost of the base run.
+
+### When the harness stops at the ceiling
+
+The harness checks the ceiling before it starts a run of a case (from its help on Claude Code 2.1.332).
+At the ceiling it starts no further run and says so in a line that `compare-evals` passes on to stderr:
+
+```text
+⚠ cost ceiling $0.015 hit; skipping remaining cases
+```
+
+`compare-evals` then prints the table of the cases that the harness reached, and below it the reason that the harness gave:
+
+```text
+the eval run at 75f5e26 was cut short (cost_ceiling): the table may lack cases
+```
+
+Both lines are from the start that [Run the cases of one commit](#run-the-cases-of-one-commit) shows.
+That start ended with status 0, because a start of one commit that the ceiling stops still prints its table.
+So read the line to learn that the ceiling stopped a start of one commit, since the status does not say it.
+A stopped start loses no run of a case, since the table holds every case that the harness reached.
+The score of the run that passed the ceiling can still count a judge that never voted, as the end of this section describes.
+For a stopped start, that score is inferred from the help of the harness on Claude Code 2.1.332 and not measured.
+
+The harness stops between two runs of a case as well as between two cases, so the last case that it reached can have fewer runs than the start asked for.
+In that start it stopped after 1 of the 3 runs of its first case.
+It ends no run that is on, so a start can cost more than its ceiling.
+That start cost 0.02 USD under a ceiling of 0.015 USD.
+In each of 7 runs of the harness by hand that ended above their ceiling, the amount above it was less than one run of a case cost (measured on Claude Code 2.1.332).
+
+The harness skips the paid graders of the run that passes the ceiling, and the free graders of that run still score it (from its help on Claude Code 2.1.332).
+The help names the paid graders as `llm` and `baseline`, and a judge is a grader of type `llm`.
+In one run of the harness by hand, the result listed the skipped judge as a grader that failed, with the explanation `skipped: cost ceiling`, and counted the judge in the score (measured on Claude Code 2.1.332).
+That run was the one run of a scratch case with one judge and one `regex` grader, and it cost 0.0024 USD under a ceiling of 0.001 USD.
+The `regex` grader passed, the run scored 0.50, and the harness printed these lines:
+
+```text
+  says-delta run 1/1: score 0.50  $0.00
+    ✗ judged-to-say-the-word (weight 1): skipped: cost ceiling
+    ✓ says-the-word (weight 1): matched delta
+✗ says-delta  score 0.50  (1 run)  $0.00
+⚠ cost ceiling $0.001 exceeded: $0.00 spent by runs already in flight when it was crossed; nothing was skipped
+```
+
+The warning ends with `nothing was skipped`, although the harness had skipped the judge.
+Of a grader in a result, `compare-evals` reads the name and whether the grader passed, so it lists a skipped judge as a grader that failed.
+No start of `compare-evals` ran with a skipped judge.
+Given the result and the output of that one run, the functions of `compare-evals` that read a result and write the report printed a score of 0.50, the judge as a grader that failed in 1 of 1 runs, and no word about the ceiling.
+`compare-evals` passes on to stderr all that the harness prints.
+So before you read a failed judge as a verdict on the reply, find the line of that grader there.
+For a judge that never voted, the line says `skipped: cost ceiling`.
+
+When the run that passes the ceiling is the last one of the suite, the result is whole and gives no reason (measured in 2 of those 7 runs).
+The run with the skipped judge was such a run too.
+A start of one commit then prints no line about the ceiling below its table, so only the line of the harness tells a skipped judge from a judge that failed the reply.
+A base run of a comparison can end so too, and the line that says why the head run did not start then names the ceiling and no grader.
+That line is read from the source of `compare-evals` and from its test of a base run past the ceiling with a whole result, and not measured.
+
+### When the base run of a comparison uses the ceiling up
+
+The head run of a comparison starts only when the base run cost less than the ceiling.
+Otherwise `compare-evals` prints the table of the base run, which was paid for, says below it why the head run did not start, and ends with status 1.
+The lines read like these, whose amounts are made up:
+
+```text
+the eval run at base was cut short (cost_ceiling): the table may lack cases
+the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+a run of a case cost 1.04 USD on average at base (10 runs of 4 cases), and a start under a higher ceiling pays for every case again
+```
+
+One comparison under a ceiling of 0.002 USD printed these three lines with its own amounts, after 2 runs of 2 cases at the base commit, and ended with status 1 (measured on Claude Code 2.1.332).
+The first line is missing when the base run passed the ceiling with the last run of its suite, because its result is whole then.
+The last line gives the mean cost of one run of a case at the base commit and no total, because `compare-evals` counts no cases of a commit.
+
+A start has no continue.
+A start under a higher ceiling runs every case again and pays for it again.
+So a change whose estimate is above the default names its own ceiling in its issue, as the decision record asks.
+
+When the base run left something, the head run starts under it and can stop at it as any run can.
+The comparison then holds both columns and ends with status 0.
+
+### A key in the environment
+
+`compare-evals` refuses a start while `ANTHROPIC_API_KEY` is set, unless the start names its ceiling with `--max-cost-usd`.
+The refusal is a usage error, so no run starts and the status is 2:
+
+```text
+compare-evals: error: ANTHROPIC_API_KEY is set, and such a key pays for every run in place of the subscription login without the run saying so. The default ceiling of 25 USD does not count then, so name the ceiling of this start with --max-cost-usd
+```
+
+Such a key pays for a run in place of the subscription login, and the run says nothing about it.
+So the default does not count for such a start, and the start names its own ceiling.
+`compare-evals` reads this one variable and no other.
+It does not notice another payer, such as a switch to Bedrock or a key helper in the settings.
+A variable that is set to the empty string counts as not set.
 
 ## Read a comparison
 
-The comparison opens with the two commits, the version of Claude Code that both runs started, and the gated tools that both runs asked the harness to grant.
+The comparison opens with the two commits, the version of Claude Code that both runs started, the gated tools that both runs asked the harness to grant, and the ceiling of the start.
 Both runs start the file that `claude` on the PATH leads to when `compare-evals` starts, with its symbolic links resolved.
 A switch of the profile during a comparison does not change which file either run starts.
 The version is what that file prints for `--version`, in a line such as `claude: 2.1.325 (Claude Code)`.
@@ -243,11 +444,13 @@ the eval run at head said --allow-tools: refused entry: malformed, a wildcard to
 In the table a dash stands for a case that the commit does not have, which means that the directory of the case holds no `prompt.md` there.
 The words `no result` stand for a case that the commit has and that the eval run at that commit gave no result for.
 A case without a result at both commits has no row.
-When the harness ends a suite before all runs of its cases started, its result says that it is partial and gives a reason (from the documentation of the harness, not measured here).
-The cases that the suite did not reach then have `no result`, and the comparison names the commit in a line below the table, with that reason:
+When the harness ends a suite before all runs of its cases started, its result says that it is partial and gives a reason.
+At a cost ceiling the reason is `cost_ceiling`, and the harness exits with status 2 (measured on Claude Code 2.1.332, in 6 runs of the harness by hand).
+Any other reason is from the documentation of the harness and not measured here.
+The cases that the suite did not reach then have `no result` where the other run scored them and no row where it did not, and the comparison names the commit in a line below the table, with that reason:
 
 ```text
-the eval run at head was cut short (interrupted): the table may lack cases
+the eval run at base was cut short (cost_ceiling): the table may lack cases
 ```
 
 An interrupt at the terminal gives no such line, because it ends `compare-evals` too and no comparison is printed.
@@ -260,6 +463,7 @@ the eval run at head wrote no result (claude exited with status 1)
 
 When a signal ended the run, the parentheses name the signal, as in `claude was ended by signal SIGKILL`.
 When the run at the base commit writes no result, `compare-evals` ends before the run of the working tree starts.
+A head run that does not start because the base run used the ceiling up ends a comparison with the table of the base run and status 1 too, as [When the base run of a comparison uses the ceiling up](#when-the-base-run-of-a-comparison-uses-the-ceiling-up) describes.
 The harness leaves a case whose file it failed to load out of its result, and names the case and the error on stderr, by the path of its directory or of its `case.yaml` where it has one.
 The comparison repeats that line below the table, with its commit and the path from the root (measured on Claude Code 2.1.283):
 
@@ -273,6 +477,7 @@ When a file failed to load and no case that the filter matches loads, the harnes
 `compare-evals` reads such a run as one in which no case ran, not as one that died, and repeats the line all the same.
 When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load.
 Below the table each grader that failed is listed with the number of runs it failed in.
+A judge that the harness skipped in the run that passed the ceiling is listed among them, as [When the harness stops at the ceiling](#when-the-harness-stops-at-the-ceiling) describes.
 Every eval defect in a case that the change at hand does not touch becomes one comment on the open issue with the label `eval-defects` and no issue of its own, whether a failed grader in that list shows it or not, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
 A run of a case that the harness refused or cut short is counted as an error beside the score, and its reason is listed too.
 A run in which every call of the shell tool ended in an error is counted as a failed shell beside the score.
@@ -317,6 +522,43 @@ The copies lie in `XDG_RUNTIME_DIR`, in a directory named after the one that `co
 A comparison that ends without a table, such as one that an interrupt or TaskStop ends, keeps no trace.
 The signal that ends `compare-evals` ends the run of the harness that is on too, so no process of the comparison is left to look for with `ps`.
 SIGKILL, which no program can catch, and the signals of a fault such as SIGSEGV are the exceptions.
+
+## The exit status of a start
+
+The exit status says whether there is a table of every run to read, and nothing about what that table is worth.
+
+- With status 0, the start printed the table of every run that it asked for.
+  A score does not change the status, since a red case at the base commit is the point of a comparison, and neither does a suite that the harness cut short.
+- With status 1, the start has no such table, and stderr gives the reason.
+  Either no case ran, or a run gave no result or did not start, or `compare-evals` ended before its first run, as it does outside a git repository and for a revision that names no commit.
+  The table of a run that gave a result with a case before another run gave none is still printed, since that run was paid for.
+- With status 2, the command line is a usage error, and no run starts.
+  A base beside `--at`, a plugin given as a path, and a start that names no ceiling while `ANTHROPIC_API_KEY` is set are usage errors.
+
+## Run the whole suite
+
+A run of the whole suite runs every case of one commit.
+An owner starts one by asking a session and gives the ceiling of the run with the request, as [the-whole-suite-runs-only-when-an-owner-starts-it.md](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md) describes.
+The session then does three things:
+
+1. It starts the suite one plugin at a time with `--plugin`, each start under what the owner's ceiling has left:
+
+   ```sh
+   compare-evals --at origin/main --plugin discover --max-cost-usd 60 --allow-tools Write
+   ```
+
+   What is left is the owner's ceiling less the cost line of each start so far.
+   So a start that the ceiling stops costs at most the cases of one plugin again.
+   `build` can be cut further with `--case`, by the prefix that a skill family shares, such as `live-mutation-*`.
+2. It reads the trace of each failing run, and one passing trace of each grader under [the exception `nothing-started`](#the-exception-nothing-started).
+3. It opens a new issue with the label `eval-defects` and closes the old one, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
+   The body holds the commit, the version of Claude Code, what the runs cost, the table of each start, each failing grader with its number of runs and what the traces showed, what the session confirmed for each `nothing-started` grader, and each open comment of the old issue that the run did not reproduce.
+
+When the ceiling stops a start, the session posts what ran, with the number of cases reached and the reason, and asks the owner.
+With a new ceiling it starts the stopped plugin again and then the rest, and replaces the body of that same issue.
+
+`compare-evals` keeps the trace of a run that scored below 1.00 and of no other, so a start leaves no trace of a run in which every grader passed.
+A sandbox that the plain harness command keeps under `--keep-temp` holds the trace of its run as `out/trace.jsonl`, whatever the run scored (measured on Claude Code 2.1.332, in 3 runs that scored 1.00).
 
 ## Prepare the machine for a run that grants Bash
 
@@ -391,7 +633,7 @@ fatal: Unable to create '/tmp/claude-eval-maGtG6/home/cwd/.git/index.lock': Read
 ```
 
 Under `XDG_RUNTIME_DIR` the shell of a run writes in its working directory, its home and its temp directory (measured on Claude Code 2.1.321 and 2.1.325).
-So start a run that grants Bash with `TMPDIR` set to `XDG_RUNTIME_DIR`:
+So when the command of [Run the suite by hand](#run-the-suite-by-hand) grants Bash, start it with `TMPDIR` set to `XDG_RUNTIME_DIR`:
 
 ```sh
 TMPDIR="$XDG_RUNTIME_DIR" claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Write Bash "Read(/$(pwd -P)/shared/**)"

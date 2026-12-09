@@ -55,7 +55,6 @@ let
     ];
     text = ''exec "${config.devenv.root}/scripts/validate-graders.py" "$@"'';
   };
-  # The eval suite at a base commit and in the working tree, side by side.
   # The program also runs `claude` and `devenv`, which no file declares: the
   # harness, and the tool that made the shell the program starts from. Both
   # come from the PATH of whoever runs an eval.
