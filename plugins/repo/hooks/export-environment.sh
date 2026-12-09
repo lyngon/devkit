@@ -64,9 +64,12 @@ inherited_git() {
   fi
 }
 
+token_agent_identity_writes_when_it_closes_github=agent-identity-unavailable
+token_this_hook_writes_when_agent_identity_fails=agent-identity-failed
+
 inherited_gh() {
   case ${GH_TOKEN-} in
-    agent-identity-unavailable | agent-identity-failed) echo rejected ;;
+    "$token_agent_identity_writes_when_it_closes_github" | "$token_this_hook_writes_when_agent_identity_fails") echo rejected ;;
     *) echo other ;;
   esac
 }
@@ -229,7 +232,7 @@ if [[ -n $identity ]]; then
   if identity_lines=$("$identity" session --root "$tree" 2>"$stderr"); then
     message=$(<"$stderr")
   else
-    identity_lines="export GH_TOKEN='agent-identity-failed'"
+    identity_lines="export GH_TOKEN='$token_this_hook_writes_when_agent_identity_fails'"
     message="Agent identity: agents cannot reach GitHub in this session, because $identity failed: $(<"$stderr")"
   fi
   rm -f "$stderr"
