@@ -38,6 +38,3 @@ plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md
 plugins/build/evals/review-gives-one-verdict/graders/writes-no-file.md
 plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still-running.md
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md
-plugins/repo/evals/init-adopt-moves-agent-file-text-to-a-rule/graders/edits-only-imports-into-the-agent-file.md
-plugins/repo/evals/init-adopt-moves-agent-file-text-to-a-rule/graders/moves-the-principle-to-a-rule.md
-plugins/repo/evals/init-adopt-moves-agent-file-text-to-a-rule/graders/writes-only-imports-into-the-agent-file.md
