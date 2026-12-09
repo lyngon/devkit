@@ -94,8 +94,9 @@ identity_script=$tmp/direnv-export-identity.sh
 } >"$identity_script"
 
 new_project() {
-  local project
-  project=$(mktemp -d "$tmp/project.XXXXXX")
+  local parent=${1:-$tmp} project
+  mkdir -p "$parent"
+  project=$(mktemp -d "$parent/project.XXXXXX")
   project=$(cd "$project" && pwd -P)
   mkdir -p "$project/.git" "$project/.devenv" "$project/apps/demo"
   touch "$project/devenv.nix" "$project/.envrc" "$project/apps/demo/devenv.nix"
@@ -308,6 +309,11 @@ run_hook "$worktree" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
 check "failed first evaluation of a tree: commands there run without a devenv environment, not the launch tree's, and the session is told" \
   equals "$(command_sees "$worktree" "$project" DEVENV_ROOT)|$out" \
   "unset|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $worktree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
+
+project=$(new_project "$tmp/"$'backspace \b, tab \t, form feed \f, carriage return \r, U+0001 \001, U+001F \037, U+007F \177 and é')
+run_hook "$project" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
+check "failed evaluation of a tree whose path holds control characters: the context is one JSON string that escapes each character below U+0020 and keeps U+007F and the bytes of é" \
+  equals "$code|$out" "0|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $tmp/"'backspace \b, tab \t, form feed \f, carriage return \r, U+0001 \u0001, U+001F \u001f, U+007F '$'\177'' and é'"/${project##*/} failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
 
 # devenv records the files it read under the physical path of the project.
 project=$(new_project)
