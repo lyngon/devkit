@@ -22,12 +22,48 @@ json_string() {
 }
 
 skip() {
-  [[ $event != SessionStart ]] || say "no devenv environment to export, because $1"
+  if [[ $event == SessionStart ]]; then
+    say "no devenv environment to export, because $1"
+    start_without_identity "$1" ""
+  fi
   exit 0
 }
 
 context() {
   printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":%s}}\n' "$event" "$(json_string "$1")"
+}
+
+# Claude Code runs a hook with the environment of the session's process, and the lines of an
+# agent identity reach Bash commands only. So the process holds an identity only when a command
+# of another session started this session.
+inherited_identity() {
+  local server=${GITHUB_SERVER_URL:-https://github.com} index key value helper=""
+  [[ ${GIT_CONFIG_COUNT-} =~ ^(0|[1-9][0-9]{0,2})$ ]] || return 0
+  for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
+    key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
+    [[ ${!key-} != "credential.${server%/}.helper" ]] || helper=${!value-}
+  done
+  if [[ ${GIT_AUTHOR_NAME-} =~ ^[A-Za-z0-9-]+\[bot\]$ && $helper == '!'*' git-credential --installation '* ]]; then
+    printf 'app %s' "$GIT_AUTHOR_NAME"
+  elif [[ ${GH_TOKEN-} == agent-identity-unavailable && $helper == '!'*' git-credential' ]]; then
+    printf closed
+  fi
+}
+
+start_without_identity() {
+  local why=$1 context_of_an_operators_session=$2 inherited
+  inherited=$(inherited_identity)
+  case $inherited in
+    "app "*)
+      context "Agent identity: agents in this session act on GitHub as ${inherited#app }, a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator."
+      ;;
+    closed)
+      context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $why. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
+      ;;
+    *)
+      [[ -z $context_of_an_operators_session ]] || context "$context_of_an_operators_session"
+      ;;
+  esac
 }
 
 replace_atomically() {
@@ -141,7 +177,8 @@ if ! script=$(_DEVENV_CALLER=direnv devenv direnv-export 2>/dev/null) ||
   replace_atomically "$file" "$header${previous:+$'\n'$previous}"
   say "kept the previous devenv environment of $tree, because the evaluation failed; run devenv shell there to see why"
   if [[ $event == SessionStart ]]; then
-    context "Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed, so nothing resolved an identity; a new session does once devenv shell works."
+    start_without_identity "the devenv evaluation of $tree failed" \
+      "Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed, so nothing resolved an identity; a new session does once devenv shell works."
   elif [[ -n $previous ]]; then
     context "The devenv evaluation of $tree failed, so Bash commands there keep its previous devenv environment until a devenv file changes. Run devenv shell there to see why."
   else
@@ -154,12 +191,13 @@ replace_atomically "$file" "$header"$'\n'"$env"
 say "exported the devenv environment of $tree through $how"
 [[ $event == SessionStart ]] || exit 0
 
-identity_lines="" message=""
+identity_lines="" message="" why_none="the devenv environment of $tree names no agent-identity command"
 identity=$(
   eval "$env" >/dev/null 2>&1
   printf '%s' "${LYNGON_AGENT_IDENTITY-}"
 )
 if [[ -n $identity ]]; then
+  why_none="its agent-identity command resolved none for $tree"
   stderr=$(mktemp)
   if identity_lines=$("$identity" session --root "$tree" 2>"$stderr"); then
     message=$(<"$stderr")
@@ -170,4 +208,8 @@ if [[ -n $identity ]]; then
   rm -f "$stderr"
 fi
 replace_atomically "$CLAUDE_ENV_FILE" "$env_lines${identity_lines:+$'\n'$identity_lines}"
-[[ -z $message ]] || context "$message"
+if [[ -z $identity_lines ]]; then
+  start_without_identity "$why_none" "$message"
+elif [[ -n $message ]]; then
+  context "$message"
+fi
