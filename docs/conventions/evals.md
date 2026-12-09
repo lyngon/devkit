@@ -211,6 +211,10 @@ A case proves a change only when it scores the same in every run, so write it to
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
 - When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each. Count only the runs whose `evidence` in the result is that reply, since the agent drops a line now and then.
+  The help of the harness lists `--model` as the model of all cases and `--judge-model` as the model of the judge, with the default haiku (Claude Code 2.1.336).
+  `compare-evals` has no option for the judge and hands the harness none.
+  So the judge of every start is haiku whatever model the cases run on, and a scratch case on a cheap model gets the judge of the real runs.
+  That `--model` leaves the judge on haiku is inferred from the help and not measured in a run.
 
 ## Compare a base commit with the working tree
 
