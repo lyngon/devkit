@@ -35,8 +35,6 @@ echo "probe ends"
 EOF
 )
 
-# A shell that sets no PYTHONPATH keeps the caller's, whose entries would
-# then count as the shell's own.
 status=0
 output=$(
   cd "$checkout" && env -u PYTHONPATH \
