@@ -182,6 +182,7 @@ let
         packages.pyjwt
         packages.cryptography
       ]))
+      pkgs.zsh
     ];
     text = ''exec "${config.devenv.root}/devenv/tests/agent-identity.sh" "$@"'';
   };

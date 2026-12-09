@@ -370,9 +370,12 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
         (f"url.{github.server}/.insteadOf", f"git@{github.host}:"),
         (f"url.{github.server}/.insteadOf", f"ssh://git@{github.host}/"),
     ]
-    lines = [export("GIT_CONFIG_COUNT", str(len(entries)))]
-    for number, (key, value) in enumerate(entries):
+    held = "${GIT_CONFIG_COUNT:-0}"
+    lines: list[str] = []
+    for offset, (key, value) in enumerate(entries):
+        number = f"$(({held} + {offset}))"
         lines += [export(f"GIT_CONFIG_KEY_{number}", key), export(f"GIT_CONFIG_VALUE_{number}", value)]
+    lines.append(f"export GIT_CONFIG_COUNT=$(({held} + {len(entries)}))")
     return lines
 
 
