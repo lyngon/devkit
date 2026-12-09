@@ -14,10 +14,22 @@ say() {
 }
 
 json_string() {
-  local text=$1
+  # In en_US.UTF-8 the range of the loop misses U+0009 to U+000D.
+  local LC_ALL=C text=$1 character escape
   text=${text//\\/\\\\}
   text=${text//\"/\\\"}
-  text=${text//$'\n'/\\n}
+  while [[ $text =~ [$'\001'-$'\037'] ]]; do
+    character=${BASH_REMATCH[0]}
+    case $character in
+      $'\b') escape='\b' ;;
+      $'\t') escape='\t' ;;
+      $'\n') escape='\n' ;;
+      $'\f') escape='\f' ;;
+      $'\r') escape='\r' ;;
+      *) printf -v escape '\\u%04x' "'$character" ;;
+    esac
+    text=${text//"$character"/"$escape"}
+  done
   printf '"%s"' "$text"
 }
 
