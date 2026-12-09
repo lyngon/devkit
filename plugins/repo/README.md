@@ -80,11 +80,18 @@ A hook that a plugin ships runs only the tools of the baseline option `lyngon.sc
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 Without `python3`, no Python hook of any plugin runs, and Claude Code treats each failed start as a non-blocking error and runs the call as if the hook did not exist.
 The `build` plugin's guard on OpenTofu commands that write is one of those hooks.
+Without `shfmt`, the `build` plugin's guard on OpenTofu commands refuses each command that names `tofu`, since it cannot parse a shell command.
 Without `pygmentize`, the `build` plugin's guard on the comment auditor refuses the auditor every edit inside a repository, since it cannot tell comments from code.
+Without `git`, `hooks/session-start.sh` does not fetch `origin` and does not say when a branch is behind or its upstream is gone.
+It also adds no `/.claude/worktrees/` line to `info/exclude`, and deletes no local branch whose changes the default branch of `origin` already holds.
+Without `git`, the `build` plugin's hook on the status marker sends back every message that ends with `🏁 Session complete`, since it cannot show that the checkout holds nothing that `origin` lacks.
 
 `hooks/script-tools-on-hook-path.sh` is a `SessionStart` hook that runs on bash alone, so it still runs when those tools are missing.
-In a session that starts in a working tree with both `.git` and a `devenv.nix`, at or above the launch directory, it looks for `python3`, `shfmt` and `pygmentize` on its PATH.
+In a session that starts in a working tree with both `.git` and a `devenv.nix`, at or above the launch directory, it looks for `python3`, `shfmt`, `pygmentize` and `git` on its PATH.
 When one is missing, it names it, says what goes without it and how to start a session that has it.
+When `python3` is missing, it leaves out what a Python hook does without another tool, since no Python hook runs.
+Its test takes each directory of the baseline's script tools off the PATH in turn, and fails when the hook then names no program of that directory.
+So a tool added to `lyngon.scriptTools` needs a row in the hook's table.
 It gives that text twice:
 
 - As `systemMessage`, which the CLI shows to the operator at start, after `SessionStart:startup says:`.

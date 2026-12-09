@@ -221,10 +221,6 @@ else
   done <<<"$actual"
 fi
 
-# The settings template of /repo:init enables `all` and every member by name:
-# Claude Code does not count a plugin installed with the bundle as enabled
-# when it checks what another plugin depends on (seen in Claude Code 2.1.278),
-# so the settings do not rely on the bundle to enable its members.
 settings_template=plugins/repo/skills/init/references/repo-files.md
 if [[ -f plugins/all/.claude-plugin/plugin.json && -f "$settings_template" ]]; then
   marketplace=$(jq -r '.name' "$manifest")

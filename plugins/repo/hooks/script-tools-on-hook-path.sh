@@ -7,31 +7,40 @@ while [[ -n $tree ]] && ! [[ -e $tree/.git && -f $tree/devenv.nix ]]; do
 done
 [[ -n $tree ]] || exit 0
 
+script_tools=(
+  python3 "No Python hook of a plugin runs, and Claude Code goes on as if it did not exist, the build plugin's guard on OpenTofu commands that write included." ""
+  shfmt "" "No hook can parse a shell command without shfmt, so the build plugin's guard on OpenTofu commands refuses each one that names tofu."
+  pygmentize "" "No hook can tell comments from code without pygmentize, so the build plugin's guard on the comment auditor refuses each edit it makes inside a repository."
+  git "Without git, the repo plugin's session-start hook does not fetch origin, does not say when a branch is behind or its upstream is gone, does not make git ignore .claude/worktrees/, and deletes no local branch whose changes are already in the default branch of origin." "The build plugin's hook on the status marker cannot show without git that the checkout holds nothing that origin lacks, so it sends back each message that ends with Session complete."
+)
+
+on_the_path() {
+  command -v "$1" >/dev/null
+}
+
 missing=()
-effects=()
-if ! command -v python3 >/dev/null; then
-  missing+=(python3)
-  effects+=("No Python hook of a plugin runs, and Claude Code goes on as if it did not exist, the build plugin's guard on OpenTofu commands that write included.")
-fi
-if ! command -v shfmt >/dev/null; then
-  missing+=(shfmt)
-  ((${#effects[@]} > 0)) || effects+=("No hook can parse a shell command without shfmt, so the build plugin's guard on OpenTofu commands refuses each one that names tofu.")
-fi
-if ! command -v pygmentize >/dev/null; then
-  missing+=(pygmentize)
-  [[ ${missing[0]} == python3 ]] || effects+=("No hook can tell comments from code without pygmentize, so the build plugin's guard on the comment auditor refuses each edit it makes inside a repository.")
-fi
+effects=""
+for ((row = 0; row < ${#script_tools[@]}; row += 3)); do
+  tool=${script_tools[row]}
+  without_it=${script_tools[row + 1]}
+  python_hooks_without_it=${script_tools[row + 2]}
+  ! on_the_path "$tool" || continue
+  missing+=("$tool")
+  effects+=${without_it:+ $without_it}
+  ! on_the_path python3 || effects+=${python_hooks_without_it:+ $python_hooks_without_it}
+done
 ((${#missing[@]} > 0)) || exit 0
 
-case ${#missing[@]} in
-  1) names="${missing[0]} is" ;;
-  2) names="${missing[0]} and ${missing[1]} are" ;;
-  *) names="${missing[0]}, ${missing[1]} and ${missing[2]} are" ;;
-esac
-effect=${effects[*]}
+last=$((${#missing[@]} - 1))
+if ((last == 0)); then
+  names="${missing[0]} is"
+else
+  printf -v names '%s, ' "${missing[@]:0:last}"
+  names="${names%, } and ${missing[last]} are"
+fi
 cause="$names missing from the PATH that Claude Code gives its hooks. That is the PATH the session started with, which lacks the repository's devenv environment, and the environment that Bash commands get never reaches a hook."
 remedy="A session started from a shell where the repository's devenv environment is loaded runs them. In VS Code, close the window and open the repository with code . from such a shell, because the Claude Code extension keeps the first PATH it reads in a window."
 
 printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' \
-  "$cause $effect $remedy" \
-  "$cause $effect Tell the operator in your first reply. $remedy"
+  "$cause$effects $remedy" \
+  "$cause$effects Tell the operator in your first reply. $remedy"

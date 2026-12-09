@@ -116,7 +116,7 @@ Users without direnv get activation from `devenv hook <shell>` in their own shel
 
 ## Package files
 
-A package's `devenv.nix` (`apps/{name}/devenv.nix`, `libs/{name}/devenv.nix`, `infra/environments/{name}/devenv.nix`) holds its tasks, its own hooks and its processes.
+The `devenv.nix` of a package (`apps/{name}/devenv.nix`, `libs/{name}/devenv.nix`), of an infra module or of an environment (`infra/environments/{name}/devenv.nix`) holds its tasks, its own hooks and its processes.
 It never enables a language; the workspace at the root owns the language, the lockfile and the environment.
 Nor does it enable a stock hook (`ruff`, `terraform-format`); those are enabled once in the root `devenv.nix` and run on the whole repository.
 Hooks are repository-wide in devenv and a hook's `files` holds one pattern, so two packages scoping the same hook fail evaluation with conflicting definition values.
