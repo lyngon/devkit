@@ -208,8 +208,9 @@ for shell in bash zsh; do
     "$operator_alone|password=ghs_minted_77"
 done
 
+ends_the_hook_before_it_runs_find_which_this_test_does_not_declare='unset CLAUDE_ENV_FILE'
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
-session_start_without_identity='CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
+session_start_without_identity=$ends_the_hook_before_it_runs_find_which_this_test_does_not_declare'; CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
 context_of_a_session_started_under() {
   read_back bash "$1" "$session_start_without_identity" session_start_hook="$session_start_hook"
 }
