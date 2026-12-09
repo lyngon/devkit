@@ -194,8 +194,9 @@ A case proves a change only when it scores the same in every run, so write it to
   A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
   `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
   It also writes rule files under `.claude/rules/` and, as `/repo:add-package` does, the `.claude/CLAUDE.md` of a package.
-  One run refused a `Write` to `.claude/rules/heights.md`, and another run refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`, each with the message `Permission to use Write has been denied because Claude Code is running in don't ask mode` (measured on Claude Code 2.1.336, in one run each on haiku).
-  The second call named its file by that relative path, and no run measured it with an absolute one.
+  One run refused a `Write` to `.claude/rules/heights.md`.
+  Two runs refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`, one whose call named the file by that relative path and one whose call named it by its absolute path in the working directory of the run.
+  Each of the three calls got the message `Permission to use Write has been denied because Claude Code is running in don't ask mode`, and its file did not exist after the run (measured on Claude Code 2.1.336, in those three runs on haiku).
   A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
   What a refused `Write` would have written is therefore not verified by a case.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
