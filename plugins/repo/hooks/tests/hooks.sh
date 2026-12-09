@@ -88,7 +88,7 @@ if [[ -n "${STUB_IDENTITY_NO_LINES-}" ]]; then
 fi
 echo "export GIT_AUTHOR_NAME='app[bot]'"
 echo "export GH_TOKEN=\"\$(echo minted)\""
-printf 'Agent identity: agents act as "app[bot]".\nThe second line.\n' >&2
+[[ -n "${STUB_IDENTITY_NO_MESSAGE-}" ]] || printf 'Agent identity: agents act as "app[bot]".\nThe second line.\n' >&2
 EOF
 chmod +x "$stub_identity"
 identity_script=$tmp/direnv-export-identity.sh
@@ -379,6 +379,12 @@ check "agent identity through direnv: the same lines and message" \
   equals "$(tail -n 1 "$project/env-file.sh")|$(grep -c additionalContext <<<"$out")" 'export GH_TOKEN="$(echo minted)"|1'
 
 project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_NO_MESSAGE=1
+# shellcheck disable=SC2016  # the expected line holds the command substitution unexpanded
+check "agent-identity prints lines and no message: the environment file ends with the lines, and the session gets no context" \
+  equals "$(tail -n 1 "$project/env-file.sh")|$code|$out" 'export GH_TOKEN="$(echo minted)"|0|'
+
+project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_FAIL=1
 check "agent identity fails: GitHub is closed to the session" \
   equals "$(tail -n 1 "$project/env-file.sh")" "export GH_TOKEN='agent-identity-failed'"
@@ -452,6 +458,11 @@ rm "$project/devenv.nix"
 run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}"
 check "no devenv.nix in a session that inherited an App: the context names the bot" \
   equals "$out" "$(inherited_app_context "no git working tree with a devenv.nix holds $project")"
+run_hook "$project" "$project" PreToolUse:Bash
+of_the_operator="$code|$out|$err"
+run_hook "$project" "$project" PreToolUse:Bash "${inherited_app[@]}"
+check "no devenv.nix at PreToolUse, which runs before every command: a session that inherited an App gets what a session that the operator started gets, nothing" \
+  equals "of the operator $of_the_operator; with an inherited App $code|$out|$err" "of the operator 0||; with an inherited App 0||"
 
 failed_evaluation_with() {
   project=$(new_project)
@@ -524,6 +535,9 @@ check "an inherited App under a GIT_CONFIG_COUNT that is a word: exits 0 with th
 failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=08
 check "an inherited App under a GIT_CONFIG_COUNT of 08: exits 0 with the context of a session that the operator started, and bash reports no error" \
   equals "$code|$out|$err" "0|$operator_context_after_a_failed_evaluation|repo plugin: kept the previous devenv environment of $project, because the evaluation failed; run devenv shell there to see why"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1
+check "an App's credential helper in the entry at GIT_CONFIG_COUNT, which git does not read: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
 failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1000
 check "an inherited App under a GIT_CONFIG_COUNT of four digits: the context of a session that the operator started" \
   equals "$out" "$operator_context_after_a_failed_evaluation"
