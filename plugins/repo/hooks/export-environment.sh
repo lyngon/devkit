@@ -13,22 +13,23 @@ say() {
   echo "repo plugin: $*" >&2
 }
 
+declare -A json_control_escapes=(
+  [$'\x01']='\u0001' [$'\x02']='\u0002' [$'\x03']='\u0003' [$'\x04']='\u0004'
+  [$'\x05']='\u0005' [$'\x06']='\u0006' [$'\x07']='\u0007' [$'\b']='\b'
+  [$'\t']='\t' [$'\n']='\n' [$'\x0b']='\u000b' [$'\f']='\f'
+  [$'\r']='\r' [$'\x0e']='\u000e' [$'\x0f']='\u000f' [$'\x10']='\u0010'
+  [$'\x11']='\u0011' [$'\x12']='\u0012' [$'\x13']='\u0013' [$'\x14']='\u0014'
+  [$'\x15']='\u0015' [$'\x16']='\u0016' [$'\x17']='\u0017' [$'\x18']='\u0018'
+  [$'\x19']='\u0019' [$'\x1a']='\u001a' [$'\x1b']='\u001b' [$'\x1c']='\u001c'
+  [$'\x1d']='\u001d' [$'\x1e']='\u001e' [$'\x1f']='\u001f'
+)
+
 json_string() {
-  # In en_US.UTF-8 the range of the loop misses U+0009 to U+000D.
-  local LC_ALL=C text=$1 character escape
+  local text=$1 character
   text=${text//\\/\\\\}
   text=${text//\"/\\\"}
-  while [[ $text =~ [$'\001'-$'\037'] ]]; do
-    character=${BASH_REMATCH[0]}
-    case $character in
-      $'\b') escape='\b' ;;
-      $'\t') escape='\t' ;;
-      $'\n') escape='\n' ;;
-      $'\f') escape='\f' ;;
-      $'\r') escape='\r' ;;
-      *) printf -v escape '\\u%04x' "'$character" ;;
-    esac
-    text=${text//"$character"/"$escape"}
+  for character in "${!json_control_escapes[@]}"; do
+    text=${text//"$character"/"${json_control_escapes[$character]}"}
   done
   printf '"%s"' "$text"
 }
