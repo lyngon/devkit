@@ -8,6 +8,7 @@ It changes when the purpose changes, not when the plan changes.
 **Lyngon devkit** is the shared foundation for software development at Lyngon: the reusable pieces a repository needs to work the Lyngon way.
 Today that is a Claude Code plugin marketplace (in-house skills, vendored third-party skills, pinned third-party plugins), the shared devenv module every repository imports, and the shared documents behind both.
 Other organizations and developers who adopt the Lyngon way, such as Lyngon's clients, can use it too, without anything only Lyngon holds.
+Its measure is the projects built with it, so a mechanism of the devkit is judged by what it does for those projects and by what it costs each of them.
 
 ## For whom
 
@@ -20,6 +21,7 @@ Other organizations and developers who adopt the Lyngon way, such as Lyngon's cl
 - A new repository set up with `/repo:init` looks and behaves like every other Lyngon repository.
 - Every skill and every baseline tool used at Lyngon is installed from here, never copy-pasted.
 - Every third-party piece listed here was read by a named person at a recorded commit.
+- A project built with the devkit does what its `INTENT.md` says, stays cheap to change when that intent changes, and reaches review without hand work that a tool could do.
 
 ## Failure means
 
@@ -39,6 +41,9 @@ Other organizations and developers who adopt the Lyngon way, such as Lyngon's cl
 ## Priorities
 
 - Lyngon's repositories over adopters' repositories.
+- What a project's `INTENT.md` says over a locally better idea.
+- Code that the next person can change over code that lands sooner.
+- A need that a run showed over a reversible risk that someone imagined.
 
 ## Horizon
 
