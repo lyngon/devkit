@@ -3,7 +3,7 @@
 Worktrees of crashed sessions, and worktrees the operator chose to keep, stay on disk until a person removes them, even when git sees nothing in them to keep.
 Their ignored files, such as `tmp/` and `.terraform/`, may hold the only copy of a handover, a work trace or a proposal.
 Claude Code already runs a worktree's life.
-It locks the worktree of a live session, and at an interactive exit it removes the worktree without asking when git sees nothing in it to keep, or offers to remove it.
+It locks the worktree of a live session, and at an interactive exit it removes the worktree without asking when the session has no `--name` and git sees nothing in the worktree to keep, or offers to remove it.
 On Claude Code 2.1.332, in 67 runs of `/exit` in a session without a conversation turn, it removed the worktree without asking in each of the 11 that had no `--name`, a clean `git status` and a branch with no commit of its own.
 An ignored file was in 6 of those 11 worktrees and was gone afterwards.
 In each of the other 56 runs, Claude Code asked.
