@@ -36,31 +36,60 @@ context() {
 # Claude Code runs a hook with the environment of the session's process, and the lines of an
 # agent identity reach Bash commands only. So the process holds an identity only when a command
 # of another session started this session.
-inherited_identity() {
-  local server=${GITHUB_SERVER_URL:-https://github.com} index key value helper=""
-  [[ ${GIT_CONFIG_COUNT-} =~ ^(0|[1-9][0-9]{0,2})$ ]] || return 0
-  for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
-    key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
-    [[ ${!key-} != "credential.${server%/}.helper" ]] || helper=${!value-}
-  done
-  if [[ ${GIT_AUTHOR_NAME-} =~ ^[A-Za-z0-9-]+\[bot\]$ && $helper == '!'*' git-credential --installation '* ]]; then
-    printf 'app %s' "$GIT_AUTHOR_NAME"
-  elif [[ ${GH_TOKEN-} == agent-identity-unavailable && $helper == '!'*' git-credential' ]]; then
-    printf closed
+inherited_git() {
+  local server=${GITHUB_SERVER_URL:-https://github.com} index key value emptied="" asked_first=""
+  while [[ $server == */ ]]; do server=${server%/}; done
+  # bash reads the value of a variable in arithmetic as an expression: a word there ends the hook
+  # under set -u, and a subscript runs a command.
+  if [[ ${GIT_CONFIG_COUNT-} =~ ^(0|[1-9][0-9]{0,2})$ ]]; then
+    for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
+      key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
+      [[ ${!key-} == "credential.$server.helper" ]] || continue
+      # git empties its list of helpers at an entry without a value and takes the first answer of
+      # the helpers after it (gitcredentials(7)). Without such an entry, the helpers of the
+      # operator's own configuration come first.
+      if [[ -z ${!value-} ]]; then
+        emptied=yes asked_first=""
+      elif [[ -n $emptied && -z $asked_first ]]; then
+        asked_first=${!value}
+      fi
+    done
+  fi
+  if [[ $asked_first == '!'*' git-credential --installation '* && ${GIT_AUTHOR_NAME-} == +([A-Za-z0-9-])'[bot]' ]]; then
+    echo "app $GIT_AUTHOR_NAME"
+  elif [[ $asked_first == '!'*' git-credential' ]]; then
+    echo refused
+  else
+    echo nothing
   fi
 }
 
+# The agent-identity command writes the first value where a declared App cannot serve, and this
+# hook writes the second where the command fails.
+inherited_gh() {
+  case ${GH_TOKEN-} in
+    agent-identity-unavailable | agent-identity-failed) echo rejected ;;
+    *) echo other ;;
+  esac
+}
+
 start_without_identity() {
-  local why=$1 context_of_an_operators_session=$2 inherited
-  inherited=$(inherited_identity)
-  case $inherited in
-    "app "*)
-      context "Agent identity: agents in this session act on GitHub as ${inherited#app }, a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator."
+  local why=$1 context_of_an_operators_session=$2 git gh
+  git=$(inherited_git) gh=$(inherited_gh)
+  case "${git%% *} $gh" in
+    "app other")
+      context "Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Tell the operator when it does, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
       ;;
-    closed)
+    "app rejected")
+      context "Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
+      ;;
+    "refused rejected")
       context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $why. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
       ;;
-    *)
+    "nothing rejected")
+      context "Agent identity: gh cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $why. Tell the operator, and never unset GH_TOKEN to act as them."
+      ;;
+    "refused other" | "nothing other")
       [[ -z $context_of_an_operators_session ]] || context "$context_of_an_operators_session"
       ;;
   esac
