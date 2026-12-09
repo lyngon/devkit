@@ -19,6 +19,10 @@ check() {
   fi
 }
 
+without_a_pythonpath_for_the_shell_to_inherit() {
+  env -u PYTHONPATH "$@"
+}
+
 in_the_shell=$(
   cat <<'EOF'
 echo "probe starts"
@@ -37,7 +41,7 @@ EOF
 
 status=0
 output=$(
-  cd "$checkout" && env -u PYTHONPATH \
+  cd "$checkout" && without_a_pythonpath_for_the_shell_to_inherit \
     "$devenv" shell -- bash -c "$in_the_shell" probe "$standard_library_module" "${hook_tool_modules[@]}" 2>&1
 ) || status=$?
 probe=$(sed -n '/^probe starts$/,/^probe ends$/p' <<<"$output")
