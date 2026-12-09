@@ -315,6 +315,11 @@ run_hook "$project" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
 check "failed evaluation of a tree whose path holds control characters: the context is one JSON string that escapes each character below U+0020 and keeps U+007F and the bytes of é" \
   equals "$code|$out" "0|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $tmp/"'backspace \b, tab \t, form feed \f, carriage return \r, U+0001 \u0001, U+001F \u001f, U+007F '$'\177'' and é'"/${project##*/} failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
 
+project=$(new_project "$tmp/"$'a backslash \\, a double quote " and U+0001 to U+001F without the newline \001\002\003\004\005\006\007\010\011\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037')
+run_hook "$project" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
+check "failed evaluation of a tree whose path holds a backslash, a double quote and each character below U+0020 but the newline: the context escapes each of them" \
+  equals "$code|$out" "0|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $tmp/"'a backslash \\, a double quote \" and U+0001 to U+001F without the newline \u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f'"/${project##*/} failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
+
 # devenv records the files it read under the physical path of the project.
 project=$(new_project)
 ln -s "$project" "$tmp/linked"
