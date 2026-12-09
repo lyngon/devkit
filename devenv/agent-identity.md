@@ -2,21 +2,22 @@
 
 In a repository that enables the Lyngon baseline, the agents of a Claude Code session act on GitHub as a GitHub App, not as you.
 GitHub then tells their issues, commits and pull requests from yours, and you can approve their pull requests.
-Every commit an agent makes names you as co-author, so it still counts on your contribution graph.
+The baseline's commit hook names you as co-author of every commit that an agent makes there, so the commit still counts on your contribution graph.
 
 Your machine declares the Apps it holds a key for, and the repository declares none.
 When a session starts, the `repo` plugin asks the baseline's `agent-identity` which App serves the repository.
 The answer is in the session's context, in one line that starts with "Agent identity:".
+A session that a command of another session starts can get another answer, which [Know the limits](#know-the-limits) explains.
 
 ## Check what a session does now
 
-In the repository, run:
+In your own shell in the repository, run:
 
 ```sh
 agent-identity session --root .
 ```
 
-The command prints the lines it gives a session, then its message.
+The command prints the lines it gives a session that you start, then its message.
 It acts on nothing.
 
 | Your machine and the repository | Agents act as |
@@ -27,6 +28,10 @@ It acts on nothing.
 | The repository sets `lyngon.agentIdentity.enable = false` | You |
 | `origin` is not on GitHub | You |
 | Apps are declared, and none can serve the repository | Nobody: GitHub refuses the session, and the message says why |
+
+The table answers for a session that you start.
+Run in a command of a session, `agent-identity` prints the same answer.
+A session that such a command starts keeps the identity of the first session wherever the table says "You", and its own "Agent identity:" line says so, as [Know the limits](#know-the-limits) explains.
 
 ## Use an App that already exists
 
@@ -97,11 +102,13 @@ The declaration takes effect in the next session.
 
 ## Turn agent identity off in a repository
 
-To let agents act as the operator in a repository, set this in its `devenv.nix`:
+To let the agents of a session that you start act as you in a repository, set this in its `devenv.nix`:
 
 ```nix
 lyngon.agentIdentity.enable = false;
 ```
+
+A session that a command of another session starts there keeps the identity of the session that started it.
 
 ## Fix a session that cannot reach GitHub
 
@@ -112,9 +119,19 @@ Each message names its cause, and the fix takes effect in a new session.
 - **The App holds a permission that its manifest template does not grant**: an owner of the App takes the permission back in the App's settings. To grant it on purpose, change the template in the devkit first.
 - **GitHub could not be reached**, or answered with an error: start a new session once GitHub answers.
 - **`XDG_RUNTIME_DIR` is not set**: start Claude Code from a login session, which sets it.
+- **The session inherited a `GH_TOKEN` that GitHub rejects**: a command of a session that could not reach GitHub started this one.
+  Fix the first session by its own message, start a new one, and start this session again from there.
 
 ## Know the limits
 
 - It is not a sandbox. An agent runs as you, and can read the App's key and your own token. The identity catches honest mistakes and records who did what.
 - A command you run in the session with `!` runs in the session's shell, so it acts as the App.
+- A session that a command of the session starts, such as a headless `claude` that an agent runs, inherits the session's identity, because an agent that an agent started stays an agent.
+  Where its own start resolves an App, that App acts.
+  Where its own start sets up no identity (a row that says "You" above, a repository without `devenv.nix`, a devenv evaluation that fails), it keeps what it inherited.
+  Its "Agent identity:" line then names the bot of the first session's App, or says that agents cannot reach GitHub when the first session could not.
+- In a session that keeps an inherited App, git still gets a new token from the App whenever it needs one.
+  `gh` keeps the token that the session inherited, which nothing renews, so `gh` fails once that token expires.
+- The commits of such a session name you as co-author only in a repository where the baseline's commit hook runs.
+  A repository without the baseline has no such hook, and neither has one that turned agent identity off.
 - A token serves the repository's owner only. From a client's repository, an agent cannot reach a repository of another owner.

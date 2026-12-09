@@ -269,6 +269,10 @@ A nested `claude -p` that names a plugin with `--plugin-dir` also loads the copy
 env -u CLAUDE_CODE_PLUGIN_DIRS claude -p "<prompt>" --plugin-dir "<plugin directory>"
 ```
 
+The nested session inherits the agent identity of the session whose command starts it.
+Where its own start sets up no identity, as in a scratch repository without `devenv.nix`, its commands still act as that session's App, and its `gh` keeps a token that nothing renews.
+When the nested session loads the `repo` plugin, its context names the bot ([devenv/agent-identity.md](devenv/agent-identity.md#know-the-limits)).
+
 ### Evals
 
 The eval cases of a plugin lie under `plugins/<plugin>/evals/`, and which changes owe one is in [a-skill-change-owes-an-eval.md](.claude/rules/a-skill-change-owes-an-eval.md).

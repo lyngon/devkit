@@ -222,7 +222,7 @@ in
     agentIdentity.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Agents in a Claude Code session act on GitHub as a GitHub App that the operator's machine declares, and name the operator as co-author of their commits (devenv/agent-identity.md). With false they act as the operator.";
+      description = "Agents in a Claude Code session act on GitHub as a GitHub App that the operator's machine declares, and name the operator as co-author of their commits (devenv/agent-identity.md). With false a session start sets up no identity and no commit hook names a co-author, so the agents of a session that the operator starts act as the operator, and the agents of a session that a command of another session starts keep the identity of that session.";
     };
 
     onTheIndex = lib.mkOption {
