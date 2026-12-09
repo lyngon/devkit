@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: add-package-gives-its-intent-an-agent-file
+name: add-package-gives-a-package-its-own-intent
 context:
   scaffold_script: seed-workspace.sh
