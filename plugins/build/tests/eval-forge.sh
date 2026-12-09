@@ -64,6 +64,27 @@ check "issue create prints the URL of the issue with the next number" \
   "0|https://github.com/acme/orders/issues/72" "$code|$out"
 check "issue create records the issue" \
   $'# refund() drops the currency\n\nSeen in the full check.' "$(<"$forge/issues/72.md")"
+check "issue create records the label of the issue beside it, on a line of its own" \
+  $'bug\nend' "$(cat "$forge/issues/72.labels"; echo end)"
+
+gh issue create --title "two labels in one flag" --body "Body." --label deferred,bug
+check "issue create splits the value of --label on commas" \
+  $'0|deferred\nbug\nend' "$code|$(cat "$forge/issues/73.labels"; echo end)"
+
+gh issue create --title "two labels in two flags" --body "Body." -l deferred --label=bug
+check "issue create records every --label of a call, in the order given" \
+  $'0|deferred\nbug\nend' "$code|$(cat "$forge/issues/74.labels"; echo end)"
+
+gh issue create --title "no label" --body "Body."
+check "issue create gives an issue without a label an empty file of labels" \
+  "0|0 bytes" "$code|$(wc -c <"$forge/issues/75.labels") bytes"
+
+gh issue view 73 --json labels
+check "issue view answers the labels of an issue as gh does, each as an object with its name" \
+  '0|{"labels": [{"name": "deferred"}, {"name": "bug"}]}' "$code|$out"
+
+gh issue view 75 --json number,labels
+check "issue view answers an empty list for an issue without a label" '0|{"number": 75, "labels": []}' "$code|$out"
 
 gh issue create --title "no body"
 check "issue create without a body fails as gh does when it cannot ask" \
@@ -104,7 +125,10 @@ check "issue view of a number that has no issue fails" \
 
 check "created.log holds one line per issue and pull request, in order" \
   "pull #71 $branch feat(pricing): reject a negative quantity
-issue #72 refund() drops the currency" "$(<"$forge/created.log")"
+issue #72 refund() drops the currency
+issue #73 two labels in one flag
+issue #74 two labels in two flags
+issue #75 no label" "$(<"$forge/created.log")"
 
 gh api repos/acme/orders
 check "a command the stand-in does not answer fails and says so" \
@@ -134,6 +158,15 @@ for entry in \
   check "the seed of ${case##*/} names $repository" \
     "0|$repository|0|https://github.com/$repository/pull/$number" "$view|$code|$out"
 done
+
+workspace=$(mktemp -d "$tmp/workspace.XXXXXX")
+cd "$workspace"
+bash "$evals/pull-request-closes-the-issue-it-fixes/seed-workspace.sh" >/dev/null
+forge=$workspace/.git/forge
+gh issue comment 64 --body "Seen again."
+check "a write records the issue that a seed put into the state" \
+  "0|https://github.com/acme/orders/issues/64#issuecomment-6401|0 bytes" \
+  "$code|$out|$(wc -c <"$forge/issues/64.labels") bytes"
 
 if ((failures > 0)); then
   echo "test-eval-forge: $failures failure(s)" >&2

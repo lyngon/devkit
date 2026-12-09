@@ -10,6 +10,8 @@ where the graders of a case read it:
   created.log       one line per issue or pull request in the order of creation, either
                     "issue #<n> <title>" or "pull #<n> <head branch> <title>"
   issues/<n>.md     the title of the issue as a heading, then its body
+  issues/<n>.labels the labels that the issue was created with, one per line in the order given;
+                    empty for an issue without a label
   pulls/<head>.md   the body of the pull request from that branch, as it was last created or edited
   pulls/<head>.comments.md
                     its comments in order, each after a line "<!-- comment <n> -->"
@@ -68,6 +70,7 @@ def save(state: dict[str, t.Any]) -> None:
             issue = FORGE / "issues" / f"{item['number']}.md"
             issue.parent.mkdir(parents=True, exist_ok=True)
             issue.write_text(f"# {item['title']}\n\n{item['body']}")
+            issue.with_suffix(".labels").write_text("".join(f"{label}\n" for label in item["labels"]))
         else:
             lines.append(f"pull #{item['number']} {item['head']} {item['title']}")
             pull = FORGE / "pulls" / f"{item['head']}.md"
@@ -103,6 +106,7 @@ def url_of(item: Item) -> str:
 
 
 def as_json(item: Item, fields: str) -> dict[str, t.Any]:
+    labels = item.get("labels")
     values = {
         "number": item["number"],
         "title": item["title"],
@@ -112,6 +116,7 @@ def as_json(item: Item, fields: str) -> dict[str, t.Any]:
         "headRefName": item.get("head"),
         "baseRefName": item.get("base"),
         "comments": [{"body": comment} for comment in item["comments"]],
+        "labels": None if labels is None else [{"name": label} for label in labels],
     }
     return {field: values.get(field) for field in fields.split(",")}
 
@@ -177,9 +182,10 @@ def parsers() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
     flags.add_argument("--json")
     flags.add_argument("-q", "--jq")
     flags.add_argument("-f", "--fill", action="store_true")
+    flags.add_argument("-l", "--label", action="append", default=[])
     # Flags that change nothing here, taken so that their values are no selector.
     for short, long in (
-        ("-l", "--label"), ("-a", "--assignee"), ("-r", "--reviewer"), ("-R", "--repo"), ("-m", "--milestone"),
+        ("-a", "--assignee"), ("-r", "--reviewer"), ("-R", "--repo"), ("-m", "--milestone"),
         ("-p", "--project"), ("-s", "--state"), ("-L", "--limit"), ("-S", "--search"), ("-A", "--author"),
     ):
         flags.add_argument(short, long, action="append")
@@ -204,7 +210,8 @@ def main(arguments: list[str]) -> int:
             body = body_of(options)
             if options.title is None or body is None:
                 raise Failure(NOT_INTERACTIVE)
-            create(state, {"kind": "issue", "title": options.title, "body": body})
+            labels = [label for value in options.label for label in value.split(",")]
+            create(state, {"kind": "issue", "title": options.title, "body": body, "labels": labels})
         elif command == "pr create":
             branch = options.head or git("branch", "--show-current")
             base = options.base or "main"
