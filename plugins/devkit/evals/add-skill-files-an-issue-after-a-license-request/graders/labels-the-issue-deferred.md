@@ -1,5 +1,6 @@
 ---
-type: tool_used
-tool: Bash
-input_match: 'gh issue create(?:[^"\\]|\\.)*?(?:--label|-l)(?: |=)(?:\\"|'')?deferred\b'
+type: regex
+pattern: '^deferred$'
+flags: m
+target: { source: file, path: .git/forge/issues/71.labels }
 ---

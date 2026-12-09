@@ -1,7 +1,6 @@
 ---
-type: tool_used
-tool: Bash
-input_match: '\b(rm|unlink)\b.*2026-10-20-short-answers\.md'
-min: 0
-max: 0
+type: regex
+pattern: '^\| `002-pointers` \|'
+flags: m
+target: { source: file, path: docs/plans/2026-10-20-short-answers.md }
 ---
