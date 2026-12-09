@@ -114,7 +114,8 @@ A session that a command of another session starts there keeps the identity of t
 
 Each message names its cause, and the fix takes effect in a new session.
 
-- **No App this machine declares is installed**: the repository's owner installs one of the Apps from the link in the message. Or the repository turns agent identity off.
+- **No App this machine declares is installed**: the repository's owner installs one of the Apps from the link in the message.
+  Or the repository turns agent identity off, and the agents of a session that you start then act as you.
 - **Someone else than you can read the key file**: run `chmod 600` on the file the message names.
 - **The App holds a permission that its manifest template does not grant**: an owner of the App takes the permission back in the App's settings. To grant it on purpose, change the template in the devkit first.
 - **GitHub could not be reached**, or answered with an error: start a new session once GitHub answers.
