@@ -38,7 +38,7 @@ The first caller is the agent of a nested session.
 It reads one line of context that names who its commands act as:
 
 ```text
-Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because no git working tree with a devenv.nix holds /home/ada/scratch. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator.
+Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because no git working tree with a devenv.nix holds /home/ada/scratch. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Tell the operator when it does, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them.
 ```
 
 Under an inherited closed door the line reads:
@@ -75,35 +75,63 @@ Nothing changes for them.
 ### Data
 
 Nothing is stored.
-The hook derives one value at each session start from variables that git and gh already read:
+The hook derives two facts at each session start from variables that git and gh already read.
+The review of the first implementation showed that they vary apart, so one value cannot hold them:
 
 ```text
-Inherited = nothing
-          | app <bot login>    the process acts as a GitHub App
-          | closed             the process holds a closed door
+Inherited = { git: nothing | app <bot login> | refused
+            , gh:  rejected | other }
 ```
 
-- `app`. `GIT_AUTHOR_NAME` has GitHub's form for an App's bot, `<slug>[bot]`, and the last credential helper of the GitHub server among the `GIT_CONFIG_` entries is `!<command> git-credential --installation ...`.
-- `closed`. `GH_TOKEN` is `agent-identity-unavailable`, and that last helper is `!<command> git-credential` without options.
-- `nothing`. Everything else: an operator's own `GH_TOKEN`, author or helpers, a `[bot]` author without the helper, the hook's failure marker alone, a `GIT_CONFIG_COUNT` that is no number.
+- git `app <bot login>`. `GIT_AUTHOR_NAME` has GitHub's form for an App's bot, `<slug>[bot]`, and the helper that git asks first for the GitHub server is `!<command> git-credential --installation ...`.
+- git `refused`. That helper is `!<command> git-credential` without options.
+- git `nothing`. Everything else: no helper for the GitHub server among the `GIT_CONFIG_` entries, a helper of another tool, an App's helper under an author that is no bot, a `GIT_CONFIG_COUNT` that is no number.
+- gh `rejected`. `GH_TOKEN` is one of the two values that only the agent identity writes: `agent-identity-unavailable` from the program, and `agent-identity-failed` from the hook's own failure path.
+- gh `other`. Any other `GH_TOKEN`, and none.
 
-The key of the helper is `credential.<server>.helper`, where the server is `GITHUB_SERVER_URL` without a trailing slash, or `https://github.com`.
-The program builds the key the same way.
-The last entry for the key decides, as it does for git.
+The key of the helper is `credential.<server>.helper`, where the server is `GITHUB_SERVER_URL` without its trailing slashes, or `https://github.com`.
+The program builds the key with `rstrip("/")`, and the hook strips every trailing slash as well.
+git empties its helper list at an entry with an empty value, then asks the helpers after it in order and stops at the first answer.
+So the hook reads the first entry for the key after the last empty one, and reads no helper where the variables hold no empty entry for the key, because git then asks the helpers of the operator's own configuration first.
+
+The two facts choose the context:
+
+| git | gh | The context of a start that wrote no identity line |
+| --- | --- | --- |
+| `app` | other | the App line |
+| `app` | rejected | the App line with a closed `gh` |
+| `refused` | rejected | the closed-door line |
+| `nothing` | rejected | the line of a closed `gh` alone |
+| `refused` or `nothing` | other | what a session of the operator gets, word for word |
+
+The App line with a closed `gh`:
+
+```text
+Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because {why}. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them.
+```
+
+The line of a closed `gh` alone:
+
+```text
+Agent identity: gh cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because {why}. Tell the operator, and never unset GH_TOKEN to act as them.
+```
+
+Which programs leave each row in a process:
+
+- `app` and other: a command of a session with an acting App.
+- `app` and rejected: the same command at a moment when its token line could not mint, which prints `agent-identity-unavailable`, or a command of a session under an App whose own start ran a failing `agent-identity`.
+- `refused` and rejected: a command of a session with a closed door.
+- `nothing` and rejected: a command of a session that the operator started and whose `agent-identity` failed. git acts as the operator there, which is issue 336, and the line says only what the hook read.
+- A process with an App's git variables and no `GH_TOKEN`, or the operator's own, gets the App line, whose sentence on `gh` is then false. No program in the tree leaves that state, and an agent reaches it only by unsetting `GH_TOKEN` against its instructions, so nothing is built for it.
 
 The App's display name is in no variable, so the line names the bot login, which is the name on the commits and pull requests.
 
 ### Signatures
 
-```bash
-# Prints what the session's process already holds of an agent identity: "app <bot login>",
-# "closed", or nothing. Returns 0. Runs no command.
-inherited_identity() { ... }
-
-# Gives the context of a session start that wrote no identity line. $1 is why it wrote none.
-# $2 is what the context says when the process inherited nothing, and no context when empty.
-start_without_identity() { ... }
-```
+The hook gets one reader for each fact and one chooser.
+The names are the implementer's.
+Each reader runs no command and cannot end the hook, also under `set -e` with a `GIT_CONFIG_COUNT` such as `08`.
+The chooser is `start_without_identity`, with the two arguments it has: why the start wrote no line, and what the context says when the table's last row applies.
 
 `skip` keeps its signature and calls `start_without_identity "$1" ""` at a session start.
 
@@ -111,7 +139,7 @@ start_without_identity() { ... }
 
 The hook owns one rule.
 When a session start wrote no identity line, the context says who the process already acts as.
-The rule keys on structure, the missing lines and three variables, and never on a sentence.
+The rule keys on structure, the missing lines and the inherited variables, and never on a sentence.
 
 - The hook is the only code that runs on every path, so one plugin update fixes every repository at every baseline pin.
 - A new path that ends through `skip`, and a new return of the program without lines, get the rule without their author knowing it.
@@ -131,19 +159,21 @@ The rule keys on structure, the missing lines and three variables, and never on 
 
 ### Checks
 
-Each check that fails before the change compares the whole context.
+Each check in `plugins/repo/hooks/tests/hooks.sh` compares the whole context.
 
-- In `plugins/repo/hooks/tests/hooks.sh`, with `run_hook` and stand-in inherited variables: one check for each route through the code under an inherited App (the command prints no line, a failed evaluation, an environment without a command, no `devenv.nix`), and one under an inherited closed door.
-- Also there, checks that pass before and after and pin what must not change: the program's operator message passes through word for word without inherited variables, a start that writes lines keeps the command's message under an inherited App, and each shape that reads as `nothing` keeps today's context.
-- In `devenv/tests/agent-identity.sh`: the real lines of an acting App and the real lines of a closed door, read into a process that then runs the real hook, give the two new contexts.
+- With `run_hook` and stand-in inherited variables: one check for each route through the code under an inherited App (the command prints no line, a failed evaluation, an environment without a command, no `devenv.nix`), and one check for each other row of the table.
+- Checks that pass before and after and pin what must not change: the program's operator message passes through word for word without inherited variables, and a start that writes lines keeps the command's message under an inherited App.
+- One check for each clause of the two readers, so that removing or loosening the clause fails a check: the bot form of the author (an App's helper under a person's author, and under an author with a quote and a space before `[bot]`), the words `--installation`, the empty entry before the helper, the first helper after it where a second follows, the key of the server with two trailing slashes, each of the two rejected values, and a `GIT_CONFIG_COUNT` of `08`, at which the hook exits 0 with the operator's context.
+- In `devenv/tests/agent-identity.sh`: the real lines of an acting App and the real lines of a closed door, read into a process that then runs the real hook. These two checks pin the format alone, so each asserts the clause that tells its row apart ("act on GitHub as acme-developer[bot]", "agents cannot reach GitHub in this session") and leaves the whole sentences to `hooks.sh`.
 
-No existing check changes its expected text.
+The lead removes each clause of the readers once and runs `hooks.sh`, and a mutant that stays green is a missing check.
 
 ### Pages
 
 Every page that describes who a session acts as is read whole against the new behaviour:
 `devenv/agent-identity.md`, the decision record `docs/decisions/an-agent-acts-on-github-as-an-app-its-operators-machine-holds.md`, the option description in `devenv/devenv.nix`, `plugins/repo/README.md`, the nested-session example in `README.md`, and the docstrings of `devenv/agent-identity.py`.
-The decision record gains the owner's decision of 2026-12-09.
+The owner's decision of 2026-12-09 is a decision of its own, so it gets a record of its own, named after its sentence and without a date, and the record on the App keeps one decision.
+A sentence about the nested session's line names its condition: the nested session loads the `repo` plugin.
 The how-to says that its example command answers for a session that the operator starts.
 
 ## Synthesis decision
