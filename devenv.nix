@@ -597,7 +597,7 @@ in
     declared_tools_only ${lib.getExe testDocumentsHookWiring}
     declared_tools_only ${lib.getExe testCheckPullRequest} "$(command -v check-pull-request)"
     declared_tools_only ${lib.getExe testValidateStructure}
-    declared_tools_only ${lib.getExe testAgentIdentity} "$LYNGON_AGENT_IDENTITY"
+    declared_tools_only ${lib.getExe testAgentIdentity} "$LYNGON_AGENT_IDENTITY" "${config.devenv.root}/plugins/repo/hooks/export-environment.sh"
     declared_tools_only ${lib.getExe testHooksFollowTheirWorktree} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testMcpFileFollowsItsOption} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testFullCheckShowsWhatPassed} "$(command -v devenv)"
