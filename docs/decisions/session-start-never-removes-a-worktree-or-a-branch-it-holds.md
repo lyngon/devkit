@@ -8,7 +8,7 @@ On Claude Code 2.1.332, in 84 runs of `/exit` in the session that created the wo
 An ignored file was in 13 of those 24 worktrees and was gone afterwards.
 One conversation turn before `/exit`, in 9 of the 24 runs and in 4 of the 60, did not change whether Claude Code asked.
 In each of 4 more runs, 1 of them with a turn, a second session without `--name` that started with `--worktree <name>` entered the worktree of a killed session, in which git saw nothing to keep, and at `/exit` removed it without asking, with the ignored file in it.
-No run covered an ignored file that the session itself wrote with a tool, more than one turn, or a turn in a session that loads installed plugins and their hooks.
+No run covered an ignored file that the session itself wrote with a tool, more than one turn, or a session that loads installed plugins and their hooks.
 
 Session start may delete local branches whose changes are already in the default branch, but never one that a worktree holds.
 A worktree holds the branches that git refuses to delete because of it, such as the branch checked out in it and the branch it is rebasing.
