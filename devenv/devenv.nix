@@ -198,8 +198,10 @@ let
     '';
   };
 
-  # The program alone: its package carries Python's setup hook, which would put
-  # Pygments on PYTHONPATH, ahead of a repository's own Python environment.
+  # The program alone. devenv links the Python modules of each package of the
+  # shell into its profile, and a shell with languages.python imports from
+  # there, so the package would give a repository's Python a Pygments that its
+  # own environment never declared.
   pygmentize = pkgs.runCommand "pygmentize" { } ''
     mkdir -p "$out/bin"
     ln -s ${lib.getExe' pkgs.python3Packages.pygments "pygmentize"} "$out/bin/pygmentize"
@@ -325,6 +327,12 @@ in
     # option to override. At low priority, so that a repository's own package
     # keeps a name both provide, such as `python3`.
     packages = map lib.lowPrio cfg.scriptTools;
+
+    # Read by the setup hook of nixpkgs' Python. Without it the hook puts the
+    # modules of every Python package of the shell on PYTHONPATH, ahead of a
+    # repository's own Python environment, and devenv adds the package of each
+    # enabled git hook's tool to the shell.
+    env.dontAddPythonPath = lib.mkDefault "1";
 
     # An agent session sees only stderr and the output of a task with
     # showOutput, and devenv runs enterTest as a script, not as a task.
