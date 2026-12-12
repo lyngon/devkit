@@ -82,6 +82,8 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   For a hook that ended before it finished in another way, as when a signal ends it, the reason says that and no more.
   With such a line to give, the hook that died exits 0, which Claude Code's hooks reference calls the intended exit code of a hook that prints JSON.
   A hook that a signal ends keeps the status of the signal.
+  It can also end before it prints.
+  On 2026-12-12, under bash 5.3.15, with one SIGHUP to its process group it printed no context in 27 of 40 runs, and with one SIGTERM in 0 of 40.
   On 2026-12-12, one session without a login on Claude Code 2.1.337 also took the context of a session start hook that exited 1 and of one that exited 2, and the hook does not rely on that.
   On the same day, in three such sessions, that version ended a session start hook at its timeout with SIGTERM and dropped the context that the hook printed as it ended.
   Those sessions ran a stand-in hook.
