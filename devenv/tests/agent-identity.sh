@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-built=${1:?usage: agent-identity.sh <the agent-identity that the baseline builds>}
+usage="usage: agent-identity.sh <the agent-identity that the baseline builds> <the repo plugin's export-environment.sh>"
+built=${1:?$usage}
+session_start_hook=${2:?$usage}
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 program=$here/agent-identity.py
 manifest=$here/agent-app-manifest.json
@@ -206,6 +208,27 @@ for shell in bash zsh; do
     "$operator_alone|password=ghs_minted_77"
 done
 
+ends_the_hook_before_it_runs_find_which_this_test_does_not_declare='unset CLAUDE_ENV_FILE'
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+session_start_without_identity=$ends_the_hook_before_it_runs_find_which_this_test_does_not_declare'; CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
+context_of_a_session_started_under() {
+  read_back bash "$1" "$session_start_without_identity" session_start_hook="$session_start_hook"
+}
+check "a session that a command under the App's lines starts, without an identity of its own: the repo plugin's hook reads the lines and names the bot" \
+  grep -qF "act on GitHub as acme-developer[bot]" <<<"$(context_of_a_session_started_under "$tmp/exports.sh")"
+
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+entries_of_githubs_credential_helper='for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
+  key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
+  [[ ${!key} != credential.https://github.com.helper ]] || printf "%s=%s\n" "${!key}" "${!value}"
+done'
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+check "an acting App's lines keep the format that repo plugins installed apart from this program read: a bot as GIT_AUTHOR_NAME, an empty entry of GitHub's credential helper, and after it the helper with --installation" \
+  equals "$(read_back bash "$tmp/exports.sh" 'echo "GIT_AUTHOR_NAME=$GIT_AUTHOR_NAME"; '"$entries_of_githubs_credential_helper")" \
+  "GIT_AUTHOR_NAME=acme-developer[bot]
+credential.https://github.com.helper=
+credential.https://github.com.helper=!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem"
+
 built_out=$(cd "$repo" && env -i PATH="$PATH" HOME="$tmp/home" XDG_CONFIG_HOME="$config" XDG_RUNTIME_DIR="$session_runtime" \
   GITHUB_API_URL="$api" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$built" session --root "$repo" 2>/dev/null)
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
@@ -257,6 +280,14 @@ check "none installed: the message names each App's install link, the owner and 
 check "none installed: git gets no credential, and stops asking" \
   equals "$(printf '%s\n' "$out" >"$tmp/closed.sh" && env -i PATH="$PATH" HOME="$tmp/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_TERMINAL_PROMPT=0 bash --norc --noprofile -c 'source "$1"; printf "protocol=https\nhost=github.com\n\n" | git credential fill >/dev/null 2>&1 && echo filled || echo refused' bash "$tmp/closed.sh")" "refused"
+check "none installed, and a session that a command under the closed lines starts, without an identity of its own: the repo plugin's hook reads the lines and says that agents cannot reach GitHub" \
+  grep -qF "agents cannot reach GitHub in this session" <<<"$(context_of_a_session_started_under "$tmp/closed.sh")"
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+check "a closed door's lines keep the format that repo plugins installed apart from this program read: the GH_TOKEN that GitHub rejects, an empty entry of GitHub's credential helper, and after it the helper without options" \
+  equals "$(read_back bash "$tmp/closed.sh" 'echo "GH_TOKEN=$GH_TOKEN"; '"$entries_of_githubs_credential_helper")" \
+  "GH_TOKEN=agent-identity-unavailable
+credential.https://github.com.helper=
+credential.https://github.com.helper=!$wrapper git-credential"
 for shell in bash zsh; do
   check "none installed, an operator's own credential helpers, read back in $shell: git asks them before the lines, and after is refused and asks them nothing" \
     equals "$(asked_of_the_operator "$shell" /dev/null)|$(asked_of_the_operator "$shell" "$tmp/closed.sh")" \

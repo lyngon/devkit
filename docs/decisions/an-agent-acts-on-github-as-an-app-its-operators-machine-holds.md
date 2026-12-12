@@ -5,9 +5,10 @@ An agent session in a repository that enables the baseline therefore acts as a G
 Which bot acts depends on whose agent it is, so the machine declares its Apps and the repository declares none.
 Of the declared Apps installed on the repository, the one whose owner owns the repository acts, and otherwise the first in the machine's order.
 A repository may only turn agent identity off.
-When the machine declares no App, the repository turned it off, or `origin` is not on GitHub, the session keeps the operator's identity and says so.
+When the machine declares no App, the repository turned it off, or `origin` is not on GitHub, the session start sets up no identity, and a session that the operator started keeps the operator's identity and says so.
 When a declared App cannot serve the repository, the session's calls to GitHub fail and never fall back to the operator's token.
-Every commit the agent makes names the operator in a `Co-authored-by` trailer.
+Where git has the operator's `user.name` and `user.email`, the baseline's commit hook names the operator in a `Co-authored-by` trailer on every commit that an agent makes as the App.
+A session that a command of another session starts follows a decision of its own, [an-agent-that-an-agent-started-stays-an-agent.md](an-agent-that-an-agent-started-stays-an-agent.md).
 
 ## Considered options
 

@@ -53,6 +53,21 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   The hook then evaluates the tree the session starts in.
   It exports through `direnv export bash` when direnv has allowed `.envrc`, and otherwise from `devenv direnv-export`, keeping only the variables the devenv shell adds or changes.
   When the environment names the baseline's `agent-identity` command, it also appends the lines that make the session's agents act on GitHub as a GitHub App, and passes the command's message to the session as context; the devkit's `devenv/agent-identity.md` explains the rest.
+  A session start can also write no such line: the command printed none, the environment names no command, the evaluation failed, or the hook exported no environment.
+  The hook then reads two facts about the session's process, apart.
+  The first is who git asks for the credentials of the GitHub server.
+  Among the `GIT_CONFIG_` variables, the hook takes the first credential helper for that server after the last empty entry, because git empties its list of helpers at an empty entry and takes the first answer after it.
+  Where no empty entry precedes a helper, git asks the operator's own helpers first, and the hook takes none.
+  A helper of the form `!<command> git-credential --installation ...`, under a bot (`<slug>[bot]`) as `GIT_AUTHOR_NAME`, is an App's.
+  A helper `!<command> git-credential` without options is one that refuses.
+  The second fact is whether `GH_TOKEN` holds one of the two values that the agent identity writes and that GitHub rejects, `agent-identity-unavailable` and `agent-identity-failed`.
+  The process holds such values only when a command of another session started the session, since an identity's lines reach Bash commands and never a session's process.
+  Under an App's helper, the context names the bot, and beside a rejected `GH_TOKEN` it also says that `gh` cannot reach GitHub.
+  Under a helper that refuses beside a rejected `GH_TOKEN`, the context says that agents cannot reach GitHub.
+  Under a rejected `GH_TOKEN` beside neither helper, it says that `gh` cannot reach GitHub.
+  Each of these lines takes the place of the command's message.
+  Every other process gets the command's message, the line "agents act on GitHub as you, the operator" after a failed evaluation, and no line elsewhere.
+  The hook therefore knows the shape of the lines that `agent-identity` writes for an acting App and for a closed door, and the devkit's `devenv/tests/agent-identity.sh` runs the command's real lines through the hook.
   A startup or a resume drops the environments of the session's earlier process, because each one builds on the environment of the process that evaluated it.
   A compaction or `/clear` keeps them.
   It also deletes the environments of every session whose last start is more than a week old.
@@ -62,6 +77,7 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
 
 When an evaluation fails, commands in the tree keep its previous environment, or run without one when it had none, until a watched file changes.
 The hook says so on stderr and, before a command, in the session's context; it never fails the session or the command.
+After a failed evaluation at a session start, the context holds an "Agent identity:" line instead, because that start wrote no identity line.
 
 The hook evaluates before each command, and not on `CwdChanged` or `FileChanged`, because Claude Code fires no `CwdChanged`, `FileChanged` or `SessionStart` hook when a session moves between trees.
 `CLAUDE_PROJECT_DIR` stays at the tree the session started in, while a `PreToolUse` hook runs in the directory of the call.
