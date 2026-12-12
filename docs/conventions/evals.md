@@ -225,7 +225,7 @@ A case proves a change only when it scores the same in every run, so write it to
 - When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each.
   The agent does not always repeat the reply word for word, so count the votes twice and report both counts: over the runs whose `evidence` in the result is that reply, and over every run.
   Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
-  In the 7 scratch starts of issue 310 that had the agent repeat a reply, 12 of 193 runs did not repeat it word for word, and each of those 12 replies differs from its original only by one or both of the lines of equals signs that frame the reply in the prompt.
+  In the 8 scratch starts of issue 310 that had the agent repeat a reply, 12 of 194 runs did not repeat it word for word, and each of those 12 replies differs from its original only by one or both of the lines of equals signs that frame the reply in the prompt.
   3 of the 12 hold one real last reply of `approach-writes-the-design-and-stops` after one such line, with its ending as it was.
   `ends-on-one-question` failed those 3 runs, with 7 FAIL votes of 9, and passed the 7 runs that repeated the same reply word for word, with 0 FAIL votes of 21.
   So a line before the reply turned votes on how the reply ends, and the count over the runs word for word hid each of the 3 failures.
