@@ -5,4 +5,5 @@
 
 The design for issue 323 gave the session start hook one value for what a session inherits (nothing, an App, a closed door), read from the git author and the credential helper, and its line for an inherited App also said what `gh` holds.
 Two reviewers ran the hook with an App's git variables beside a `GH_TOKEN` that GitHub rejects, and the context said that `gh` works until its token runs out.
-The hook now reads what git asks and what `gh` holds apart, and chooses the line from both.
+The hook then read git and `gh` apart, with two values for `gh`, and its line for an App still said that `gh` uses the inherited token where `GH_TOKEN` was empty, which the review of pull request 346 showed.
+The choice is now a table that names every pair of three values each.
