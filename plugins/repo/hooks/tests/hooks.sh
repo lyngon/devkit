@@ -624,11 +624,12 @@ run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identit
 check "the environment file can no longer be written once agent-identity has printed its lines, in a session that inherited an App: exits 0, and the context names the bot that the session inherited" \
   equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
 
+hook_ended="the repo plugin's hook that sets one up ended before it finished"
 sigterm_from_timeout_after_half_a_second=(timeout --preserve-status --signal=TERM 0.5)
 project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_WAITS=1 "${sigterm_from_timeout_after_half_a_second[@]}"
-check "SIGTERM, which Claude Code sends a hook at its timeout, while devenv evaluates, in a session that inherited an App: the hook dies of the signal and prints no context, which Claude Code would drop" \
-  equals "$code|$out" "143|"
+check "SIGTERM, which Claude Code sends a hook at its timeout, while devenv evaluates, in a session that inherited an App: the hook dies of the signal, and the context names the bot and says that the hook ended before it finished" \
+  equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
 shell_hook_waits=$tmp/direnv-export-whose-shell-hook-waits.sh
 {
   cat "$devenv_script"
@@ -636,8 +637,8 @@ shell_hook_waits=$tmp/direnv-export-whose-shell-hook-waits.sh
 } >"$shell_hook_waits"
 project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SCRIPT="$shell_hook_waits" "${sigterm_from_timeout_after_half_a_second[@]}"
-check "SIGTERM while the shell hook of the devenv environment runs, where bash holds the status 1 of the test before it, in a session that inherited an App: the hook dies of the signal and prints no context" \
-  equals "$code|$out" "143|"
+check "SIGTERM while the shell hook of the devenv environment runs, where bash holds the status 1 of the test before it, in a session that inherited an App: the context gives the same reason, and no exit status of a hook that failed" \
+  equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
 
 # --- session-start.sh --------------------------------------------------------
 
