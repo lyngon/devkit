@@ -75,7 +75,7 @@ inherited_gh() {
   esac
 }
 
-identity_lines="" message="" why_no_identity="" this_run=unfinished
+identity_lines="" message="" why_no_identity="" this_run="ended before it finished"
 exit_status_that_claude_code_intends_for_a_hook_that_prints_json=0
 
 # When a signal ends bash, the status at exit is that of the last command, 0 or not, so the status
@@ -86,11 +86,9 @@ trap 'this_run="failed with exit status $?"' ERR
 tell_the_session_who_acts() {
   local git gh line=""
   [[ $event == SessionStart ]] || return 0
-  case $this_run in
-    finished) ;;
-    unfinished) return 0 ;;
-    *) identity_lines="" message="" why_no_identity="the repo plugin's hook that sets one up $this_run" ;;
-  esac
+  if [[ $this_run != finished ]]; then
+    identity_lines="" message="" why_no_identity="the repo plugin's hook that sets one up $this_run"
+  fi
   if [[ -n $identity_lines ]]; then
     line=$message
   else
