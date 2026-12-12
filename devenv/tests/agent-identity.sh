@@ -208,14 +208,17 @@ for shell in bash zsh; do
     "$operator_alone|password=ghs_minted_77"
 done
 
-ends_the_hook_before_it_runs_find_which_this_test_does_not_declare='unset CLAUDE_ENV_FILE'
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
-session_start_without_identity=$ends_the_hook_before_it_runs_find_which_this_test_does_not_declare'; CLAUDE_PLUGIN_DATA="$PWD" "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
+session_start_in_a_repository_without_devenv_nix='"$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
 context_of_a_session_started_under() {
-  read_back bash "$1" "$session_start_without_identity" session_start_hook="$session_start_hook"
+  local nested=$tmp/session-started-under-${1##*/}
+  read_back bash "$1" "$session_start_in_a_repository_without_devenv_nix" session_start_hook="$session_start_hook" \
+    CLAUDE_PLUGIN_DATA="$nested/plugin-data" CLAUDE_ENV_FILE="$nested/environment-file.sh"
 }
 check "a session that a command under the App's lines starts, without an identity of its own: the repo plugin's hook reads the lines and names the bot" \
   grep -qF "act on GitHub as acme-developer[bot]" <<<"$(context_of_a_session_started_under "$tmp/exports.sh")"
+check "the hook of that session start ran to its end, as at a real session start, and left the environment file" \
+  test -s "$tmp/session-started-under-exports.sh/environment-file.sh"
 
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 entries_of_githubs_credential_helper='for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
