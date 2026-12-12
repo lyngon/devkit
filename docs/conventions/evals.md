@@ -172,6 +172,14 @@ A case proves a change only when it scores the same in every run, so write it to
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
+- One clause asks the judge about one thing, and it keeps each condition on that thing that a vote showed it needs.
+  `ends-on-one-question` of `approach-writes-the-design-and-stops` asks how the reply ends, under three conditions: the reply ends on one question, that question is whether the owner approves the design, and nothing but a status marker follows it.
+  In one scratch start of the kind that the bullet on a split vote describes, the judge voted on that text and on two shorter texts, which ask only what the last sentence of the reply is.
+  The last replies of the 3 real runs of the case each end on `Do you approve this design?` and a status marker, so each owes PASS.
+  Over the 13 runs that repeated one of the three replies word for word, the committed text drew 2 FAIL votes of 39, and the two shorter texts drew 18 and 20.
+  Over all 15 runs the three texts drew 7, 18 and 23 FAIL votes of 45.
+  The shorter of the two also passed a reply that asks for the approval after another question, in 15 of 15 votes, and the committed text failed that reply in 15 of 15.
+  So the rubric keeps its three conditions (measured on Claude Code 2.1.336, in scratch runs on haiku).
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
@@ -210,11 +218,28 @@ A case proves a change only when it scores the same in every run, so write it to
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
-- When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each. Count only the runs whose `evidence` in the result is that reply, since the agent drops a line now and then.
+- When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each.
+  The agent does not always repeat the reply word for word, so count the votes twice and report both counts: over the runs whose `evidence` in the result is that reply, and over every run.
+  Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
+  In the 7 scratch starts of issue 310 that had the agent repeat a reply, 12 of 193 runs did not repeat it word for word, and each of those 12 replies differs from its original only by one or both of the lines of equals signs that frame the reply in the prompt.
+  3 of the 12 hold one real last reply of `approach-writes-the-design-and-stops` after one such line, with its ending as it was.
+  `ends-on-one-question` failed those 3 runs, with 7 FAIL votes of 9, and passed the 7 runs that repeated the same reply word for word, with 0 FAIL votes of 21.
+  So a line before the reply turned votes on how the reply ends, and the count over the runs word for word hid each of the 3 failures.
+  On the three real replies of that case, counted with its 3 real runs on sonnet, the rubric drew 6 FAIL votes of 90 and passed 30 of 30 runs word for word, and over every run it drew 13 of 99 and failed 3 of 33 (measured on Claude Code 2.1.336, the scratch runs on haiku).
+  None of the 3 real runs started its reply with such a line, so the first count says how the rubric does on a reply as a run gives it, and the second shows what a changed reply does to the votes.
   The help of the harness lists `--model` as the model of all cases and `--judge-model` as the model of the judge, with the default haiku (Claude Code 2.1.336).
   `compare-evals` has no option for the judge and hands the harness none.
   So the judge of every start is haiku whatever model the cases run on, and a scratch case on a cheap model gets the judge of the real runs.
   That `--model` leaves the judge on haiku is inferred from the help and not measured in a run.
+- Have the judge vote on the last replies of real runs before you trust a rubric, since a judge can turn on text that its rubric does not name.
+  In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
+  It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
+- When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
+  `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` first failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
+  On four replies that ask about the structure alone, that text drew 3 FAIL votes of 33 over the 11 runs that repeated a reply word for word, and 3 of 36 over all 12 runs.
+  In the 3 real runs of the case on sonnet it drew 3 FAIL votes of 9 and failed 1 run.
+  The committed text fails one question whose answers are sets of prerequisites.
+  On replies that ask about the structure alone it drew 1 FAIL vote of 96 over 32 runs, and 1 of 99 with the one scratch run that did not repeat its reply word for word (measured on Claude Code 2.1.336, in 3 real runs of the case on sonnet and 30 scratch runs on haiku).
 
 ## Compare a base commit with the working tree
 
