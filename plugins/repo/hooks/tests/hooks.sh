@@ -50,6 +50,7 @@ cat >"$stubs_devenv/devenv" <<'EOF'
 #!/usr/bin/env bash
 [[ "$*" == direnv-export && "${_DEVENV_CALLER-}" == direnv ]] || exit 2
 echo "• Running devenv:enterShell" >&2
+[[ -z "${STUB_DEVENV_WAITS-}" ]] || sleep 5
 [[ -z "${STUB_DEVENV_LOG-}" ]] || echo "$PWD" >>"$STUB_DEVENV_LOG"
 [[ -z "${STUB_DEVENV_TOUCH-}" ]] || touch "$STUB_DEVENV_TOUCH"
 [[ -z "${STUB_DEVENV_FAIL-}" ]] || exit 1
@@ -566,8 +567,8 @@ failed_evaluation_with "${rest[@]}"
 check "an inherited App whose empty entry has no value variable, where git itself stops: the hook exits 0 and reads the entry as empty, so the context names the bot" \
   equals "$code|$out" "0|$(inherited_app_context "$why")"
 
-failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=many
-check "an inherited App under a GIT_CONFIG_COUNT that is a word: exits 0 with the context of a session that the operator started" \
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=two
+check "an inherited App under a GIT_CONFIG_COUNT that is a word of three letters, as many as the digits that the hook reads: exits 0 with the context of a session that the operator started" \
   equals "$code|$out" "0|$operator_context_after_a_failed_evaluation"
 failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_COUNT=0+BASH_VERSINFO[\$(touch $tmp/the-count-ran-a-command)]"
 check "an inherited App under a GIT_CONFIG_COUNT that holds a command in a subscript: the command does not run, and the hook exits 0 with the context of a session that the operator started" \
@@ -622,6 +623,21 @@ run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identit
   CLAUDE_ENV_FILE="$project/nested-session/env-file.sh" STUB_IDENTITY_PUTS_A_FILE_AT="$project/nested-session" "${inherited_app[@]}"
 check "the environment file can no longer be written once agent-identity has printed its lines, in a session that inherited an App: exits 0, and the context names the bot that the session inherited" \
   equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
+
+sigterm_from_timeout_after_half_a_second=(timeout --preserve-status --signal=TERM 0.5)
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_WAITS=1 "${sigterm_from_timeout_after_half_a_second[@]}"
+check "SIGTERM, which Claude Code sends a hook at its timeout, while devenv evaluates, in a session that inherited an App: the hook dies of the signal and prints no context, which Claude Code would drop" \
+  equals "$code|$out" "143|"
+shell_hook_waits=$tmp/direnv-export-whose-shell-hook-waits.sh
+{
+  cat "$devenv_script"
+  echo "sleep 5"
+} >"$shell_hook_waits"
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SCRIPT="$shell_hook_waits" "${sigterm_from_timeout_after_half_a_second[@]}"
+check "SIGTERM while the shell hook of the devenv environment runs, where bash holds the status 1 of the test before it, in a session that inherited an App: the hook dies of the signal and prints no context" \
+  equals "$code|$out" "143|"
 
 # --- session-start.sh --------------------------------------------------------
 
