@@ -53,7 +53,7 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   The hook then evaluates the tree the session starts in.
   It exports through `direnv export bash` when direnv has allowed `.envrc`, and otherwise from `devenv direnv-export`, keeping only the variables the devenv shell adds or changes.
   When the environment names the baseline's `agent-identity` command, it also appends the lines that make the session's agents act on GitHub as a GitHub App, and passes the command's message to the session as context; the devkit's `devenv/agent-identity.md` explains the rest.
-  A session start can also write no such line: the command printed none, the environment names no command, the evaluation failed, the hook exported no environment, or the hook died because one of its commands failed.
+  A session start can also write no such line: the command printed none, the environment names no command, the evaluation failed, the hook exported no environment, or the hook died.
   When it exits, the hook then reads two facts about the session's process, apart.
   The first is the git identity that the process inherited.
   The hook reads it from the shape of the lines that `agent-identity` writes, also when sessions stack them, and not by git's rule for the helper that it asks.
@@ -78,12 +78,15 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   | Every other pair | | The command's message, the line "agents act on GitHub as you, the operator" after a failed evaluation, and no line elsewhere |
 
   Each line of the first five rows says why the start set up no identity of its own, and takes the place of the command's message.
-  For a hook that died, the reason is its exit status.
+  For a hook that died because one of its commands failed, the reason is its exit status.
+  For a hook that ended before it finished in another way, as when a signal ends it, the reason says that and no more.
   With such a line to give, the hook that died exits 0, which Claude Code's hooks reference calls the intended exit code of a hook that prints JSON.
+  A hook that a signal ends keeps the status of the signal.
   On 2026-12-12, one session without a login on Claude Code 2.1.337 also took the context of a session start hook that exited 1 and of one that exited 2, and the hook does not rely on that.
+  On the same day, in three such sessions, that version ended a session start hook at its timeout with SIGTERM and dropped the context that the hook printed as it ended.
+  Those sessions ran a stand-in hook.
+  That a session gets no line when this hook runs into its timeout is inferred from them, not measured.
   In a session that the operator started, a hook that dies gives no context and keeps its exit status.
-  A hook that a signal ends gives no context in any session, and ends with the status of the signal.
-  On 2026-12-12, in three sessions without a login, Claude Code 2.1.337 ended a session start hook at its timeout with SIGTERM and dropped the context that the hook printed as it ended.
   The hook therefore knows the shape of the lines that `agent-identity` writes for an acting App and for a closed door, and the devkit's `devenv/tests/agent-identity.sh` runs the command's real lines through the hook.
   A startup or a resume drops the environments of the session's earlier process, because each one builds on the environment of the process that evaluated it.
   A compaction or `/clear` keeps them.
