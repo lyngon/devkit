@@ -220,7 +220,7 @@ Every rule is an error; disable one only with a comment giving the reason.
 No `venvPath` or `venv`: basedpyright resolves installed packages through the active interpreter, which is the uv environment because `languages.python` sets `venv.enable`.
 Without it devenv syncs the environment but leaves the Nix interpreter active.
 `uv.sync.allPackages` installs every workspace member into the environment; without it `uv sync` installs only the root project, which depends on no member, and a test that imports its own package fails the hook.
-Set the option also in a repository that holds one project at its root and no workspace member, because `uv sync` installs the same packages there with it and without it, and the root `devenv.nix` then needs no change when the repository gets its first member.
+Set the option also in a repository that holds one project at its root and no workspace member, because `uv sync` installs the same packages there with it and without it, and the option is then already set when the repository gets its first member.
 A package's `pyproject.toml` has no `[tool.basedpyright]` table.
 
 It comes from nixpkgs, in the root `devenv.nix`: `packages = [ pkgs.basedpyright ];`.
