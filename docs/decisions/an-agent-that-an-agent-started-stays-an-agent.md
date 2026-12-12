@@ -2,8 +2,7 @@
 
 A session that a command of another session starts inherits that session's identity variables: the git author, the credential helper among the `GIT_CONFIG_` variables, and `GH_TOKEN`.
 Where its own start sets up no identity, the session keeps them, because an agent that an agent started never becomes the operator.
-Its agents then act as the App of the session that started it, or cannot reach GitHub when that session could not.
-When the session loads the `repo` plugin, its "Agent identity:" line names the bot, or says what cannot reach GitHub under a `GH_TOKEN` that GitHub rejects.
+Its agents then act on GitHub as the agents of that session do, as its App where it has one, and with `gh` or git closed where that session had them closed.
 
 ## Considered options
 
