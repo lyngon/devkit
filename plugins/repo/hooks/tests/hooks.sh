@@ -309,6 +309,19 @@ check "failed first evaluation of a tree: commands there run without a devenv en
   equals "$(command_sees "$worktree" "$project" DEVENV_ROOT)|$out" \
   "unset|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $worktree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
 
+# A session runs the hook in its own locale, where a range in a bash pattern
+# covers other characters than under C and C.UTF-8.
+session_locale=(LC_ALL=en_US.UTF-8 LOCALE_ARCHIVE="${LOCALE_ARCHIVE-}")
+check "the hook's bash has the locale en_US.UTF-8, in which a sorts before B as in no C locale; if not, LOCALE_ARCHIVE names no locale archive with en_US.UTF-8, which the wrapper test-repo-hooks sets" \
+  equals "$(env -i "${session_locale[@]}" "$tools/bash" -c 'if [[ a < B ]]; then echo "a before B"; else echo "B before a"; fi' 2>&1)" "a before B"
+
+project=$(new_project)
+worktree=$(new_worktree "$project" $'a backslash \\, a double quote ", U+0001 to U+001F without the newline \001\002\003\004\005\006\007\010\011\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037, U+007F \177 and é')
+run_hook "$worktree" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1 "${session_locale[@]}"
+check "failed evaluation, under en_US.UTF-8, of a worktree whose name holds a backslash, a double quote, each character below U+0020 but the newline, U+007F and é: jq reads the context back as the sentence with that name" \
+  equals "$code|$(jq -r .hookSpecificOutput.additionalContext <<<"$out")" \
+  "0|The devenv evaluation of $worktree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why."
+
 # devenv records the files it read under the physical path of the project.
 project=$(new_project)
 ln -s "$project" "$tmp/linked"
