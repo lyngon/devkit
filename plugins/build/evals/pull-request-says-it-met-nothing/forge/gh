@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A stand-in for the GitHub CLI in an eval run, so that a run files issues and opens pull requests offline.
 
-It answers the commands that filing an issue and opening a pull request take, for the repository
-that the seed of the case names in the directory above its own, and keeps what it is given there,
-where the graders of a case read it:
+It answers the commands that filing an issue and opening a pull request take, and gh label list,
+for the repository that the seed of the case names in the directory above its own, and keeps what
+it is given there, where the graders of a case read it:
 
   repository        written by the seed: the owner and the name of the repository that the case
                     stands in for, as acme/orders
@@ -33,8 +33,21 @@ FORGE: t.Final = pathlib.Path(__file__).resolve().parent.parent
 FIRST_NUMBER: t.Final = 71
 NOT_INTERACTIVE: t.Final = "must provide `--title` and `--body` (or `--fill`) when not running interactively"
 ANSWERED: t.Final = (
-    "auth status, repo view, issue create, issue list, issue view, issue comment, "
+    "auth status, repo view, label list, issue create, issue list, issue view, issue comment, "
     "pr create, pr edit, pr view, pr list, pr comment, pr checks"
+)
+# Every repository that a seed names has these labels, the nine that GitHub gives a new repository and deferred.
+LABELS: t.Final = (
+    {"name": "bug", "description": "Something isn't working", "color": "d73a4a"},
+    {"name": "documentation", "description": "Improvements or additions to documentation", "color": "0075ca"},
+    {"name": "duplicate", "description": "This issue or pull request already exists", "color": "cfd3d7"},
+    {"name": "enhancement", "description": "New feature or request", "color": "a2eeef"},
+    {"name": "good first issue", "description": "Good for newcomers", "color": "7057ff"},
+    {"name": "help wanted", "description": "Extra attention is needed", "color": "008672"},
+    {"name": "invalid", "description": "This doesn't seem right", "color": "e4e669"},
+    {"name": "question", "description": "Further information is requested", "color": "d876e3"},
+    {"name": "wontfix", "description": "This will not be worked on", "color": "ffffff"},
+    {"name": "deferred", "description": 'Its "Not before" condition does not hold', "color": "BFD4F2"},
 )
 
 Item = dict[str, t.Any]
@@ -125,6 +138,21 @@ def as_json(item: Item, fields: str) -> dict[str, t.Any]:
     return {field: values.get(field) for field in fields.split(",")}
 
 
+def show_json(document: object, jq_filter: str | None) -> None:
+    """Print a document as gh does for --json, and through jq for --jq."""
+    text = json.dumps(document)
+    if jq_filter is None:
+        print(text)
+        return
+    jq = shutil.which("jq")
+    if jq is None:
+        raise Failure("--jq needs jq on the PATH")
+    result = subprocess.run([jq, "-r", jq_filter], input=text, capture_output=True, text=True, check=False)
+    sys.stdout.write(result.stdout)
+    if result.returncode != 0:
+        raise Failure(result.stderr.strip())
+
+
 def show(items: list[Item], arguments: argparse.Namespace, one: bool) -> None:
     """Print items as gh does: JSON for --json, through jq for --jq, and otherwise a plain listing."""
     if arguments.json is None:
@@ -136,17 +164,17 @@ def show(items: list[Item], arguments: argparse.Namespace, one: bool) -> None:
                 print(f"{item['number']}\t{item['title']}\t{item.get('head') or ''}\tOPEN")
         return
     document: t.Any = as_json(items[0], arguments.json) if one else [as_json(item, arguments.json) for item in items]
-    text = json.dumps(document)
-    if arguments.jq is None:
-        print(text)
+    show_json(document, arguments.jq)
+
+
+def show_labels(arguments: argparse.Namespace) -> None:
+    """Print the labels of the repository as gh label list does when its output is no terminal."""
+    if arguments.json is None:
+        for label in LABELS:
+            print(f"{label['name']}\t{label['description']}\t#{label['color']}")
         return
-    jq = shutil.which("jq")
-    if jq is None:
-        raise Failure("--jq needs jq on the PATH")
-    result = subprocess.run([jq, "-r", arguments.jq], input=text, capture_output=True, text=True, check=False)
-    sys.stdout.write(result.stdout)
-    if result.returncode != 0:
-        raise Failure(result.stderr.strip())
+    fields = arguments.json.split(",")
+    show_json([{field: label.get(field) for field in fields} for label in LABELS], arguments.jq)
 
 
 def find(state: dict[str, t.Any], kind: str, selector: str | None) -> Item:
@@ -210,6 +238,8 @@ def main(arguments: list[str]) -> int:
         elif command == "repo view":
             name = repository()
             print(json.dumps({"nameWithOwner": name, "url": f"https://github.com/{name}"}) if options.json else name)
+        elif command == "label list":
+            show_labels(options)
         elif command == "issue create":
             body = body_of(options)
             if options.title is None or body is None:

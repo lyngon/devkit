@@ -694,8 +694,16 @@ Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
 Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it.
 They go into `.git/forge/issues/<number>.labels`, one label per line in the order given, and that file is empty for an issue without a label.
 `gh issue view --json labels` answers them as a list of objects with a `name`.
-The stand-in records no label of a pull request, and it answers no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
-`test-eval-forge` checks the file for an issue with one label, with two and with none, and the answer for an issue with two and with none.
+An issue that a seed wrote into the state without labels has none.
+The stand-in records no label of a pull request, so `gh pr view --json labels` answers an empty list.
+
+`gh label list` answers the labels of the repository, which are the same whichever repository the seed names: the nine that GitHub gives a new repository, and `deferred`.
+It prints one line for each label, with the name, the description and the colour between tabs, as `gh` prints them when its output is no terminal.
+With `--json` it answers the fields `name`, `description` and `color`.
+In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent ran `gh label list` before it filed its issue, at a commit whose stand-in refused the command (measured on Claude Code 2.1.336 with sonnet).
+`gh issue create` does not look a label up in that list, so an issue takes a label that the list lacks.
+The stand-in answers no other `gh label` command, and no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
+`test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none and for a pull request, and the list in both forms.
 
 ## The working directory of a run holds devices of the sandbox
 

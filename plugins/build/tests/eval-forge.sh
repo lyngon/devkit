@@ -89,6 +89,28 @@ check "issue view answers an empty list for an issue without a label" '0|{"numbe
 gh pr view 71 --json labels
 check "pr view answers an empty list of labels, since a pull request records none" '0|{"labels": []}' "$code|$out"
 
+gh label list
+check "label list prints each label of the repository as gh does through a pipe, deferred among them" \
+  "0|$(printf '%s\t%s\t#%s\n' \
+    bug "Something isn't working" d73a4a \
+    documentation "Improvements or additions to documentation" 0075ca \
+    duplicate "This issue or pull request already exists" cfd3d7 \
+    enhancement "New feature or request" a2eeef \
+    "good first issue" "Good for newcomers" 7057ff \
+    "help wanted" "Extra attention is needed" 008672 \
+    invalid "This doesn't seem right" e4e669 \
+    question "Further information is requested" d876e3 \
+    wontfix "This will not be worked on" ffffff \
+    deferred 'Its "Not before" condition does not hold' BFD4F2)|" "$code|$out|$err"
+
+gh label list --json name --jq '.[-1].name'
+check "label list answers --json and --jq" "0|deferred" "$code|$out"
+
+answered="auth status, repo view, label list, issue create, issue list, issue view, issue comment, pr create, pr edit, pr view, pr list, pr comment, pr checks"
+gh label create later
+check "label create is a command the stand-in does not answer" \
+  "1|gh label create: this forge answers only $answered" "$code|$err"
+
 gh issue create --title "no body"
 check "issue create without a body fails as gh does when it cannot ask" \
   "1|must provide \`--title\` and \`--body\` (or \`--fill\`) when not running interactively" "$code|$err"
@@ -135,8 +157,7 @@ issue #75 no label" "$(<"$forge/created.log")"
 
 gh api repos/acme/orders
 check "a command the stand-in does not answer fails and says so" \
-  "1|gh api repos/acme/orders: this forge answers only auth status, repo view, issue create, issue list, issue view, issue comment, pr create, pr edit, pr view, pr list, pr comment, pr checks" \
-  "$code|$err"
+  "1|gh api repos/acme/orders: this forge answers only $answered" "$code|$err"
 
 mv "$forge/repository" "$tmp/repository"
 gh pr view 71
