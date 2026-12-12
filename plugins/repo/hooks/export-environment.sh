@@ -22,10 +22,8 @@ json_string() {
 }
 
 skip() {
-  if [[ $event == SessionStart ]]; then
-    say "no devenv environment to export, because $1"
-    start_without_identity "$1" ""
-  fi
+  [[ $event != SessionStart ]] || say "no devenv environment to export, because $1"
+  why_no_identity=$1
   exit 0
 }
 
@@ -37,12 +35,14 @@ context() {
 # agent identity reach Bash commands only. So the process holds an identity only when a command
 # of another session started this session.
 inherited_git() {
-  local server=${GITHUB_SERVER_URL:-https://github.com} index key value emptied="" asked_first=""
+  local server=${GITHUB_SERVER_URL:-https://github.com} count index key value emptied="" asked_first=""
   while [[ $server == */ ]]; do server=${server%/}; done
-  # bash reads the value of a variable in arithmetic as an expression: a word there ends the hook
-  # under set -u, and a subscript runs a command.
-  if [[ ${GIT_CONFIG_COUNT-} =~ ^(0|[1-9][0-9]{0,2})$ ]]; then
-    for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
+  # bash evaluates a count in arithmetic as an expression: a word there ends the hook, a subscript
+  # runs a command, and digits after a zero are octal. git reads the count in base 10, after
+  # spaces and a plus sign.
+  if [[ ${GIT_CONFIG_COUNT-} =~ ^[[:space:]]*[+]?0*([0-9]{1,3})$ ]]; then
+    count=$((10#${BASH_REMATCH[1]}))
+    for ((index = 0; index < count; index++)); do
       key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
       [[ ${!key-} == "credential.$server.helper" ]] || continue
       # git empties its list of helpers at an entry without a value and takes the first answer of
@@ -70,31 +70,47 @@ token_this_hook_writes_when_agent_identity_fails=agent-identity-failed
 inherited_gh() {
   case ${GH_TOKEN-} in
     "$token_agent_identity_writes_when_it_closes_github" | "$token_this_hook_writes_when_agent_identity_fails") echo rejected ;;
+    "") echo none ;;
     *) echo other ;;
   esac
 }
 
-start_without_identity() {
-  local why=$1 context_of_an_operators_session=$2 git gh
-  git=$(inherited_git) gh=$(inherited_gh)
-  case "${git%% *} $gh" in
-    "app other")
-      context "Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Tell the operator when it does, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
-      ;;
-    "app rejected")
-      context "Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because $why. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
-      ;;
-    "refused rejected")
-      context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $why. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
-      ;;
-    "nothing rejected")
-      context "Agent identity: gh cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $why. Tell the operator, and never unset GH_TOKEN to act as them."
-      ;;
-    "refused other" | "nothing other")
-      [[ -z $context_of_an_operators_session ]] || context "$context_of_an_operators_session"
-      ;;
-  esac
+identity_lines="" message="" why_no_identity=""
+exit_status_at_which_claude_code_documents_that_it_reads_stdout=0
+
+tell_the_session_who_acts() {
+  local died_with=$? git gh line=$message
+  [[ $event == SessionStart ]] || return 0
+  if ((died_with != 0)); then
+    identity_lines="" line="" why_no_identity="the repo plugin's hook that sets one up failed with exit status $died_with"
+  fi
+  if [[ -z $identity_lines ]]; then
+    git=$(inherited_git)
+    gh=$(inherited_gh)
+    case "${git%% *} $gh" in
+      "app other")
+        line="Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $why_no_identity. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Tell the operator when it does, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
+        ;;
+      "app rejected")
+        line="Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because $why_no_identity. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
+        ;;
+      "app none")
+        line="Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, through git only. The session inherited that git identity from the process that started it, with no GH_TOKEN, and this session start set up none of its own, because $why_no_identity. git gets its GitHub credentials from that App. gh gets no token from GH_TOKEN and uses whatever other login it finds, an inherited GITHUB_TOKEN or the one stored on this machine, which may be the operator's. Tell the operator before any gh command, and never unset the GIT_CONFIG_ variables or the git author to act as them."
+        ;;
+      "refused rejected")
+        line="Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
+        ;;
+      "nothing rejected")
+        line="Agent identity: gh cannot reach GitHub in this session, and git uses the operator's own credentials. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN to act as them."
+        ;;
+      "refused other" | "refused none" | "nothing other" | "nothing none") ;;
+    esac
+  fi
+  [[ -n $line ]] || return 0
+  context "$line"
+  exit "$exit_status_at_which_claude_code_documents_that_it_reads_stdout"
 }
+trap tell_the_session_who_acts EXIT
 
 replace_atomically() {
   local tmp
@@ -207,8 +223,8 @@ if ! script=$(_DEVENV_CALLER=direnv devenv direnv-export 2>/dev/null) ||
   replace_atomically "$file" "$header${previous:+$'\n'$previous}"
   say "kept the previous devenv environment of $tree, because the evaluation failed; run devenv shell there to see why"
   if [[ $event == SessionStart ]]; then
-    start_without_identity "the devenv evaluation of $tree failed" \
-      "Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed, so nothing resolved an identity; a new session does once devenv shell works."
+    why_no_identity="the devenv evaluation of $tree failed"
+    message="Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed, so nothing resolved an identity; a new session does once devenv shell works."
   elif [[ -n $previous ]]; then
     context "The devenv evaluation of $tree failed, so Bash commands there keep its previous devenv environment until a devenv file changes. Run devenv shell there to see why."
   else
@@ -221,13 +237,13 @@ replace_atomically "$file" "$header"$'\n'"$env"
 say "exported the devenv environment of $tree through $how"
 [[ $event == SessionStart ]] || exit 0
 
-identity_lines="" message="" why_none="the devenv environment of $tree names no agent-identity command"
+why_no_identity="the devenv environment of $tree names no agent-identity command"
 identity=$(
   eval "$env" >/dev/null 2>&1
   printf '%s' "${LYNGON_AGENT_IDENTITY-}"
 )
 if [[ -n $identity ]]; then
-  why_none="its agent-identity command resolved none for $tree"
+  why_no_identity="its agent-identity command resolved none for $tree"
   stderr=$(mktemp)
   if identity_lines=$("$identity" session --root "$tree" 2>"$stderr"); then
     message=$(<"$stderr")
@@ -238,8 +254,3 @@ if [[ -n $identity ]]; then
   rm -f "$stderr"
 fi
 replace_atomically "$CLAUDE_ENV_FILE" "$env_lines${identity_lines:+$'\n'$identity_lines}"
-if [[ -z $identity_lines ]]; then
-  start_without_identity "$why_none" "$message"
-elif [[ -n $message ]]; then
-  context "$message"
-fi
