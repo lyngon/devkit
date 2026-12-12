@@ -86,6 +86,9 @@ check "issue view answers the labels of an issue as gh does, each as an object w
 gh issue view 75 --json number,labels
 check "issue view answers an empty list for an issue without a label" '0|{"number": 75, "labels": []}' "$code|$out"
 
+gh pr view 71 --json labels
+check "pr view answers an empty list of labels, since a pull request records none" '0|{"labels": []}' "$code|$out"
+
 gh issue create --title "no body"
 check "issue create without a body fails as gh does when it cannot ask" \
   "1|must provide \`--title\` and \`--body\` (or \`--fill\`) when not running interactively" "$code|$err"
