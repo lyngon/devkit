@@ -50,7 +50,11 @@ cat >"$stubs_devenv/devenv" <<'EOF'
 #!/usr/bin/env bash
 [[ "$*" == direnv-export && "${_DEVENV_CALLER-}" == direnv ]] || exit 2
 echo "• Running devenv:enterShell" >&2
-[[ -z "${STUB_DEVENV_WAITS-}" ]] || sleep 5
+if [[ -n "${STUB_DEVENV_SENDS_THE_HOOK-}" ]]; then
+  read -r _ _ _ hook_that_waits_in_a_command_substitution _ <"/proc/$PPID/stat"
+  kill -s "$STUB_DEVENV_SENDS_THE_HOOK" "$hook_that_waits_in_a_command_substitution"
+  sleep 1
+fi
 [[ -z "${STUB_DEVENV_LOG-}" ]] || echo "$PWD" >>"$STUB_DEVENV_LOG"
 [[ -z "${STUB_DEVENV_TOUCH-}" ]] || touch "$STUB_DEVENV_TOUCH"
 [[ -z "${STUB_DEVENV_FAIL-}" ]] || exit 1
@@ -625,19 +629,19 @@ check "the environment file can no longer be written once agent-identity has pri
   equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
 
 hook_ended="the repo plugin's hook that sets one up ended before it finished"
-sigterm_from_timeout_after_half_a_second=(timeout --preserve-status --signal=TERM 0.5)
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_WAITS=1 "${sigterm_from_timeout_after_half_a_second[@]}"
-check "SIGTERM, which Claude Code sends a hook at its timeout, while devenv evaluates, in a session that inherited an App: the hook dies of the signal, and the context names the bot and says that the hook ended before it finished" \
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SENDS_THE_HOOK=TERM
+check "SIGTERM, which Claude Code sends a hook at its timeout, while the hook waits for devenv, in a session that inherited an App: the hook dies of the signal, and the context names the bot and says that the hook ended before it finished" \
   equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
-shell_hook_waits=$tmp/direnv-export-whose-shell-hook-waits.sh
+shell_hook_sends_sigterm=$tmp/direnv-export-whose-shell-hook-sends-sigterm.sh
 {
   cat "$devenv_script"
-  echo "sleep 5"
-} >"$shell_hook_waits"
+  # shellcheck disable=SC2016  # the subshell that evaluates the script expands $$ to the hook's process
+  echo 'kill -s TERM $$; sleep 1'
+} >"$shell_hook_sends_sigterm"
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SCRIPT="$shell_hook_waits" "${sigterm_from_timeout_after_half_a_second[@]}"
-check "SIGTERM while the shell hook of the devenv environment runs, where bash holds the status 1 of the test before it, in a session that inherited an App: the context gives the same reason, and no exit status of a hook that failed" \
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SCRIPT="$shell_hook_sends_sigterm"
+check "SIGTERM while the hook waits for the shell hook of the devenv environment, where bash holds the status 1 of the test before it, in a session that inherited an App: the context gives the same reason, and no exit status of a hook that failed" \
   equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
 
 # --- session-start.sh --------------------------------------------------------
