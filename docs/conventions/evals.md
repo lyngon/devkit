@@ -202,9 +202,13 @@ A case proves a change only when it scores the same in every run, so write it to
   A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
   `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
   It also writes rule files under `.claude/rules/` and, as `/repo:add-package` does, the `.claude/CLAUDE.md` of a package.
-  One run refused a `Write` to `.claude/rules/heights.md`.
-  Two runs refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`, one whose call named the file by that relative path and one whose call named it by its absolute path in the working directory of the run.
-  Each of the three calls got the message `Permission to use Write has been denied because Claude Code is running in don't ask mode`, and its file did not exist after the run (measured on Claude Code 2.1.336, in those three runs on haiku).
+  One run on haiku refused a `Write` to `.claude/rules/heights.md`.
+  Eight runs refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`.
+  Five of them ran on haiku, one whose call named the file by that relative path and four whose call named it by its absolute path in the working directory of the run.
+  The other three are the real runs of `add-package-gives-a-package-its-own-intent` on sonnet, and each of their calls named the absolute path.
+  Each of the nine calls got the message `Permission to use Write has been denied because Claude Code is running in don't ask mode` (measured on Claude Code 2.1.336).
+  After each of the six runs on haiku, a grader found the file missing.
+  No grader read the file after the three runs on sonnet, and the trace of each holds no call of the shell and no later call that names the file.
   A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
   What a refused `Write` would have written is therefore not verified by a case.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
