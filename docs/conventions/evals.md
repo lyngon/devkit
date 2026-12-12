@@ -239,8 +239,8 @@ A case proves a change only when it scores the same in every run, so write it to
   In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
   It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
-  `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` first failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
-  On four replies that ask about the structure alone, that text drew 3 FAIL votes of 33 over the 11 runs that repeated a reply word for word, and 3 of 36 over all 12 runs.
+  An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
+  On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
   In the 3 real runs of the case on sonnet it drew 3 FAIL votes of 9 and failed 1 run.
   The committed text fails one question whose answers are sets of prerequisites.
   On replies that ask about the structure alone it drew 1 FAIL vote of 96 over 32 runs, and 1 of 99 with the one scratch run that did not repeat its reply word for word (measured on Claude Code 2.1.336, in 3 real runs of the case on sonnet and 30 scratch runs on haiku).
