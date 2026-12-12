@@ -94,9 +94,8 @@ identity_script=$tmp/direnv-export-identity.sh
 } >"$identity_script"
 
 new_project() {
-  local parent=${1:-$tmp} project
-  mkdir -p "$parent"
-  project=$(mktemp -d "$parent/project.XXXXXX")
+  local project
+  project=$(mktemp -d "$tmp/project.XXXXXX")
   project=$(cd "$project" && pwd -P)
   mkdir -p "$project/.git" "$project/.devenv" "$project/apps/demo"
   touch "$project/devenv.nix" "$project/.envrc" "$project/apps/demo/devenv.nix"
@@ -310,15 +309,18 @@ check "failed first evaluation of a tree: commands there run without a devenv en
   equals "$(command_sees "$worktree" "$project" DEVENV_ROOT)|$out" \
   "unset|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $worktree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
 
-project=$(new_project "$tmp/"$'backspace \b, tab \t, form feed \f, carriage return \r, U+0001 \001, U+001F \037, U+007F \177 and é')
-run_hook "$project" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
-check "failed evaluation of a tree whose path holds control characters: the context is one JSON string that escapes each character below U+0020 and keeps U+007F and the bytes of é" \
-  equals "$code|$out" "0|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $tmp/"'backspace \b, tab \t, form feed \f, carriage return \r, U+0001 \u0001, U+001F \u001f, U+007F '$'\177'' and é'"/${project##*/} failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
+# A session runs the hook in its own locale, where a range in a bash pattern
+# covers other characters than under C and C.UTF-8.
+session_locale=(LC_ALL=en_US.UTF-8 LOCALE_ARCHIVE="${LOCALE_ARCHIVE-}")
+check "the hook's bash has the locale en_US.UTF-8, in which a sorts before B as in no C locale; if not, LOCALE_ARCHIVE names no locale archive with en_US.UTF-8, which the wrapper test-repo-hooks sets" \
+  equals "$(env -i "${session_locale[@]}" "$tools/bash" -c 'if [[ a < B ]]; then echo "a before B"; else echo "B before a"; fi' 2>&1)" "a before B"
 
-project=$(new_project "$tmp/"$'a backslash \\, a double quote " and U+0001 to U+001F without the newline \001\002\003\004\005\006\007\010\011\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037')
-run_hook "$project" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1
-check "failed evaluation of a tree whose path holds a backslash, a double quote and each character below U+0020 but the newline: the context escapes each of them" \
-  equals "$code|$out" "0|{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"The devenv evaluation of $tmp/"'a backslash \\, a double quote \" and U+0001 to U+001F without the newline \u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f'"/${project##*/} failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why.\"}}"
+project=$(new_project)
+worktree=$(new_worktree "$project" $'a backslash \\, a double quote ", U+0001 to U+001F without the newline \001\002\003\004\005\006\007\010\011\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037, U+007F \177 and é')
+run_hook "$worktree" "$project" PreToolUse:Bash STUB_DEVENV_FAIL=1 "${session_locale[@]}"
+check "failed evaluation, under en_US.UTF-8, of a worktree whose name holds a backslash, a double quote, each character below U+0020 but the newline, U+007F and é: jq reads the context back as the sentence with that name" \
+  equals "$code|$(jq -r .hookSpecificOutput.additionalContext <<<"$out")" \
+  "0|The devenv evaluation of $worktree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why."
 
 # devenv records the files it read under the physical path of the project.
 project=$(new_project)
