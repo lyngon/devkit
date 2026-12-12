@@ -144,7 +144,7 @@ Each message names its cause, and the fix takes effect in a new session.
   | A git credential helper that refuses and a `GH_TOKEN` that GitHub rejects | Agents cannot reach GitHub |
   | No git identity and a `GH_TOKEN` that GitHub rejects | `gh` cannot reach GitHub, and git uses your own credentials |
 
-  A session that does not load the plugin gets no such line, and its commands act the same.
+  A session that does not load the plugin, or in which a signal ended the plugin's hook, gets no such line, and its commands act the same.
 - In a session that keeps an inherited App, git still gets a new token from the App whenever it needs one.
   `gh` keeps the token that the session inherited, which nothing renews, so `gh` fails once that token expires.
   Without a `GH_TOKEN`, or with an empty one, which a token line leaves when its command cannot start, `gh` uses an inherited `GITHUB_TOKEN` or the login stored on your machine.
