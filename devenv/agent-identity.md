@@ -123,7 +123,7 @@ Each message names its cause, and the fix takes effect in a new session.
 - **The session inherited a `GH_TOKEN` that GitHub rejects**: a command of another session started this one while the `gh` of that session could not reach GitHub.
   With a git credential helper that refuses beside the token, agents cannot reach GitHub at all.
   With an App's credential helper beside it, git still acts as the App's bot, and only `gh` is closed.
-  With no git identity beside it, the message names `gh` alone.
+  With no git identity beside it, only `gh` is closed, and git uses your own credentials.
   Fix the first session by its own message, start a new one, and start this session again from there.
   When the message of the first session names an App that acts, its command could not get a token at that moment, so start this session again once `gh` works in the first session.
 
@@ -133,12 +133,21 @@ Each message names its cause, and the fix takes effect in a new session.
 - A command you run in the session with `!` runs in the session's shell, so it acts as the App.
 - A session that a command of the session starts, such as a headless `claude` that an agent runs, inherits the session's identity, because an agent that an agent started stays an agent.
   Where its own start resolves an App, that App acts.
-  Where its own start sets up no identity (a row that says "You" above, a repository without `devenv.nix`, a devenv evaluation that fails), it keeps what it inherited.
-  When it loads the `repo` plugin, its "Agent identity:" line then names the bot of the first session's App.
-  Where the session inherited a `GH_TOKEN` that GitHub rejects, the line says one of three things: agents cannot reach GitHub, `gh` cannot while git still acts as the bot, or `gh` cannot and the session inherited no git identity.
+  Where its own start sets up no identity (a row that says "You" above, a repository without `devenv.nix`, a devenv evaluation that fails, a hook of the `repo` plugin that dies), it keeps what it inherited.
+  When it loads the `repo` plugin, its "Agent identity:" line then says what it inherited:
+
+  | The session inherited | Its line says |
+  | --- | --- |
+  | An App's git identity and a `GH_TOKEN` that GitHub rejects | Agents act as the bot of the first session's App through git, and `gh` cannot reach GitHub |
+  | An App's git identity and no `GH_TOKEN`, or an empty one | Agents act as that bot through git only, and `gh` uses another login, which may be yours |
+  | An App's git identity and any other `GH_TOKEN` | Agents act as that bot |
+  | A git credential helper that refuses and a `GH_TOKEN` that GitHub rejects | Agents cannot reach GitHub |
+  | No git identity and a `GH_TOKEN` that GitHub rejects | `gh` cannot reach GitHub, and git uses your own credentials |
+
   A session that does not load the plugin gets no such line, and its commands act the same.
 - In a session that keeps an inherited App, git still gets a new token from the App whenever it needs one.
   `gh` keeps the token that the session inherited, which nothing renews, so `gh` fails once that token expires.
+  Without a `GH_TOKEN`, or with an empty one, which a token line leaves when its command cannot start, `gh` uses an inherited `GITHUB_TOKEN` or the login stored on your machine.
 - The commits of such a session name you as co-author only in a repository where the baseline's commit hook runs.
   A repository without the baseline has no such hook, and neither has one that turned agent identity off.
 - A token serves the repository's owner only. From a client's repository, an agent cannot reach a repository of another owner.
