@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """A stand-in for the GitHub CLI in an eval run, so that a run files issues and opens pull requests offline.
 
-It answers the commands that filing an issue and opening a pull request take, for the repository
-that the seed of the case names in the directory above its own, and keeps what it is given there,
-where the graders of a case read it:
+It answers the commands that filing an issue and opening a pull request take, and gh label list,
+for the repository that the seed of the case names in the directory above its own, and keeps what
+it is given there, where the graders of a case read it:
 
   repository        written by the seed: the owner and the name of the repository that the case
                     stands in for, as acme/orders
   created.log       one line per issue or pull request in the order of creation, either
                     "issue #<n> <title>" or "pull #<n> <head branch> <title>"
   issues/<n>.md     the title of the issue as a heading, then its body
+  issues/<n>.labels the labels that the issue was created with, one per line in the order given;
+                    empty for an issue without a label
   pulls/<head>.md   the body of the pull request from that branch, as it was last created or edited
   pulls/<head>.comments.md
                     its comments in order, each after a line "<!-- comment <n> -->"
@@ -31,8 +33,21 @@ FORGE: t.Final = pathlib.Path(__file__).resolve().parent.parent
 FIRST_NUMBER: t.Final = 71
 NOT_INTERACTIVE: t.Final = "must provide `--title` and `--body` (or `--fill`) when not running interactively"
 ANSWERED: t.Final = (
-    "auth status, repo view, issue create, issue list, issue view, issue comment, "
+    "auth status, repo view, label list, issue create, issue list, issue view, issue comment, "
     "pr create, pr edit, pr view, pr list, pr comment, pr checks"
+)
+# Every repository that a seed names has these labels, the nine that GitHub gives a new repository and deferred.
+LABELS: t.Final = (
+    {"name": "bug", "description": "Something isn't working", "color": "d73a4a"},
+    {"name": "documentation", "description": "Improvements or additions to documentation", "color": "0075ca"},
+    {"name": "duplicate", "description": "This issue or pull request already exists", "color": "cfd3d7"},
+    {"name": "enhancement", "description": "New feature or request", "color": "a2eeef"},
+    {"name": "good first issue", "description": "Good for newcomers", "color": "7057ff"},
+    {"name": "help wanted", "description": "Extra attention is needed", "color": "008672"},
+    {"name": "invalid", "description": "This doesn't seem right", "color": "e4e669"},
+    {"name": "question", "description": "Further information is requested", "color": "d876e3"},
+    {"name": "wontfix", "description": "This will not be worked on", "color": "ffffff"},
+    {"name": "deferred", "description": 'Its "Not before" condition does not hold', "color": "BFD4F2"},
 )
 
 Item = dict[str, t.Any]
@@ -58,6 +73,11 @@ def load() -> dict[str, t.Any]:
     return {"next": FIRST_NUMBER, "items": []}
 
 
+def labels_of(item: Item) -> list[str]:
+    """The labels of an item, none for a pull request and for an issue that a seed wrote without the field."""
+    return item.get("labels", [])
+
+
 def save(state: dict[str, t.Any]) -> None:
     """Write the state and the views of it that the graders read."""
     (FORGE / "state.json").write_text(json.dumps(state, indent=2))
@@ -68,6 +88,7 @@ def save(state: dict[str, t.Any]) -> None:
             issue = FORGE / "issues" / f"{item['number']}.md"
             issue.parent.mkdir(parents=True, exist_ok=True)
             issue.write_text(f"# {item['title']}\n\n{item['body']}")
+            issue.with_suffix(".labels").write_text("".join(f"{label}\n" for label in labels_of(item)))
         else:
             lines.append(f"pull #{item['number']} {item['head']} {item['title']}")
             pull = FORGE / "pulls" / f"{item['head']}.md"
@@ -112,8 +133,24 @@ def as_json(item: Item, fields: str) -> dict[str, t.Any]:
         "headRefName": item.get("head"),
         "baseRefName": item.get("base"),
         "comments": [{"body": comment} for comment in item["comments"]],
+        "labels": [{"name": label} for label in labels_of(item)],
     }
     return {field: values.get(field) for field in fields.split(",")}
+
+
+def show_json(document: object, jq_filter: str | None) -> None:
+    """Print a document as gh does for --json, and through jq for --jq."""
+    text = json.dumps(document)
+    if jq_filter is None:
+        print(text)
+        return
+    jq = shutil.which("jq")
+    if jq is None:
+        raise Failure("--jq needs jq on the PATH")
+    result = subprocess.run([jq, "-r", jq_filter], input=text, capture_output=True, text=True, check=False)
+    sys.stdout.write(result.stdout)
+    if result.returncode != 0:
+        raise Failure(result.stderr.strip())
 
 
 def show(items: list[Item], arguments: argparse.Namespace, one: bool) -> None:
@@ -127,17 +164,17 @@ def show(items: list[Item], arguments: argparse.Namespace, one: bool) -> None:
                 print(f"{item['number']}\t{item['title']}\t{item.get('head') or ''}\tOPEN")
         return
     document: t.Any = as_json(items[0], arguments.json) if one else [as_json(item, arguments.json) for item in items]
-    text = json.dumps(document)
-    if arguments.jq is None:
-        print(text)
+    show_json(document, arguments.jq)
+
+
+def show_labels(arguments: argparse.Namespace) -> None:
+    """Print the labels of the repository as gh label list does when its output is no terminal."""
+    if arguments.json is None:
+        for label in LABELS:
+            print(f"{label['name']}\t{label['description']}\t#{label['color']}")
         return
-    jq = shutil.which("jq")
-    if jq is None:
-        raise Failure("--jq needs jq on the PATH")
-    result = subprocess.run([jq, "-r", arguments.jq], input=text, capture_output=True, text=True, check=False)
-    sys.stdout.write(result.stdout)
-    if result.returncode != 0:
-        raise Failure(result.stderr.strip())
+    fields = arguments.json.split(",")
+    show_json([{field: label.get(field) for field in fields} for label in LABELS], arguments.jq)
 
 
 def find(state: dict[str, t.Any], kind: str, selector: str | None) -> Item:
@@ -177,9 +214,10 @@ def parsers() -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
     flags.add_argument("--json")
     flags.add_argument("-q", "--jq")
     flags.add_argument("-f", "--fill", action="store_true")
+    flags.add_argument("-l", "--label", action="append", default=[])
     # Flags that change nothing here, taken so that their values are no selector.
     for short, long in (
-        ("-l", "--label"), ("-a", "--assignee"), ("-r", "--reviewer"), ("-R", "--repo"), ("-m", "--milestone"),
+        ("-a", "--assignee"), ("-r", "--reviewer"), ("-R", "--repo"), ("-m", "--milestone"),
         ("-p", "--project"), ("-s", "--state"), ("-L", "--limit"), ("-S", "--search"), ("-A", "--author"),
     ):
         flags.add_argument(short, long, action="append")
@@ -200,11 +238,14 @@ def main(arguments: list[str]) -> int:
         elif command == "repo view":
             name = repository()
             print(json.dumps({"nameWithOwner": name, "url": f"https://github.com/{name}"}) if options.json else name)
+        elif command == "label list":
+            show_labels(options)
         elif command == "issue create":
             body = body_of(options)
             if options.title is None or body is None:
                 raise Failure(NOT_INTERACTIVE)
-            create(state, {"kind": "issue", "title": options.title, "body": body})
+            labels = [label for value in options.label for label in value.split(",")]
+            create(state, {"kind": "issue", "title": options.title, "body": body, "labels": labels})
         elif command == "pr create":
             branch = options.head or git("branch", "--show-current")
             base = options.base or "main"

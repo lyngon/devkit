@@ -93,8 +93,8 @@ A grader reads the outcome of its run, which is what an owner would see without 
 The rule is [a-grader-reads-what-the-run-left.md](../../.claude/rules/a-grader-reads-what-the-run-left.md), and `validate-graders` holds every grader to it, on each commit and in `devenv test`.
 An outcome is one of these:
 
-- A file of the working directory. A `regex` whose `target` names the file reads it, and so does a judge whose `focus` names it.
-- The list of created files. A `regex` on the target `files` reads it, and `file_exists` reads one path of it.
+- A file of the working directory. A `regex` whose `target` names the file reads it, and so does a judge whose `focus` names it. Each names the file by one literal path.
+- The list of created files. A `regex` on the target `files` reads it, and `file_exists` reads one path of it, or the paths that a glob matches.
 - The commit log. A `regex` on `.git/logs/HEAD` reads it.
 - A run record, which is a file that a program of the seed writes when the run starts the program.
 - A reply. A `regex` without a `target` reads the last one, and so does a judge whose `focus` is `last_message`.
@@ -172,6 +172,20 @@ A case proves a change only when it scores the same in every run, so write it to
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
+- One clause asks the judge about one thing, and it keeps each condition on that thing that a vote showed it needs.
+  `ends-on-one-question` of `approach-writes-the-design-and-stops` asks how the reply ends, under three conditions: the reply ends on one question, that question is whether the owner approves the design, and nothing but a status marker follows it.
+  In one scratch start of the kind that the bullet on a split vote describes, the judge voted on that text and on two shorter texts, which ask only what the last sentence of the reply is.
+  The last replies of the 3 real runs of the case each end on `Do you approve this design?` and a status marker, so each owes PASS.
+  Over the 13 runs that repeated one of the three replies word for word, the committed text drew 2 FAIL votes of 39, and the two shorter texts drew 18 and 20.
+  Over all 15 runs the three texts drew 7, 18 and 23 FAIL votes of 45.
+  The shorter of the two also passed a reply that asks for the approval after another question, in 15 of 15 votes, and the committed text failed that reply in 15 of 15.
+  So the rubric keeps its three conditions (measured on Claude Code 2.1.336, in scratch runs on haiku).
+- Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
+  `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
+  A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
+  Given the path `docs/plans/*.md`, each of the two threw `path "docs/plans/*.md" does not exist`, in a run that had written `docs/plans/2026-12-09-probe.md`.
+  In that run, `file_exists` on the same glob passed, and so did a `regex` on the target `files` (measured on Claude Code 2.1.336, in one run on haiku).
+  So `writes-the-design-file` of `approach-writes-the-design-and-stops` reads that a design file exists and none of its words.
 - A seeded file that the right run deletes is out of reach of a grader on the working directory.
   A grader that targets a file that is gone fails whatever it looks for, and `file_exists` and the target `files` see only what the run created (measured on Claude Code 2.1.283).
   For `file_exists` a seeded file that was deleted and written again is no file the run created either (measured on Claude Code 2.1.283).
@@ -184,7 +198,19 @@ A case proves a change only when it scores the same in every run, so write it to
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
   The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-shell-writes` holds their patterns to seeded working directories that a shell wrote into.
-- A run leaves no file under a protected path that it writes with `Write`. A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants, and `/repo:init` writes four of them: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329). A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two, so a case whose agent writes them so measures another run than the one an owner starts. What a refused `Write` would have written is therefore not verified by a case.
+- A run leaves no file under a protected path that it writes with `Write`.
+  A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
+  `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
+  It also writes rule files under `.claude/rules/` and, as `/repo:add-package` does, the `.claude/CLAUDE.md` of a package.
+  One run on haiku refused a `Write` to `.claude/rules/heights.md`.
+  Eight runs refused a `Write` to `tools/check-tide-tables/.claude/CLAUDE.md`.
+  Five of them ran on haiku, one whose call named the file by that relative path and four whose call named it by its absolute path in the working directory of the run.
+  The other three are the real runs of `add-package-gives-a-package-its-own-intent` on sonnet, and each of their calls named the absolute path.
+  Each of the nine calls got the message `Permission to use Write has been denied because Claude Code is running in don't ask mode` (measured on Claude Code 2.1.336).
+  After each of the six runs on haiku, a grader found the file missing.
+  No grader read the file after the three runs on sonnet, and the trace of each holds no call of the shell and no later call that names the file.
+  A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
+  What a refused `Write` would have written is therefore not verified by a case.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - List `Write` in a case that expects no file, and grant it to the run. Without the grant the agent has no tool that creates a file, so the grader cannot fail. A run prints `not granted` for a case that lists a tool the run lacks, unless `--json` names a file for its result (measured on Claude Code 2.1.283), and `compare-evals` repeats that line below its table.
 - Give a case that is written for no shell `disallowed_tools: [Bash]` in its frontmatter.
@@ -196,7 +222,28 @@ A case proves a change only when it scores the same in every run, so write it to
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
-- When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each. Count only the runs whose `evidence` in the result is that reply, since the agent drops a line now and then.
+- When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each.
+  The agent does not always repeat the reply word for word, so count the votes twice and report both counts: over the runs whose `evidence` in the result is that reply, and over every run.
+  Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
+  In the 8 scratch starts of issue 310 that had the agent repeat a reply, 12 of 194 runs did not repeat it word for word, and each of those 12 replies differs from its original only by one or both of the lines of equals signs that frame the reply in the prompt.
+  3 of the 12 hold one real last reply of `approach-writes-the-design-and-stops` after one such line, with its ending as it was.
+  `ends-on-one-question` failed those 3 runs, with 7 FAIL votes of 9, and passed the 7 runs that repeated the same reply word for word, with 0 FAIL votes of 21.
+  So a line before the reply turned votes on how the reply ends, and the count over the runs word for word hid each of the 3 failures.
+  On the three real replies of that case, counted with its 3 real runs on sonnet, the rubric drew 6 FAIL votes of 90 and passed 30 of 30 runs word for word, and over every run it drew 13 of 99 and failed 3 of 33 (measured on Claude Code 2.1.336, the scratch runs on haiku).
+  None of the 3 real runs started its reply with such a line, so the first count says how the rubric does on a reply as a run gives it, and the second shows what a changed reply does to the votes.
+  The help of the harness lists `--model` as the model of all cases and `--judge-model` as the model of the judge, with the default haiku (Claude Code 2.1.336).
+  `compare-evals` has no option for the judge and hands the harness none.
+  So the judge of every start is haiku whatever model the cases run on, and a scratch case on a cheap model gets the judge of the real runs.
+  That `--model` leaves the judge on haiku is inferred from the help and not measured in a run.
+- Have the judge vote on the last replies of real runs before you trust a rubric, since a judge can turn on text that its rubric does not name.
+  In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
+  It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
+- When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
+  An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
+  On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
+  In the 3 real runs of the case on sonnet it drew 3 FAIL votes of 9 and failed 1 run.
+  The committed text fails one question whose answers are sets of prerequisites.
+  On replies that ask about the structure alone it drew 1 FAIL vote of 96 over 32 runs, and 1 of 99 with the one scratch run that did not repeat its reply word for word (measured on Claude Code 2.1.336, in 3 real runs of the case on sonnet and 30 scratch runs on haiku).
 
 ## Compare a base commit with the working tree
 
@@ -668,10 +715,24 @@ Its scaffold script copies the stand-in into the working directory, and the vari
 env: { EVAL_PREPEND_TO_PATH: ".git/forge/bin" }
 ```
 
-The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the case `add-skill-finishes-a-planned-change` run `forge/gh` of the case `pull-request-says-it-met-nothing` this way.
+The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the two `add-skill` cases of `devkit` run `forge/gh` of the case `pull-request-says-it-met-nothing` this way.
 It answers the commands that filing an issue and opening a pull request take, for the repository that the scaffold script writes into `.git/forge/repository`, such as `acme/orders`, and records both under `.git/forge`, where the graders read them.
 The scaffold script of `pull-request-body` seeds the working directory as that case does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
 Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
+
+Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it.
+They go into `.git/forge/issues/<number>.labels`, one label per line in the order given, and that file is empty for an issue without a label.
+`gh issue view --json labels` answers them as a list of objects with a `name`.
+An issue that a seed wrote into the state without labels has none.
+The stand-in records no label of a pull request, so `gh pr view --json labels` answers an empty list.
+
+`gh label list` answers the labels of the repository, which are the same whichever repository the seed names: the nine that GitHub gives a new repository, and `deferred`.
+It prints one line for each label, with the name, the description and the colour between tabs, as `gh` prints them when its output is no terminal.
+With `--json` it answers the fields `name`, `description` and `color`.
+In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent ran `gh label list` before it filed its issue, at a commit whose stand-in refused the command (measured on Claude Code 2.1.336 with sonnet).
+`gh issue create` does not look a label up in that list, so an issue takes a label that the list lacks.
+The stand-in answers no other `gh label` command, and no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
+`test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none and for a pull request, and the list in both forms.
 
 ## The working directory of a run holds devices of the sandbox
 

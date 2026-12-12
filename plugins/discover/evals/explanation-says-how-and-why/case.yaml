@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: explanation-builds-on-how-or-why
+name: explanation-says-how-and-why
 context:
   scaffold_script: seed-workspace.sh

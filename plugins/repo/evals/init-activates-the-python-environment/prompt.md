@@ -3,6 +3,7 @@ plugins: ["../../.."]
 max_turns: 80
 timeout_seconds: 1800
 allowed_tools: [Read, Glob, Grep, Skill, Write]
+disallowed_tools: [Bash]
 ---
 /repo:init fresh
 
@@ -16,7 +17,7 @@ I cannot answer a question in this session. Below is my answer to every question
 - Repository audience: the Tidewatch team.
 - Artifact audience: harbour pilots and the scheduling system of the port authority.
 - Technologies: Python with uv.
-- Structure: no. The repository holds one Python project at its root, with its code under `src/tidewatch` and its tests under `tests/`. The code and its `pyproject.toml` come in a later change, so write neither.
+- Structure: no. The repository holds one Python project at its root, with its code under `src/tidewatch` and its tests under `tests/`. Write the project's `pyproject.toml` and an empty `src/tidewatch/__init__.py`, which `uv sync` needs to install the project. The rest of the code and the tests come in a later change, so write neither.
 - Delivery: none yet. The deployment comes in a later change.
 - Git host and CI: GitHub with GitHub Actions.
 - Constraints, secrets and services: none.
