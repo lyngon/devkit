@@ -39,9 +39,9 @@ inherited_git() {
   while [[ $server == */ ]]; do server=${server%/}; done
   # bash evaluates a count in arithmetic as an expression: a word there ends the hook, a subscript
   # runs a command, and digits after a zero are octal. git reads the count in base 10, after
-  # spaces and a plus sign.
+  # spaces, a plus sign and zeros.
   if [[ ${GIT_CONFIG_COUNT-} =~ ^[[:space:]]*[+]?0*([0-9]{1,3})$ ]]; then
-    count=$((10#${BASH_REMATCH[1]}))
+    count=${BASH_REMATCH[1]}
     for ((index = 0; index < count; index++)); do
       key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
       [[ ${!key-} == "credential.$server.helper" ]] || continue
@@ -76,15 +76,17 @@ inherited_gh() {
 }
 
 identity_lines="" message="" why_no_identity=""
-exit_status_at_which_claude_code_documents_that_it_reads_stdout=0
+exit_status_that_claude_code_intends_for_a_hook_that_prints_json=0
 
 tell_the_session_who_acts() {
-  local died_with=$? git gh line=$message
+  local died_with=$? git gh line=""
   [[ $event == SessionStart ]] || return 0
   if ((died_with != 0)); then
-    identity_lines="" line="" why_no_identity="the repo plugin's hook that sets one up failed with exit status $died_with"
+    identity_lines="" message="" why_no_identity="the repo plugin's hook that sets one up failed with exit status $died_with"
   fi
-  if [[ -z $identity_lines ]]; then
+  if [[ -n $identity_lines ]]; then
+    line=$message
+  else
     git=$(inherited_git)
     gh=$(inherited_gh)
     case "${git%% *} $gh" in
@@ -103,12 +105,12 @@ tell_the_session_who_acts() {
       "nothing rejected")
         line="Agent identity: gh cannot reach GitHub in this session, and git uses the operator's own credentials. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN to act as them."
         ;;
-      "refused other" | "refused none" | "nothing other" | "nothing none") ;;
+      "refused other" | "refused none" | "nothing other" | "nothing none") line=$message ;;
     esac
   fi
   [[ -n $line ]] || return 0
   context "$line"
-  exit "$exit_status_at_which_claude_code_documents_that_it_reads_stdout"
+  exit "$exit_status_that_claude_code_intends_for_a_hook_that_prints_json"
 }
 trap tell_the_session_who_acts EXIT
 
