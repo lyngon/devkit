@@ -569,7 +569,7 @@ check "an inherited App whose empty entry has no value variable, where git itsel
 failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=many
 check "an inherited App under a GIT_CONFIG_COUNT that is a word: exits 0 with the context of a session that the operator started" \
   equals "$code|$out" "0|$operator_context_after_a_failed_evaluation"
-failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_COUNT=word[\$(touch $tmp/the-count-ran-a-command)]"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_COUNT=0+BASH_VERSINFO[\$(touch $tmp/the-count-ran-a-command)]"
 check "an inherited App under a GIT_CONFIG_COUNT that holds a command in a subscript: the command does not run, and the hook exits 0 with the context of a session that the operator started" \
   equals "$code|$out|$(ls "$tmp/the-count-ran-a-command" 2>/dev/null)" "0|$operator_context_after_a_failed_evaluation|"
 inherited_app_after_six_entries=("GIT_AUTHOR_NAME=acme-developer[bot]" GH_TOKEN=ghs_inherited GIT_CONFIG_COUNT=08
