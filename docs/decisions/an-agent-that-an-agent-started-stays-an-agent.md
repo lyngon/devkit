@@ -11,7 +11,7 @@ Its agents then act on GitHub as the agents of that session do, as its App where
 ## Consequences
 
 - Such a session acts as the App also in a repository that turned agent identity off, where a session that the operator starts acts as the operator.
-- Its `gh` keeps the inherited token, which nothing renews, so `gh` fails once that token expires, while git keeps getting credentials from the App.
+- Its `gh` keeps the `GH_TOKEN` that it inherited, where there is one, which nothing renews, so `gh` fails once that token expires, while git keeps getting credentials from the App.
 - Its commits get the operator's `Co-authored-by` trailer only where the repository's baseline commit hook runs.
 - A session that does not load the `repo` plugin gets no line about what it inherited, and its commands act the same.
 

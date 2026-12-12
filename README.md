@@ -270,7 +270,7 @@ env -u CLAUDE_CODE_PLUGIN_DIRS claude -p "<prompt>" --plugin-dir "<plugin direct
 ```
 
 The nested session inherits the agent identity of the session whose command starts it.
-Where its own start sets up no identity, as in a scratch repository without `devenv.nix`, its commands still act as that session's App, and its `gh` keeps a token that nothing renews.
+Where its own start sets up no identity, as in a scratch repository without `devenv.nix`, its git commands still act as that session's App, and its `gh` keeps the `GH_TOKEN` that it inherited, where there is one, which nothing renews.
 When the nested session loads the `repo` plugin, its context names the bot ([devenv/agent-identity.md](devenv/agent-identity.md#know-the-limits)).
 
 ### Evals
