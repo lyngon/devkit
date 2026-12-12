@@ -595,8 +595,8 @@ check "an App's credential helper in the entry at GIT_CONFIG_COUNT, which git do
 failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=5
 check "an inherited App under a GIT_CONFIG_COUNT above its entries, where git itself stops: the hook exits 0, and the context names the bot" \
   equals "$code|$out" "0|$(inherited_app_context "$why")"
-failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1000
-check "an inherited App under a GIT_CONFIG_COUNT of four digits: the context of a session that the operator started" \
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1004
+check "an inherited App under a GIT_CONFIG_COUNT of 1004, above the three digits that the hook reads: the context of a session that the operator started" \
   equals "$out" "$operator_context_after_a_failed_evaluation"
 
 hook_failed="the repo plugin's hook that sets one up failed with exit status 1"
