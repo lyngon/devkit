@@ -17,7 +17,7 @@ I cannot answer a question in this session. Below is my answer to every question
 - Repository audience: the Tidewatch team.
 - Artifact audience: harbour pilots and the scheduling system of the port authority.
 - Technologies: Python with uv.
-- Structure: no. The repository keeps a layout of its own: one uv workspace at its root, with every member under `packages/`. The members come in a later change, so write none of them.
+- Structure: no. The repository holds one Python project at its root, with its code under `src/tidewatch` and its tests under `tests/`. Write the project's `pyproject.toml` and an empty `src/tidewatch/__init__.py`, which `uv sync` needs to install the project. The rest of the code and the tests come in a later change, so write neither.
 - Delivery: none yet. The deployment comes in a later change.
 - Git host and CI: GitHub with GitHub Actions.
 - Constraints, secrets and services: none.
