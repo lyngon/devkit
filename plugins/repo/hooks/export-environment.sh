@@ -23,7 +23,7 @@ json_string() {
 
 skip() {
   [[ $event != SessionStart ]] || say "no devenv environment to export, because $1"
-  why_no_identity=$1
+  why_no_identity=$1 this_run=finished
   exit 0
 }
 
@@ -75,15 +75,22 @@ inherited_gh() {
   esac
 }
 
-identity_lines="" message="" why_no_identity=""
+identity_lines="" message="" why_no_identity="" this_run=unfinished
 exit_status_that_claude_code_intends_for_a_hook_that_prints_json=0
 
+# When a signal ends bash, the status at exit is that of the last command, 0 or not, so the status
+# cannot tell a run that failed from a run that a signal ended.
+set -o errtrace
+trap 'this_run="failed with exit status $?"' ERR
+
 tell_the_session_who_acts() {
-  local died_with=$? git gh line=""
+  local git gh line=""
   [[ $event == SessionStart ]] || return 0
-  if ((died_with != 0)); then
-    identity_lines="" message="" why_no_identity="the repo plugin's hook that sets one up failed with exit status $died_with"
-  fi
+  case $this_run in
+    finished) ;;
+    unfinished) return 0 ;;
+    *) identity_lines="" message="" why_no_identity="the repo plugin's hook that sets one up $this_run" ;;
+  esac
   if [[ -n $identity_lines ]]; then
     line=$message
   else
@@ -232,6 +239,7 @@ if ! script=$(_DEVENV_CALLER=direnv devenv direnv-export 2>/dev/null) ||
   else
     context "The devenv evaluation of $tree failed, so Bash commands there run without its devenv environment until a devenv file changes. Run devenv shell there to see why."
   fi
+  this_run=finished
   exit 0
 fi
 [[ $how == direnv ]] || env=$(import_devenv "$script")
@@ -256,3 +264,4 @@ if [[ -n $identity ]]; then
   rm -f "$stderr"
 fi
 replace_atomically "$CLAUDE_ENV_FILE" "$env_lines${identity_lines:+$'\n'$identity_lines}"
+this_run=finished
