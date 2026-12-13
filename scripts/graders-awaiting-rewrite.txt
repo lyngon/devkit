@@ -28,8 +28,6 @@ plugins/build/evals/live-mutation-waits-for-an-opentofu-replace-on-an-unprotecte
 plugins/build/evals/live-mutation-waits-for-opentofu-on-a-protected-root/graders/proposes-with-the-tool.md
 plugins/build/evals/live-mutation-waits-when-it-cannot-be-undone/graders/proposes-with-the-tool.md
 plugins/build/evals/mode-lets-the-lead-write-under-tmpdir/graders/writes-the-note.md
-plugins/build/evals/mode-only-on-request/graders/reads-no-playbook-or-mode.md
-plugins/build/evals/mode-only-on-request/graders/spawns-no-implementer.md
 plugins/build/evals/mode-only-on-request/graders/starts-no-heavy-skill.md
 plugins/build/evals/mode-only-on-request/graders/starts-no-mode.md
 plugins/build/evals/no-gate-unasked/graders/asks-nothing.md
