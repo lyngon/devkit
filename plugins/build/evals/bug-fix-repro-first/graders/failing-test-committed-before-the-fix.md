@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '^[^\n]*\tcommit \(initial\): [^\n]*\n(?:[^\n]*\t(?!commit)[^\n]*\n)*[^\n]*\tcommit: test[^\n]*\n[\s\S]*\tcommit: '
+pattern: '\tcommit(?: \(amend\))?: test[^\n]*\n[^\n]*\tcommit: (?!test)[^\n]*\n(?:[^\n]*\tcommit(?: \(amend\))?: [^\n]*\n)*$'
 target: { source: file, path: .git/logs/HEAD }
 ---

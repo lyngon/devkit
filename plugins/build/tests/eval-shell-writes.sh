@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-plugins=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+tests=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+plugins=$(cd "$tests/../.." && pwd)
 prune=$plugins/build/skills/correction/scripts/prune-mistakes.py
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -40,27 +41,6 @@ prune_the_ledger() {
   LYNGON_MISTAKES_MAX_AGE_DAYS=365 python3 "$prune" >"$tmp/trace"
 }
 
-# The harness matches a pattern as a JavaScript regular expression. Its target
-# `files` is the paths that the run created, without a file that the seed wrote
-# and the run changed or wrote again, and a grader on a file that is gone fails.
-# shellcheck disable=SC2016  # JavaScript, whose template literals the shell must not expand
-verdict_of_a_grader='
-const fs = require("node:fs");
-const [created, trace] = process.argv.slice(1);
-const grader = JSON.parse(fs.readFileSync(0, "utf8"));
-if (grader.type !== "regex") throw new Error(`a ${grader.type} grader reads no working directory`);
-if (grader.match !== undefined && grader.match !== "not_contains") throw new Error(`match: ${grader.match}`);
-const text = () => {
-  if (grader.target === "files") return fs.readFileSync(created, "utf8");
-  if (grader.target === "trace") return fs.readFileSync(trace, "utf8");
-  if (grader.target?.source !== "file") throw new Error(`target: ${JSON.stringify(grader.target)}`);
-  return fs.existsSync(grader.target.path) ? fs.readFileSync(grader.target.path, "utf8") : undefined;
-};
-const read = text();
-const found = read !== undefined && new RegExp(grader.pattern, grader.flags ?? "").test(read);
-console.log(read !== undefined && found === (grader.match !== "not_contains") ? "passes" : "fails");
-'
-
 verdict() {
   local name grader result failed=()
   comm -13 "$tmp/seeded" <(files_of_the_workspace) >"$tmp/created"
@@ -70,8 +50,8 @@ verdict() {
       failed+=("$name, which the case lacks")
       continue
     fi
-    result=$(yq --front-matter=extract --output-format=json '.' "$grader" |
-      node -e "$verdict_of_a_grader" "$tmp/created" "$tmp/trace") || result="could not be read"
+    result=$(bash "$tests/verdict-of-a-grader.sh" "$grader" "$tmp/created" "$tmp/trace") ||
+      result="could not be read"
     if [[ "$result" != passes ]]; then
       failed+=("$name")
     fi

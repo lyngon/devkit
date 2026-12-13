@@ -439,7 +439,7 @@ let
       pkgs.coreutils
       pkgs.git
       pkgs.gnused
-      pkgs.python3
+      pkgs.nodejs
       pkgs.yq-go
     ];
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
