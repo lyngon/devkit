@@ -50,6 +50,11 @@ cat >"$stubs_devenv/devenv" <<'EOF'
 #!/usr/bin/env bash
 [[ "$*" == direnv-export && "${_DEVENV_CALLER-}" == direnv ]] || exit 2
 echo "• Running devenv:enterShell" >&2
+if [[ -n "${STUB_DEVENV_SENDS_THE_HOOK-}" ]]; then
+  read -r _ _ _ hook_that_waits_in_a_command_substitution _ <"/proc/$PPID/stat"
+  kill -s "$STUB_DEVENV_SENDS_THE_HOOK" "$hook_that_waits_in_a_command_substitution"
+  sleep 1
+fi
 [[ -z "${STUB_DEVENV_LOG-}" ]] || echo "$PWD" >>"$STUB_DEVENV_LOG"
 [[ -z "${STUB_DEVENV_TOUCH-}" ]] || touch "$STUB_DEVENV_TOUCH"
 [[ -z "${STUB_DEVENV_FAIL-}" ]] || exit 1
@@ -77,13 +82,22 @@ stub_identity=$tmp/stub-identity
 cat >"$stub_identity" <<'EOF'
 #!/usr/bin/env bash
 [[ "$1 $2" == "session --root" && -d "$3" ]] || exit 2
+if [[ -n "${STUB_IDENTITY_PUTS_A_FILE_AT-}" ]]; then
+  rm -r "$STUB_IDENTITY_PUTS_A_FILE_AT"
+  touch "$STUB_IDENTITY_PUTS_A_FILE_AT"
+fi
 if [[ -n "${STUB_IDENTITY_FAIL-}" ]]; then
   echo "Traceback: boom" >&2
   exit 1
 fi
+if [[ -n "${STUB_IDENTITY_NO_LINES-}" ]]; then
+  echo
+  echo "Agent identity: agents act on GitHub as you, the operator, because the stub resolved none." >&2
+  exit 0
+fi
 echo "export GIT_AUTHOR_NAME='app[bot]'"
 echo "export GH_TOKEN=\"\$(echo minted)\""
-printf 'Agent identity: agents act as "app[bot]".\nThe second line.\n' >&2
+[[ -n "${STUB_IDENTITY_NO_MESSAGE-}" ]] || printf 'Agent identity: agents act as "app[bot]".\nThe second line.\n' >&2
 EOF
 chmod +x "$stub_identity"
 identity_script=$tmp/direnv-export-identity.sh
@@ -387,6 +401,12 @@ check "agent identity through direnv: the same lines and message" \
   equals "$(tail -n 1 "$project/env-file.sh")|$(grep -c additionalContext <<<"$out")" 'export GH_TOKEN="$(echo minted)"|1'
 
 project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_NO_MESSAGE=1
+# shellcheck disable=SC2016  # the expected line holds the command substitution unexpanded
+check "agent-identity prints lines and no message: the environment file ends with the lines, and the session gets no context" \
+  equals "$(tail -n 1 "$project/env-file.sh")|$code|$out" 'export GH_TOKEN="$(echo minted)"|0|'
+
+project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_FAIL=1
 check "agent identity fails: GitHub is closed to the session" \
   equals "$(tail -n 1 "$project/env-file.sh")" "export GH_TOKEN='agent-identity-failed'"
@@ -397,6 +417,245 @@ project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_DEVENV_FAIL=1
 check "failed evaluation at session start: the context says agents act as the operator" \
   grep -qF '"additionalContext":"Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed' <<<"$out"
+
+# What the process of a session holds that a command of another session started: the variables
+# that the lines of agent-identity leave in a command, for an acting App and for a closed door.
+# A repository pins the baseline that writes those lines, so the hook meets this format for as
+# long as one repository keeps its pin. When the lines change, add a stand-in and keep these.
+github_helper=credential.https://github.com.helper
+app_helper="!/nix/store/0000-agent-identity/bin/agent-identity git-credential --installation 77 --client-id Iv23liAcmeDev --key-file /run/secrets/acme-developer-key"
+refusing_helper="!/nix/store/0000-agent-identity/bin/agent-identity git-credential"
+inherited_app=("GIT_AUTHOR_NAME=acme-developer[bot]" "GIT_AUTHOR_EMAIL=4242+acme-developer[bot]@users.noreply.github.com"
+  "GIT_COMMITTER_NAME=acme-developer[bot]" "GIT_COMMITTER_EMAIL=4242+acme-developer[bot]@users.noreply.github.com"
+  "LYNGON_AGENT_OPERATOR=Ada Operator <ada@example.com>" GH_TOKEN=ghs_inherited GIT_CONFIG_COUNT=4
+  "GIT_CONFIG_KEY_0=$github_helper" GIT_CONFIG_VALUE_0=
+  "GIT_CONFIG_KEY_1=$github_helper" "GIT_CONFIG_VALUE_1=$app_helper"
+  GIT_CONFIG_KEY_2=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_2=git@github.com:
+  GIT_CONFIG_KEY_3=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_3=ssh://git@github.com/)
+inherited_closed_door=(GH_TOKEN=agent-identity-unavailable GIT_CONFIG_COUNT=4
+  "GIT_CONFIG_KEY_0=$github_helper" GIT_CONFIG_VALUE_0=
+  "GIT_CONFIG_KEY_1=$github_helper" "GIT_CONFIG_VALUE_1=$refusing_helper"
+  GIT_CONFIG_KEY_2=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_2=git@github.com:
+  GIT_CONFIG_KEY_3=url.https://github.com/.insteadOf GIT_CONFIG_VALUE_3=ssh://git@github.com/)
+
+session_context() {
+  echo "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"$1\"}}"
+}
+inherited_app_context() {
+  session_context "Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator. The session inherited that identity from the process that started it, and this session start set up none of its own, because $1. git gets its GitHub credentials from that App, and gh uses the GH_TOKEN that the session inherited, which nothing in the session renews, so gh fails once GitHub rejects that token. Tell the operator when it does, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
+}
+inherited_app_with_a_closed_gh_context() {
+  session_context "Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because $1. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
+}
+inherited_closed_door_context() {
+  session_context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $1. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
+}
+inherited_app_without_a_gh_token_context() {
+  session_context "Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, through git only. The session inherited that git identity from the process that started it, with no GH_TOKEN, and this session start set up none of its own, because $1. git gets its GitHub credentials from that App. gh gets no token from GH_TOKEN and uses whatever other login it finds, an inherited GITHUB_TOKEN or the one stored on this machine, which may be the operator's. Tell the operator before any gh command, and never unset the GIT_CONFIG_ variables or the git author to act as them."
+}
+inherited_closed_gh_alone_context() {
+  session_context "Agent identity: gh cannot reach GitHub in this session, and git uses the operator's own credentials. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $1. Tell the operator, and never unset GH_TOKEN to act as them."
+}
+without() {
+  local name=$1 variable
+  shift
+  rest=()
+  for variable in "$@"; do
+    [[ $variable == "$name="* ]] || rest+=("$variable")
+  done
+}
+operator_context_of_the_stub=$(session_context "Agent identity: agents act on GitHub as you, the operator, because the stub resolved none.")
+operator_context_after_a_failed_evaluation=$(session_context "Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed, so nothing resolved an identity; a new session does once devenv shell works.")
+
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_NO_LINES=1
+check "agent-identity prints no line: its message is the context, word for word, and no line follows the loader's" \
+  equals "$out|$(tail -n 1 "$project/env-file.sh")" "$operator_context_of_the_stub|unset lyngon_tree"
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_NO_LINES=1 "${inherited_app[@]}"
+check "agent-identity prints no line in a session that inherited an App: the context names the bot, and no line follows the loader's" \
+  equals "$out|$(tail -n 1 "$project/env-file.sh")" "$(inherited_app_context "its agent-identity command resolved none for $project")|unset lyngon_tree"
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_NO_LINES=1 "${inherited_closed_door[@]}"
+check "agent-identity prints no line in a session that inherited a closed door: the context says that agents cannot reach GitHub" \
+  equals "$out" "$(inherited_closed_door_context "its agent-identity command resolved none for $project")"
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" "${inherited_app[@]}"
+check "agent-identity prints lines in a session that inherited an App: its message alone is the context" \
+  equals "$out" "{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":$identity_message}}"
+
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}"
+check "no agent-identity command in a session that inherited an App: the context names the bot" \
+  equals "$out" "$(inherited_app_context "the devenv environment of $project names no agent-identity command")"
+
+project=$(new_project)
+rm "$project/devenv.nix"
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}"
+check "no devenv.nix in a session that inherited an App: the context names the bot" \
+  equals "$out" "$(inherited_app_context "no git working tree with a devenv.nix holds $project")"
+run_hook "$project" "$project" PreToolUse:Bash
+of_the_operator="$code|$out|$err"
+run_hook "$project" "$project" PreToolUse:Bash "${inherited_app[@]}"
+check "no devenv.nix at PreToolUse, which runs before every command: a session that inherited an App gets what a session that the operator started gets, nothing" \
+  equals "of the operator $of_the_operator; with an inherited App $code|$out|$err" "of the operator 0||; with an inherited App 0||"
+
+failed_evaluation_with() {
+  project=$(new_project)
+  run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_FAIL=1 "$@"
+  why="the devenv evaluation of $project failed"
+}
+
+failed_evaluation_with "${inherited_app[@]}"
+check "failed evaluation at the start of a session that inherited an App: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GH_TOKEN=agent-identity-unavailable
+check "an inherited App beside the token that agent-identity writes where no App can serve: the context names the bot and says that gh cannot reach GitHub" \
+  equals "$out" "$(inherited_app_with_a_closed_gh_context "$why")"
+without GH_TOKEN "${inherited_app[@]}"
+failed_evaluation_with "${rest[@]}"
+check "an inherited App without a GH_TOKEN: the context names the bot through git only, and says that gh uses another login" \
+  equals "$out" "$(inherited_app_without_a_gh_token_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GH_TOKEN=
+check "an inherited App beside an empty GH_TOKEN: the context of an inherited App without a GH_TOKEN" \
+  equals "$out" "$(inherited_app_without_a_gh_token_context "$why")"
+failed_evaluation_with GH_TOKEN=agent-identity-failed
+check "the token of a failed agent-identity without a git identity: the context says that gh cannot reach GitHub, and that git uses the operator's own credentials" \
+  equals "$out" "$(inherited_closed_gh_alone_context "$why")"
+failed_evaluation_with "${inherited_closed_door[@]}" GH_TOKEN=ghp_operator
+check "a credential helper that refuses beside an operator's own token: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+without GH_TOKEN "${inherited_closed_door[@]}"
+failed_evaluation_with "${rest[@]}"
+check "a credential helper that refuses without a GH_TOKEN: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with GH_TOKEN=agent-identity-failed-2
+check "a token that starts with the words of a rejected one: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with GH_TOKEN=ghp_operator "GIT_AUTHOR_NAME=Ada Operator" GIT_CONFIG_COUNT=1 \
+  "GIT_CONFIG_KEY_0=$github_helper" "GIT_CONFIG_VALUE_0=!/operator/helper"
+check "an operator's own token, author and credential helper: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+
+failed_evaluation_with "${inherited_app[@]}" GIT_AUTHOR_NAME=ada-operator GH_TOKEN=agent-identity-unavailable
+check "an App's credential helper under a person's author, beside a rejected token: no git identity, and the context says that gh cannot reach GitHub" \
+  equals "$out" "$(inherited_closed_gh_alone_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" 'GIT_AUTHOR_NAME=Ada "the operator" [bot]'
+check "an App's credential helper under an author with a quote and a space before [bot]: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+without GIT_AUTHOR_NAME "${inherited_app[@]}"
+failed_evaluation_with "${rest[@]}"
+check "an App's credential helper without a git author: exits 0 with the context of a session that the operator started" \
+  equals "$code|$out" "0|$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "GIT_AUTHOR_NAME=ci[bot]" GH_TOKEN=ghs_ci
+check "a bot as git author without a credential helper: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "${inherited_closed_door[@]}" "GIT_AUTHOR_NAME=acme-developer[bot]"
+check "a credential helper without --installation under a bot as git author: the closed door, and no App" \
+  equals "$out" "$(inherited_closed_door_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_VALUE_1=${app_helper#'!'}" GH_TOKEN=agent-identity-unavailable
+check "an App's credential helper without its exclamation mark, beside a rejected token: no git identity" \
+  equals "$out" "$(inherited_closed_gh_alone_context "$why")"
+failed_evaluation_with "${inherited_closed_door[@]}" "GIT_CONFIG_VALUE_1=${refusing_helper#'!'}"
+check "a credential helper that refuses without its exclamation mark, beside a rejected token: no git identity" \
+  equals "$out" "$(inherited_closed_gh_alone_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_VALUE_1=!/operator/helper --installation 77" GH_TOKEN=agent-identity-unavailable
+check "another tool's credential helper with --installation under a bot as git author, beside a rejected token: no git identity" \
+  equals "$out" "$(inherited_closed_gh_alone_context "$why")"
+
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_KEY_0=core.pager GIT_CONFIG_VALUE_0=cat
+check "an App's credential helper that no empty entry precedes, so that git asks the operator's own helpers first: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_KEY_2=$github_helper" "GIT_CONFIG_VALUE_2=!/operator/helper"
+check "an inherited App, then a second credential helper for GitHub: git asks the App's first, and the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_KEY_2=$github_helper" GIT_CONFIG_VALUE_2= \
+  "GIT_CONFIG_KEY_3=$github_helper" "GIT_CONFIG_VALUE_3=!/operator/helper"
+check "an App's credential helper, then an empty entry and another tool's: git asks the other tool alone, and the context is that of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "${inherited_app[@]//github.com/gitlab.com}"
+check "an App's lines for another host than the GitHub server: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with GITHUB_SERVER_URL=https://github.example.com// "${inherited_app[@]//github.com/github.example.com}"
+check "an inherited App of the GitHub server that GITHUB_SERVER_URL names with two trailing slashes: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GITHUB_SERVER_URL=
+check "an inherited App under an empty GITHUB_SERVER_URL, which agent-identity reads as github.com: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+without GIT_CONFIG_VALUE_0 "${inherited_app[@]}"
+failed_evaluation_with "${rest[@]}"
+check "an inherited App whose empty entry has no value variable, where git itself stops: the hook exits 0 and reads the entry as empty, so the context names the bot" \
+  equals "$code|$out" "0|$(inherited_app_context "$why")"
+
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=two
+check "an inherited App under a GIT_CONFIG_COUNT that is a word of three letters, as many as the digits that the hook reads: exits 0 with the context of a session that the operator started" \
+  equals "$code|$out" "0|$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_COUNT=0+BASH_VERSINFO[\$(touch $tmp/the-count-ran-a-command)]"
+check "an inherited App under a GIT_CONFIG_COUNT that holds a command in a subscript: the command does not run, and the hook exits 0 with the context of a session that the operator started" \
+  equals "$code|$out|$(ls "$tmp/the-count-ran-a-command" 2>/dev/null)" "0|$operator_context_after_a_failed_evaluation|"
+inherited_app_after_six_entries=("GIT_AUTHOR_NAME=acme-developer[bot]" GH_TOKEN=ghs_inherited GIT_CONFIG_COUNT=08
+  "GIT_CONFIG_KEY_6=$github_helper" GIT_CONFIG_VALUE_6= "GIT_CONFIG_KEY_7=$github_helper" "GIT_CONFIG_VALUE_7=$app_helper")
+for index in 0 1 2 3 4 5; do
+  inherited_app_after_six_entries+=("GIT_CONFIG_KEY_$index=core.pager" "GIT_CONFIG_VALUE_$index=cat")
+done
+failed_evaluation_with "${inherited_app_after_six_entries[@]}"
+check "an inherited App in the last two of eight entries under a GIT_CONFIG_COUNT of 08, which git reads as eight: the context names the bot, and bash reports no error" \
+  equals "$code|$out|$err" "0|$(inherited_app_context "$why")|repo plugin: kept the previous devenv environment of $project, because the evaluation failed; run devenv shell there to see why"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=0004
+check "an inherited App under a GIT_CONFIG_COUNT of 0004, which git reads as four: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" "GIT_CONFIG_COUNT= 4"
+check "an inherited App under a GIT_CONFIG_COUNT with a space before the 4, which git reads as four: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=+4
+check "an inherited App under a GIT_CONFIG_COUNT of +4, which git reads as four: the context names the bot" \
+  equals "$out" "$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1
+check "an App's credential helper in the entry at GIT_CONFIG_COUNT, which git does not read: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=5
+check "an inherited App under a GIT_CONFIG_COUNT above its entries, where git itself stops: the hook exits 0, and the context names the bot" \
+  equals "$code|$out" "0|$(inherited_app_context "$why")"
+failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1004
+check "an inherited App under a GIT_CONFIG_COUNT of 1004, above the three digits that the hook reads: the context of a session that the operator started" \
+  equals "$out" "$operator_context_after_a_failed_evaluation"
+
+hook_failed="the repo plugin's hook that sets one up failed with exit status 1"
+touch "$tmp/a-file"
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup CLAUDE_PLUGIN_DATA="$tmp/a-file/plugin-data"
+check "a CLAUDE_PLUGIN_DATA in which no directory can be made, in a session that the operator started: the hook fails with exit 1 and no context" \
+  equals "$code|$out" "1|"
+run_hook "$project" "$project" SessionStart:startup CLAUDE_PLUGIN_DATA="$tmp/a-file/plugin-data" "${inherited_app[@]}"
+check "a CLAUDE_PLUGIN_DATA in which no directory can be made, in a session that inherited an App: exits 0, and the context names the bot" \
+  equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
+run_hook "$project" "$project" SessionStart:startup CLAUDE_ENV_FILE="$tmp/a-file/env-file.sh" "${inherited_app[@]}"
+check "a CLAUDE_ENV_FILE whose directory cannot be made, in a session that inherited an App: exits 0, and the context names the bot" \
+  equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
+run_hook "$project" "$project" SessionStart:startup CLAUDE_ENV_FILE="$tmp/a-file/env-file.sh" "${inherited_closed_door[@]}"
+check "a CLAUDE_ENV_FILE whose directory cannot be made, in a session that inherited a closed door: exits 0, and the context says that agents cannot reach GitHub" \
+  equals "$code|$out" "0|$(inherited_closed_door_context "$hook_failed")"
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" \
+  CLAUDE_ENV_FILE="$project/session-of-the-operator/env-file.sh" STUB_IDENTITY_PUTS_A_FILE_AT="$project/session-of-the-operator"
+check "the environment file can no longer be written once agent-identity has printed its lines, in a session that the operator started: the hook fails with exit 1, and the message of lines that no command reads is no context" \
+  equals "$code|$out" "1|"
+run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" \
+  CLAUDE_ENV_FILE="$project/nested-session/env-file.sh" STUB_IDENTITY_PUTS_A_FILE_AT="$project/nested-session" "${inherited_app[@]}"
+check "the environment file can no longer be written once agent-identity has printed its lines, in a session that inherited an App: exits 0, and the context names the bot that the session inherited" \
+  equals "$code|$out" "0|$(inherited_app_context "$hook_failed")"
+
+hook_ended="the repo plugin's hook that sets one up ended before it finished"
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SENDS_THE_HOOK=TERM
+check "SIGTERM, which Claude Code sends a hook at its timeout, while the hook waits for devenv, in a session that inherited an App: the hook dies of the signal, and the context names the bot and says that the hook ended before it finished" \
+  equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
+shell_hook_sends_sigterm=$tmp/direnv-export-whose-shell-hook-sends-sigterm.sh
+{
+  cat "$devenv_script"
+  # shellcheck disable=SC2016  # the subshell that evaluates the script expands $$ to the hook's process
+  echo 'kill -s TERM $$; sleep 1'
+} >"$shell_hook_sends_sigterm"
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup "${inherited_app[@]}" STUB_DEVENV_SCRIPT="$shell_hook_sends_sigterm"
+check "SIGTERM while the hook waits for the shell hook of the devenv environment, where bash holds the status 1 of the test before it, in a session that inherited an App: the context gives the same reason, and no exit status of a hook that failed" \
+  equals "$code|$out" "143|$(inherited_app_context "$hook_ended")"
 
 # --- session-start.sh --------------------------------------------------------
 

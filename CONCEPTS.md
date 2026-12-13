@@ -101,7 +101,7 @@ A repository may have several.
 _Avoid_: maintainer, user
 
 **Operator**:
-The person who started the session an agent is working in.
+The person who started the session an agent is working in, or who started the session that it came from, however many sessions lie between.
 An operator answers for the task at hand, and for the product only when they are also an owner.
 _Avoid_: user, driver
 

@@ -13,7 +13,9 @@ whose owner owns the repository acts, and otherwise the first in the file.
 
   session         what the repo plugin's SessionStart hook runs: export lines for the
                   session's environment file on standard output, and one message for the
-                  session's context on standard error
+                  session's context on standard error; where it prints no line and the
+                  session's process inherited an App's git identity or a GH_TOKEN that
+                  GitHub rejects, the hook gives its own message
   token           print an installation token, from a cache under XDG_RUNTIME_DIR while
                   it has five minutes left, else a new one; the line that every Bash
                   command of the session reads runs agent_token.py, which reads the
@@ -391,12 +393,12 @@ def closed(github: GitHub, settings: Settings, reason: str) -> tuple[list[str], 
 
 
 def operator_identity(reason: str) -> tuple[list[str], str]:
-    """Return the exports and the message of a session that keeps the operator's identity."""
+    """Return no exports, and the message of a session whose process acts as the operator."""
     return [], f"Agent identity: agents act on GitHub as you, the operator, because {reason}."
 
 
 def session(github: GitHub, settings: Settings, root: pathlib.Path, now: float) -> tuple[list[str], str]:
-    """Return the session's export lines and its message: the App that acts, the operator, or a closed door."""
+    """Return the session's export lines and its message: the App that acts, none of its own, or a closed door."""
     if not settings.enabled:
         return operator_identity("this repository sets lyngon.agentIdentity.enable = false in devenv.nix")
     origin = git(root, "remote", "get-url", "origin")
