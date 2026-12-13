@@ -14,9 +14,6 @@ failures=0
 
 # --- Fixture helpers ---------------------------------------------------------
 
-# A hook runs on bash and the baseline's script tools, which is all that the
-# shell of a repository promises it. Neither holds devenv or direnv, so a test
-# decides whether they exist by the stub directory that it puts in front.
 bash_alone=$tmp/bash-alone
 mkdir -p "$bash_alone"
 ln -s "$(command -v bash)" "$bash_alone/bash"

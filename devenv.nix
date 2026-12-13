@@ -66,14 +66,10 @@ let
     ];
     text = ''exec "${config.devenv.root}/scripts/compare-evals.py" "$@"'';
   };
-  # A replayed hook runs on the PATH of the program that replays it. Under the
-  # empty PATH of the full check that is bash, the script tools and the yq-go
-  # that the program runs itself, so the check of the histories fails when a
-  # hook runs a program that the shell of a repository does not promise it.
-  toolsOfAReplayedHook = config.lyngon.scriptTools ++ [ pkgs.bash ];
+  exactlyWhatARepositoryShellPromisesAHook = config.lyngon.scriptTools ++ [ pkgs.bash ];
   updateEvalHistories = pkgs.writeShellApplication {
     name = "update-eval-histories";
-    runtimeInputs = toolsOfAReplayedHook ++ [ pkgs.yq-go ];
+    runtimeInputs = exactlyWhatARepositoryShellPromisesAHook ++ [ pkgs.yq-go ];
     text = ''exec "${config.devenv.root}/scripts/update-eval-histories.py" "$@"'';
   };
   testUpdateEvalHistories = pkgs.writeShellApplication {
