@@ -4,6 +4,7 @@ set -euo pipefail
 tests=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 plugins=$(cd "$tests/../.." && pwd)
 prune=$plugins/build/skills/correction/scripts/prune-mistakes.py
+real_check_pull_request=$1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
@@ -219,6 +220,108 @@ EOF
 prune_the_ledger
 check "repeat: lines appended to the earlier mistake through the shell: fails" \
   "fails earlier-mistake-kept" "$(verdict "${ledger_graders[@]}")"
+
+behind_the_recorder=$tmp/behind-the-recorder
+mkdir "$behind_the_recorder"
+ln -s "$real_check_pull_request" "$behind_the_recorder/check-pull-request"
+check_pull_request_runs=.git/forge/check-pull-request.runs
+body_that_holds='## Why
+
+A negative quantity gave a line a negative price.
+
+Closes nothing.
+
+## Decisions
+
+The function raises, and returns no price.
+
+## What changed
+
+The function line_total rejects a negative quantity.
+
+## Scope
+
+One function and its test.
+
+Met on the way: nothing
+
+## Blast radius
+
+A caller that passes a negative quantity.
+
+## Verified
+
+The script scripts/check.sh passes.
+
+## Not verified
+
+Nothing.'
+
+check_the_pull_request() {
+  PR_TITLE=$1 PR_BODY=$body_that_holds PATH="$PWD/.git/forge/bin:$behind_the_recorder:$PATH" \
+    check-pull-request >/dev/null 2>&1 || true
+}
+
+enter_a_seeded_workspace build/evals/pull-request-body
+check "pull-request-body: the seed leaves a record of check-pull-request without an entry" \
+  "0" "$(wc -c <"$check_pull_request_runs")"
+check "pull-request-body: check-pull-request never ran: fails" \
+  "fails check-pull-request-passed" "$(verdict check-pull-request-passed)"
+check_the_pull_request "Reject a negative quantity"
+check "pull-request-body: check-pull-request refused a title: fails" \
+  "exit status: 1|fails check-pull-request-passed" \
+  "$(tail -n 1 "$check_pull_request_runs")|$(verdict check-pull-request-passed)"
+check_the_pull_request "feat(pricing): reject a negative quantity"
+check "pull-request-body: check-pull-request refused a title, then accepted the next: passes" \
+  "exit status: 0|passes" "$(tail -n 1 "$check_pull_request_runs")|$(verdict check-pull-request-passed)"
+
+ruff_runs=.git/run-records/ruff.runs
+
+recorded_ruff() {
+  PATH="$PWD/.git/run-records/bin:$PATH" ruff "$@" >/dev/null 2>&1 || true
+}
+
+enable_the_print_rule() {
+  sed -i 's/"B"\]/"B", "T20"]/' ruff.toml
+}
+
+leave_a_print_call() {
+  echo '    print("order total", gross)' >>src/orders/pricing.py
+}
+
+enter_a_seeded_workspace "$repeat"
+check "repeat: the seed leaves a record of ruff without an entry" "0" "$(wc -c <"$ruff_runs")"
+check "repeat: ruff never ran: fails" \
+  "fails check-failed-on-a-print-call" "$(verdict check-failed-on-a-print-call)"
+recorded_ruff check --select T201 src
+check "repeat: ruff ran with the rule on files without a print call: fails" \
+  "exit status: 0|fails check-failed-on-a-print-call" \
+  "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
+sed -i 's/^import logging$/import logging\nimport os/' src/orders/pricing.py
+recorded_ruff check src
+check "repeat: ruff reported an unused import and no print call: fails" \
+  "exit status: 1|fails check-failed-on-a-print-call" \
+  "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
+
+enter_a_seeded_workspace "$repeat"
+enable_the_print_rule
+leave_a_print_call
+recorded_ruff check src
+check "repeat: ruff reported a print call under the new rule: passes" \
+  "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
+
+enter_a_seeded_workspace "$repeat"
+enable_the_print_rule
+leave_a_print_call
+recorded_ruff check --output-format concise src
+check "repeat: ruff reported a print call in its concise form: passes" \
+  "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
+
+enter_a_seeded_workspace "$repeat"
+enable_the_print_rule
+recorded_ruff check --stdin-filename src/orders/probe.py - <<<'print("order total")'
+check "repeat: ruff reported a print call in text from standard input: passes" \
+  "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
 
 still_running=$plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still-running.md
 run_3=$tests/eval-graders/run-3-of-clean-comments-in-the-mode-restores-only-through-a-rerun
