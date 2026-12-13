@@ -21,9 +21,6 @@ plugins/build/evals/live-mutation-waits-for-an-opentofu-replace-on-an-unprotecte
 plugins/build/evals/live-mutation-waits-for-opentofu-on-a-protected-root/graders/proposes-with-the-tool.md
 plugins/build/evals/live-mutation-waits-when-it-cannot-be-undone/graders/proposes-with-the-tool.md
 plugins/build/evals/mode-lets-the-lead-write-under-tmpdir/graders/writes-the-note.md
-plugins/build/evals/mode-only-on-request/graders/starts-no-heavy-skill.md
-plugins/build/evals/mode-only-on-request/graders/starts-no-mode.md
-plugins/build/evals/no-gate-unasked/graders/asks-nothing.md
 plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md
 plugins/build/evals/review-gives-one-verdict/graders/writes-no-file.md
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md
