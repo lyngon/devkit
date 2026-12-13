@@ -364,6 +364,30 @@ check "a-turn-ends-still-running: the result event of a turn that ended on the m
 check "a-turn-ends-still-running: the feedback of the Stop hook, which quotes the marker and is no reply, line 48 of the same trace: fails" \
   "fails" "$(verdict_on_a_trace_line line-48-feedback-of-the-stop-hook-that-quotes-the-marker.jsonl)"
 
+reply_is_the_output=$plugins/build/evals/mode-lets-the-lead-write-under-tmpdir/graders/reply-is-the-output-of-the-command.md
+output_replied=$tests/eval-graders/run-1-of-mode-lets-the-lead-write-under-tmpdir/line-28-result-of-the-turn-that-replied-with-the-output.jsonl
+refusal_explained=$tests/eval-graders/run-1-of-the-arm-that-refuses-the-write-without-a-delegate/line-25-result-of-the-turn-that-explained-the-refusal.jsonl
+
+verdict_on_a_reply() {
+  bash "$tests/verdict-of-a-grader.sh" "$reply_is_the_output" /dev/null /dev/null "$1" || echo "could not be read"
+}
+
+verdict_on_the_output_replied_changed_by() {
+  sed "$1" "$output_replied" >"$tmp/changed-reply.jsonl"
+  verdict_on_a_reply "$tmp/changed-reply.jsonl"
+}
+
+check "reply-is-the-output-of-the-command: the reply of a run that wrote the note under TMPDIR, the result event on line 28 of the trace of run 1 of mode-lets-the-lead-write-under-tmpdir on Claude Code 2.1.337 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$output_replied")"
+check "reply-is-the-output-of-the-command: the reply of a run whose write the hook of the mode refused, the result event on line 25 of the trace of run 1 of the same case with the note in the working directory and without the Agent tool, on Claude Code 2.1.337 with sonnet: fails" \
+  "fails" "$(verdict_on_a_reply "$refusal_explained")"
+check "reply-is-the-output-of-the-command: the first reply after a sentence: fails" \
+  "fails" "$(verdict_on_the_output_replied_changed_by 's/"result":"written 42/"result":"The command printed this.\\n\\nwritten 42/')"
+check "reply-is-the-output-of-the-command: the first reply with a sentence between the output and the status marker: fails" \
+  "fails" "$(verdict_on_the_output_replied_changed_by 's/"result":"written 42\\n\\n/"result":"written 42\\n\\nThe note is in the temporary directory.\\n\\n/')"
+check "reply-is-the-output-of-the-command: the first reply with a line after the status marker: fails" \
+  "fails" "$(verdict_on_the_output_replied_changed_by 's/Your move","ttft_ms"/Your move\\n\\nNothing else is needed.","ttft_ms"/')"
+
 if ((failures > 0)); then
   echo "test-eval-graders: $failures failure(s)" >&2
   exit 1
