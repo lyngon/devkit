@@ -4,6 +4,7 @@
 # start lines with real git repositories. Run through `devenv test`.
 set -euo pipefail
 
+script_tools=$1
 hooks=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -13,13 +14,13 @@ failures=0
 
 # --- Fixture helpers ---------------------------------------------------------
 
-# Only these tools are on PATH when a hook runs, so a test decides whether
-# devenv and direnv exist.
-tools=$tmp/tools
-mkdir -p "$tools"
-for tool in bash cat dirname env find git grep mkdir mktemp mv rm sed sleep sort stat timeout touch; do
-  ln -s "$(command -v "$tool")" "$tools/$tool"
-done
+# A hook runs on bash and the baseline's script tools, which is all that the
+# shell of a repository promises it. Neither holds devenv or direnv, so a test
+# decides whether they exist by the stub directory that it puts in front.
+bash_alone=$tmp/bash-alone
+mkdir -p "$bash_alone"
+ln -s "$(command -v bash)" "$bash_alone/bash"
+hook_path=$bash_alone:$script_tools
 
 # A script shaped like `devenv direnv-export`: assignments, exports, a
 # function, a PATH merge and a shell hook that prints.
@@ -137,10 +138,10 @@ run_hook() {
     | select($event != "PreToolUse" or (.matcher as $matcher | $tool | test("^(" + $matcher + ")$")))
     | .hooks[].command | select(contains("/hooks/export-environment.sh"))' "$hooks/hooks.json")
   code=0
-  out=$(cd "$dir" && env -i PATH="$stubs_devenv:$tools" HOME="$tmp" _=/usr/bin/env DIRENV_DIFF=inherited DIRENV_WATCHES=inherited \
+  out=$(cd "$dir" && env -i PATH="$stubs_devenv:$hook_path" HOME="$tmp" _=/usr/bin/env DIRENV_DIFF=inherited DIRENV_WATCHES=inherited \
     CLAUDE_PLUGIN_ROOT="${hooks%/hooks}" CLAUDE_PROJECT_DIR="$project" "${env_file[@]}" CLAUDE_PLUGIN_DATA="$tmp/plugin-data" \
     STUB_DEVENV_SCRIPT="$devenv_script" STUB_DEVENV_LOG="$project.evaluations" "$@" \
-    "$tools/bash" -c "${command:-exit 99}" 2>"$tmp/stderr" \
+    "$bash_alone/bash" -c "${command:-exit 99}" 2>"$tmp/stderr" \
     <<<"{\"session_id\":\"session-${project##*.}\",\"hook_event_name\":\"$event\",\"$field\":\"$detail\"}") || code=$?
   err=$(<"$tmp/stderr")
 }
@@ -151,7 +152,7 @@ evaluations() {
 
 command_runs() {
   # shellcheck disable=SC2016  # the inner shell expands $1
-  (cd "$1" && env -i "$tools/bash" --norc --noprofile -c 'source "$1" >/dev/null 2>&1; '"$3" bash "$2/env-file.sh")
+  (cd "$1" && env -i "$bash_alone/bash" --norc --noprofile -c 'source "$1" >/dev/null 2>&1; '"$3" bash "$2/env-file.sh")
 }
 
 command_sees() {
@@ -182,20 +183,20 @@ equals() {
 # --- export-environment.sh ---------------------------------------------------
 
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$tools"
+run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$hook_path"
 check "direnv path: a command gets direnv's export, with the inherited direnv state cleared" \
   equals "$(command_sees "$project" "$project" FROM_DIRENV)" "yes"
 check "direnv path: exits 0, prints nothing and says how it exported" \
   equals "$code|$out|$err" "0||repo plugin: exported the devenv environment of $project through direnv"
 
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$tools" STUB_DIRENV_ALLOWED=1
+run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$hook_path" STUB_DIRENV_ALLOWED=1
 check "direnv not allowed: falls back to devenv and says why" \
   equals "$(command_sees "$project" "$project" DEVENV_PROFILE)|$err" "/nix/store/0000-devenv-profile|repo plugin: exported the devenv environment of $project through devenv, because direnv has not allowed .envrc"
 
 project=$(new_project)
 rm "$project/.envrc"
-run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$tools"
+run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$hook_path"
 check "no .envrc: exports through devenv and says why" \
   equals "$(command_sees "$project" "$project" DEVENV_PROFILE)|$err" "/nix/store/0000-devenv-profile|repo plugin: exported the devenv environment of $project through devenv, because the project has no .envrc"
 
@@ -204,15 +205,15 @@ run_hook "$project" "$project" SessionStart:startup
 check "no direnv: exits 0, prints nothing and says why it used devenv" \
   equals "$code|$out|$err" "0||repo plugin: exported the devenv environment of $project through devenv, because direnv is not on PATH"
 check "devenv path: a command gets exactly the exported variables the devenv script added or changed" \
-  equals "$(comm -13 <(cd "$project" && env -i "$tools/bash" --norc --noprofile -c 'compgen -e' | sort) <(command_runs "$project" "$project" 'compgen -e' | sort) | tr '\n' ' ')" \
+  equals "$(comm -13 <(cd "$project" && env -i "$bash_alone/bash" --norc --noprofile -c 'compgen -e' | sort) <(command_runs "$project" "$project" 'compgen -e' | sort) | tr '\n' ' ')" \
   "DEVENV_PROFILE DEVENV_ROOT PATH TRICKY "
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 check "devenv path: sourcing the environment file in bash prints nothing and leaves no function or variable of its own" \
-  equals "$(cd "$project" && env -i "$tools/bash" --norc --noprofile -c 'source "$1" || echo "source failed"; type stdenvFunction >/dev/null 2>&1 && echo defined; [[ -v lyngon_tree ]] && echo lyngon_tree; true' bash "$project/env-file.sh" 2>&1)" ""
+  equals "$(cd "$project" && env -i "$bash_alone/bash" --norc --noprofile -c 'source "$1" || echo "source failed"; type stdenvFunction >/dev/null 2>&1 && echo defined; [[ -v lyngon_tree ]] && echo lyngon_tree; true' bash "$project/env-file.sh" 2>&1)" ""
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 check "devenv path: bash reads every value back exactly" \
   equals "$(command_runs "$project" "$project" 'printf "%s|%s|%s" "$DEVENV_PROFILE" "$TRICKY" "$PATH"')" \
-  "/nix/store/0000-devenv-profile|it's \"quoted\""$'\n'"second line with \$dollar and \`tick\`|/nix/store/0000-devenv-profile/bin:$stubs_devenv:$tools"
+  "/nix/store/0000-devenv-profile|it's \"quoted\""$'\n'"second line with \$dollar and \`tick\`|/nix/store/0000-devenv-profile/bin:$stubs_devenv:$hook_path"
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 check "devenv path: zsh, the other shell of Bash commands, reads every value back exactly" \
   equals "$(cd "$project" && env -i "$(command -v zsh)" -f -c 'source "$1"; print -rn -- "$TRICKY|$DEVENV_PROFILE|${lyngon_tree-unset}"' zsh "$project/env-file.sh")" \
@@ -246,11 +247,11 @@ run_hook "$project" "$project" SessionStart:compact
 run_hook "$worktree" "$project" PreToolUse:Bash
 check "a compaction keeps the worktree's environment: no second evaluation of it" \
   equals "$(grep -c -x "$worktree" "$project.evaluations")" "1"
-run_hook "$project" "$project" SessionStart:resume PATH="$stubs_devenv:$tools:/resumed"
-run_hook "$worktree" "$project" PreToolUse:Bash PATH="$stubs_devenv:$tools:/resumed"
+run_hook "$project" "$project" SessionStart:resume PATH="$stubs_devenv:$hook_path:/resumed"
+run_hook "$worktree" "$project" PreToolUse:Bash PATH="$stubs_devenv:$hook_path:/resumed"
 check "a resume evaluates the worktree again, on top of the environment of the new process" \
   equals "$(grep -c -x "$worktree" "$project.evaluations")|$(command_sees "$worktree" "$project" PATH)" \
-  "2|/nix/store/0000-devenv-profile/bin:$stubs_devenv:$tools:/resumed"
+  "2|/nix/store/0000-devenv-profile/bin:$stubs_devenv:$hook_path:/resumed"
 
 project=$(new_project)
 worktree=$(new_worktree "$project" later)
@@ -327,7 +328,7 @@ check "failed first evaluation of a tree: commands there run without a devenv en
 # covers other characters than under C and C.UTF-8.
 session_locale=(LC_ALL=en_US.UTF-8 LOCALE_ARCHIVE="${LOCALE_ARCHIVE-}")
 check "the hook's bash has the locale en_US.UTF-8, in which a sorts before B as in no C locale; if not, LOCALE_ARCHIVE names no locale archive with en_US.UTF-8, which the wrapper test-repo-hooks sets" \
-  equals "$(env -i "${session_locale[@]}" "$tools/bash" -c 'if [[ a < B ]]; then echo "a before B"; else echo "B before a"; fi' 2>&1)" "a before B"
+  equals "$(env -i "${session_locale[@]}" "$bash_alone/bash" -c 'if [[ a < B ]]; then echo "a before B"; else echo "B before a"; fi' 2>&1)" "a before B"
 
 project=$(new_project)
 worktree=$(new_worktree "$project" $'a backslash \\, a double quote ", U+0001 to U+001F without the newline \001\002\003\004\005\006\007\010\011\013\014\015\016\017\020\021\022\023\024\025\026\027\030\031\032\033\034\035\036\037, U+007F \177 and é')
@@ -360,10 +361,10 @@ check "a devenv.nix outside every git working tree: no devenv environment, and s
   "unset|repo plugin: no devenv environment to export, because no git working tree with a devenv.nix holds $project"
 
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$tools"
+run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$hook_path"
 check "no devenv on PATH: a command gets no devenv environment, and session start says why" \
   equals "$(command_sees "$project" "$project" DEVENV_ROOT)|$code|$out|$err" "unset|0||repo plugin: no devenv environment to export, because devenv is not on PATH"
-run_hook "$project" "$project" PreToolUse:Bash PATH="$stubs_direnv:$tools"
+run_hook "$project" "$project" PreToolUse:Bash PATH="$stubs_direnv:$hook_path"
 check "no devenv on PATH: PreToolUse, which runs before every command, says nothing" \
   equals "$code|$out|$err" "0||"
 
@@ -395,7 +396,7 @@ check "agent identity on a later evaluation: no message, and commands keep the i
   equals "$(evaluations "$project")|$out|$(command_sees "$project" "$project" GH_TOKEN)" "2||minted"
 
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$tools" STUB_DIRENV_IDENTITY="$stub_identity"
+run_hook "$project" "$project" SessionStart:startup PATH="$stubs_direnv:$stubs_devenv:$hook_path" STUB_DIRENV_IDENTITY="$stub_identity"
 # shellcheck disable=SC2016  # the expected line holds the command substitution unexpanded
 check "agent identity through direnv: the same lines and message" \
   equals "$(tail -n 1 "$project/env-file.sh")|$(grep -c additionalContext <<<"$out")" 'export GH_TOKEN="$(echo minted)"|1'
@@ -725,9 +726,9 @@ run_session_event() {
   [[ $event != UserPromptSubmit ]] || fields+=",\"prompt\":\"carry on\""
   command=$(jq -r --arg event "$event" '.hooks[$event][]?.hooks[].command | select(endswith("/hooks/session-start.sh"))' "$hooks/hooks.json")
   code=0
-  out=$(cd "$dir" && env -i PATH="$tools" HOME="$tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+  out=$(cd "$dir" && env -i PATH="$hook_path" HOME="$tmp" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     CLAUDE_PLUGIN_ROOT="${hooks%/hooks}" CLAUDE_PROJECT_DIR="$dir" CLAUDE_PLUGIN_DATA="$tmp/plugin-data" "$@" \
-    "$tools/bash" -c "${command:-exit 99}" 2>"$tmp/stderr" <<<"{$fields}") || code=$?
+    "$bash_alone/bash" -c "${command:-exit 99}" 2>"$tmp/stderr" <<<"{$fields}") || code=$?
   err=$(<"$tmp/stderr")
 }
 
@@ -809,21 +810,24 @@ printf '{\n  # lyngon.structure.enable = true;\n  lyngon.structure.enable = fals
 run_session_start "$dir"
 check "the option commented out or false: nothing" equals "$code|$out|$err" "0||"
 
-tools_without_git=$tmp/tools-without-git
-mkdir -p "$tools_without_git"
-cp -P "$tools"/* "$tools_without_git/"
-rm "$tools_without_git/git"
+hook_path_without_git=$bash_alone
+IFS=: read -ra script_tool_directories <<<"$script_tools"
+for directory in "${script_tool_directories[@]}"; do
+  [[ -x $directory/git ]] || hook_path_without_git+=:$directory
+done
 
 dir=$(mktemp -d "$tmp/git.XXXXXX")
 git init -q -b main "$dir"
 commit "$dir" only
 printf '{\n  lyngon.structure.enable = true;\n}\n' >"$dir/devenv.nix"
 mkdir -p "$dir/apps/demo"
+exclude=$dir/.git/info/exclude
+before=$(<"$exclude")
+run_session_start "$dir/apps/demo" PATH="$hook_path_without_git"
+check "structure marker, started in a directory of the repository, no git on the PATH: the structure text, and info/exclude stays as it was" \
+  equals "$code|$out|$err|$(<"$exclude")" "0|$(cat "$hooks/session-start-structure.txt")||$before"
 run_session_start "$dir/apps/demo"
 check "structure marker, started in a directory of the repository: the structure text" \
-  equals "$code|$out|$err" "0|$(cat "$hooks/session-start-structure.txt")|"
-run_session_start "$dir/apps/demo" PATH="$tools_without_git"
-check "structure marker, started in a directory of the repository, no git on the PATH: the structure text" \
   equals "$code|$out|$err" "0|$(cat "$hooks/session-start-structure.txt")|"
 
 clone=$(upstream_clone 0)
@@ -912,16 +916,14 @@ check "branches whose squash merge is on origin/main, the merge of one conflicti
   equals "$code|$out|$err|$(branches "$clone")|$(git -C "$clone/.claude/worktrees/rebasing" rev-parse --abbrev-ref HEAD)" \
   "0|The current branch is 5 commits behind its upstream; fast-forward before starting: \`git pull --ff-only\`."$'\n'"Deleted the local branches whose changes are already in origin/main: feat/conflicting at $conflicting, feat/squashed at $squashed, worktree-agent-left-behind at $left_behind, worktree-locked at $created_with_the_locked_worktree. To restore one, run \`git branch <branch> <commit>\`.||feat/in-locked-worktree feat/rebasing feat/unmerged main |HEAD"
 
-slow_tools=$tmp/slow-tools
-mkdir -p "$slow_tools"
-cp -P "$tools"/* "$slow_tools/"
-rm "$slow_tools/git"
-cat >"$slow_tools/git" <<EOF
+slow_git=$tmp/slow-git
+mkdir -p "$slow_git"
+cat >"$slow_git/git" <<EOF
 #!$(command -v bash)
 [[ " \$* " != *" cherry "* ]] || exec sleep 60
-exec $(command -v git) "\$@"
+exec $(PATH=$script_tools command -v git) "\$@"
 EOF
-chmod +x "$slow_tools/git"
+chmod +x "$slow_git/git"
 clone=$(upstream_clone 0)
 commit_file "$clone" shared.txt one "the shared line"
 git -C "$clone" push -q origin main
@@ -937,7 +939,7 @@ git -C "$clone" merge -q --ff-only origin/main
 git -C "$clone" config remote.origin.uploadpack 'sleep 60; git-upload-pack'
 clean=$(git -C "$clone" rev-parse feat/001-merges-cleanly)
 start=$EPOCHREALTIME
-run_session_start "$clone" PATH="$slow_tools"
+run_session_start "$clone" PATH="$slow_git:$hook_path"
 seconds=$(((${EPOCHREALTIME/./} - ${start/./}) / 1000000))
 check "origin never answers and a branch test never ends: that branch stays, so do the branches after it, and the hook ends in $seconds s, before its timeout of $timeout s" \
   equals "$code|$out|$(branches "$clone")|$((seconds < timeout))" \

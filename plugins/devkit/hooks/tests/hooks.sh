@@ -4,6 +4,7 @@
 # Claude Code's Bash tool does before a command. Run through `devenv test`.
 set -euo pipefail
 
+script_tools=$1
 hooks=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -11,12 +12,10 @@ failures=0
 
 # --- Fixture helpers ---------------------------------------------------------
 
-tools=$tmp/tools
-mkdir -p "$tools" "$tmp/with space" "$tmp/it's"
-ln -s "$(command -v bash)" "$tools/bash"
-ln -s "$(command -v cat)" "$tools/cat"
-ln -s "$(command -v mkdir)" "$tools/mkdir"
-session_path="$tmp/with space:$tmp/it's:$tools"
+bash_alone=$tmp/bash-alone
+mkdir -p "$bash_alone" "$tmp/with space" "$tmp/it's"
+ln -s "$(command -v bash)" "$bash_alone/bash"
+session_path="$tmp/with space:$tmp/it's:$bash_alone:$script_tools"
 
 fresh='{"session_id":"fresh-session","transcript_path":"/projects/fresh-session.jsonl","cwd":"/cwd","hook_event_name":"SessionStart","source":"startup"}'
 resumed='{"session_id":"recorded-session","transcript_path":"/projects/recorded-session.jsonl","cwd":"/cwd","hook_event_name":"SessionStart","source":"resume"}'

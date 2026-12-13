@@ -66,14 +66,11 @@ let
     ];
     text = ''exec "${config.devenv.root}/scripts/compare-evals.py" "$@"'';
   };
-  toolsOfAReplayedHook = config.lyngon.scriptTools ++ [
-    pkgs.bash
-    pkgs.coreutils
-    pkgs.findutils
-    pkgs.git
-    pkgs.gnugrep
-    pkgs.gnused
-  ];
+  # A replayed hook runs on the PATH of the program that replays it. Under the
+  # empty PATH of the full check that is bash, the script tools and the yq-go
+  # that the program runs itself, so the check of the histories fails when a
+  # hook runs a program that the shell of a repository does not promise it.
+  toolsOfAReplayedHook = config.lyngon.scriptTools ++ [ pkgs.bash ];
   updateEvalHistories = pkgs.writeShellApplication {
     name = "update-eval-histories";
     runtimeInputs = toolsOfAReplayedHook ++ [ pkgs.yq-go ];
@@ -325,15 +322,13 @@ let
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
-      pkgs.findutils
       pkgs.git
       pkgs.gnugrep
-      pkgs.gnused
       pkgs.jq
       pkgs.zsh
     ];
     runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
-    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
   testOneSessionPerTree = pkgs.writeShellApplication {
     name = "test-one-session-per-tree";
@@ -367,7 +362,7 @@ let
       pkgs.coreutils
       pkgs.zsh
     ];
-    text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
   testBuildHooks = pkgs.writeShellApplication {
     name = "test-build-hooks";
