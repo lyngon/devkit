@@ -12,5 +12,6 @@ The comment opens with the path of the grader, then gives the commit, the versio
 - An owner may have the open comments settled without a run of the whole suite, in one pull request per plugin.
 - A session that adds a comment while more than ten are open says so in its final message.
 - An eval defect that lets a case of the change at hand pass wrongly is no such comment. It blocks that pull request.
+- A failed grader is an eval defect only when no text that the run loads promises what the grader reads. When a skill or the standing instructions promise it, the reply broke that text and the case caught it, so the failure is no such comment and gets an issue of its own.
 
 Enforced by: judgment
