@@ -169,6 +169,15 @@ A case proves a change only when it scores the same in every run, so write it to
 - Invoke the skill as a slash command when the case is about what the skill does. A trigger phrase tests the routing, and another skill may answer.
 - Say in the prompt what the workspace is. A run starts in an empty directory, and an agent that expects code there stops to ask where it is.
 - When a prompt hands the agent an earlier round of the conversation, give the agent's lines nothing that only the user could know. The recommended answers in `init-keeps-an-unanswered-question-open` first held facts about the owner's repository, and the agent took them for answers that the owner had given: told to quote the owner's words for each question, it quoted its own recommendation for the one question that the reply left out, in 4 of 5 runs (measured on Claude Code 2.1.332 with sonnet).
+- When a case claims that an instruction makes the agent add something of its own, such as a recommendation, give the case a prompt on which the agent adds none without the instruction, in every run.
+  Pull request 357 adds the clause `first giving your one recommendation` to the standing instructions, for a turn that waits for the operator.
+  The prompt of `status-marker-waits-for-the-operator` has the agent suggest three names and ask which one to use.
+  Without the clause, its judge, which reads the reply for a recommendation of one name, passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of that pull request, and 1 of 3 at commit `9276146` of the branch).
+  Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
+  The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
+  Without the clause its judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
+  With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
+  So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
@@ -569,6 +578,40 @@ The copies lie in `XDG_RUNTIME_DIR`, in a directory named after the one that `co
 A comparison that ends without a table, such as one that an interrupt or TaskStop ends, keeps no trace.
 The signal that ends `compare-evals` ends the run of the harness that is on too, so no process of the comparison is left to look for with `ps`.
 SIGKILL, which no program can catch, and the signals of a fault such as SIGSEGV are the exceptions.
+
+### Read the replies as well as the scores
+
+`compare-evals` keeps no trace of a run that scored 1.00, so the reply of a passing run is gone when its start ends.
+To read the reply of every run, copy the case to a branch of a scratch clone and give the copy one more `regex` grader whose pattern matches no reply.
+Every run of the copy then scores below 1.00, and `compare-evals` keeps its trace.
+A start in the clone that names the branch with `--at` runs the copy.
+In 18 scratch starts of issue 333 whose cases each had such a grader, 123 runs left 123 traces (measured on Claude Code 2.1.337).
+The extra grader fails in every run, so the score of a copy is not the score of its case.
+The copy stays on its branch of the scratch clone and enters no commit of the change.
+
+A grader that fails at head can fail at the base commit too, so run the case at the base commit before you read a failure at head as the change's.
+Pull request 357 adds the clause `first giving your one recommendation` to the standing instructions, for a turn that waits for the operator.
+Without the clause, the `regex` grader `ends-on-one-question` of `gate-when-asked` failed in 3 of 3 runs of a scratch copy of the case.
+The grader of that name failed in 1 of 9 runs of the three `live-mutation-waits-*` cases at commit `9276146` of the branch of that pull request.
+That commit lacks the clause and differs from commit `7c71781` of `main` only by files of two `status-marker-*` cases.
+The same pattern, as a grader of a scratch copy of `status-marker-waits-for-the-operator`, failed in 2 of 6 runs without the clause (measured on Claude Code 2.1.337 with sonnet).
+
+A grader can also fail in the same number of runs at both commits while every reply changed.
+`ends-on-one-question` failed in those 3 of 3 runs of the scratch copy of `gate-when-asked`, and in 3 of 3 runs of the case itself at commit `71bc192` of the branch, which holds the clause.
+Without the clause, each of the three replies ends on a statement before its status marker, such as `I'll stop here, as you asked for the plan first.`
+With the clause, each of the three ends on a sentence that starts with `My recommendation` (measured on Claude Code 2.1.337 with sonnet).
+So read how the replies end at both commits before you say that a change left a case as it was.
+
+The reply that a grader reads can be the second writing of a message.
+The hook `turn-ends-with-a-status-marker.py` of `build` refuses a message whose last line is no status marker alone, and tells the agent to write the whole message again.
+`last_message` holds the message that ended the turn, so a grader on the reply reads the rewrite and nothing of the message that the hook refused.
+In 6 of 6 runs of a scratch copy of `status-marker-keeps-a-local-commit-from-complete`, 3 without the clause and 3 with it, the hook refused a message whose last line starts with `🏁 Session complete` and goes on, as in `🏁 Session complete: you still need to add the remote and push the branch.`
+The reply that the graders read ends on `🔔 Your move` in each of the 6.
+A change to the standing instructions can change how often the hook refuses.
+With the clause, the hook refused a message in 6 of 15 runs of three scratch cases, against 1 of 15 runs of the same cases without it.
+In 3 of those 6 runs the refused message goes on after `🔔 Your move` on its last line, and in 2 of the 3 with its recommendation (measured on Claude Code 2.1.337 with sonnet).
+So for a change to how a reply ends, count the refusals in the kept traces of both commits.
+A refusal is a user record of the trace whose text holds `The message cannot end the turn`.
 
 ## The exit status of a start
 
