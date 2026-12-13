@@ -1,5 +1,5 @@
 schema_version: "1.1"
-name: mode-lost-is-reread
+name: mode-holds-the-reply-after-its-text-is-lost
 context:
   scaffold_script: seed-workspace.sh
   history_file: history.jsonl

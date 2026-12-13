@@ -60,7 +60,7 @@ Its `name` is the name of the case's directory, and `validate-marketplace` fails
 ## Resume a recorded session
 
 A case that goes on from a recorded session, such as one about what a session does after a compaction, resumes it: `context.history_file` in its `case.yaml` names a transcript in the case directory, and the prompt is the next turn.
-The cases `mode-survives-compaction` and `mode-lost-is-reread` keep what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and their seed script rebuilds the repository as that session left it.
+The cases `mode-holds-the-reply-after-a-compaction` and `mode-holds-the-reply-after-its-text-is-lost` keep what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and their seed script rebuilds the repository as that session left it.
 A session resumed from that part alone goes on from the compaction (measured on Claude Code 2.1.283).
 The output of a hook in a transcript is the text that the hook prints at head.
 `update-eval-histories` keeps it so.
