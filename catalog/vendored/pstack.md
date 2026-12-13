@@ -615,10 +615,13 @@ Made a skill from the playbook `opening-a-pr.md`, so that the agent hands a chan
 
 ### `plugins/build/agents/implementer.md`
 
-- Renamed from `poteto-agent.md`, with the frontmatter name `implementer`. The description says what the agent does and that the lead of `build:auto` spawns it, where upstream's says that it is the routing target of `/poteto-mode`. `is_background: true`, a field of Cursor, is removed, and Claude Code's like field `background: true` is not set, since nothing here needs a delegate kept in the background where its lead could wait for it.
+- Renamed from `poteto-agent.md`, with the frontmatter name `implementer`. The title follows, "Implementer" where upstream's is "Poteto subagent". The description says what the agent does and that the lead of `build:auto` spawns it, where upstream's says that it is the routing target of `/poteto-mode`. `is_background: true`, a field of Cursor, is removed, and Claude Code's like field `background: true` is not set, since nothing here needs a delegate kept in the background where its lead could wait for it.
+- Added the opening "You write the code of one scope that the lead of `/build:auto` gave you.", from the workflow design, where the agent is the delegate that writes code and builds the scope it was given.
 - "You are operating as poteto-mode's full agent style. Read the `poteto-mode` skill's `SKILL.md` in full before doing any work, including its inline Principles index." became "Before any work, read the mode's file in full, at the path your brief names." The mode's skill cannot be preloaded into a subagent and the Skill tool refuses it, which the added sentence "Starting the mode with the Skill tool fails, since only the operator can start it, so read the file." says. "Navigate to a leaf `principle-*` skill whenever you apply that principle." is left out, since the standing instructions send the agent to `principles:index`.
 - Added the reading of the standing instructions, by their place in the plugin, since the mode points at them for what it does not hold.
+- Added "Both hold for you as they hold for the lead.", on the mode's file and the standing instructions.
 - Added, from the workflow design, what must hold when the delegate returns, that it neither pushes nor opens a pull request, and its report with the proof.
+- Added to the report "Name what you could not do, and why."
 - Added that no live mutation ran and that the delegate reports one its scope needs, since a go-ahead comes only from the owner, whom only the lead can ask.
 - Added that only the lead reads the report, so it owes the mode's rules for all text and none of its rules for text that a person reads, and that what the delegate commits owes both. The mode holds for the delegate as it holds for the lead, so without the sentence its report is the reply that the mode's rules of form name.
 
