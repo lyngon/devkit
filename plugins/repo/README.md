@@ -114,8 +114,12 @@ Verified on 2026-11-14 in headless sessions (`claude -p`) in a scratch repositor
 ### The tools of the plugins' hooks
 
 Claude Code runs every hook with the environment of the session's process, and the environment that `hooks/export-environment.sh` gives Bash commands never reaches a hook.
-A hook that a plugin ships runs only bash and the tools of the baseline option `lyngon.scriptTools`, so it needs them on the PATH the session started with.
+Except for `hooks/export-environment.sh`, which runs three programs more, a hook that a plugin ships runs only bash and the tools of the baseline option `lyngon.scriptTools`, so it needs them on the PATH the session started with.
 By default those tools are `python3`, `pygmentize`, `shfmt`, `git` and the programs of `coreutils`, `gnugrep`, `findutils` and `gnused`.
+`hooks/export-environment.sh` takes `devenv` and `direnv` from the same PATH.
+Without `devenv`, it exports no environment.
+Without `direnv`, it exports from `devenv direnv-export`.
+At a session start, it also runs the command that the variable `LYNGON_AGENT_IDENTITY` of the devenv environment names.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 Without `python3`, no Python hook of any plugin runs, and Claude Code treats each failed start as a non-blocking error and runs the call as if the hook did not exist.
 The `build` plugin's guard on OpenTofu commands that write is one of those hooks.
