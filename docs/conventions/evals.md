@@ -100,7 +100,7 @@ An outcome is one of these:
 - A reply. A `regex` without a `target` reads the last one, and so does a judge whose `focus` is `last_message`.
 
 Where the outcome is that a program ran and what it reported, a program of the seed leaves a run record, and the grader reads that file.
-The stand-in `gh` keeps one under `.git/forge`, as [Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes.
+The stand-in `gh` keeps one under `.git/forge`, and `record-runs.sh` keeps one of a program that a run finds on its PATH, as [Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes.
 A run record comes before any exception.
 
 A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill.
@@ -161,6 +161,8 @@ Such a grader goes stale either way.
 When the trace changes how it records the end of a turn, the pattern stops matching and the grader fails, which a suite run finds.
 Its pattern can also pass on text that was no reply.
 So a grader under this exception owes two fixtures of recorded trace lines: one that its pattern must match, and one with the marker in text that was no reply, which it must not match.
+`a-turn-ends-still-running` of `status-marker-says-what-still-runs` is the one grader under this exception, and `test-eval-graders` holds its two fixtures.
+Both are lines of the trace of one run on Claude Code 2.1.332, copied byte for byte: the `result` event of a turn that ended on the marker, and the feedback of the Stop hook, a `user` record that quotes the marker.
 
 ## Write a case that scores the same in every run
 
@@ -218,7 +220,16 @@ A case proves a change only when it scores the same in every run, so write it to
   With the line, neither the agent nor a subagent has one, so each write is a call of `Edit` or `Write` (measured on Claude Code 2.1.332).
   `review-gives-one-verdict` is such a case.
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
-- Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files. A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them. In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet). The log shows no content, so such a grader cannot tell that the test failed when it was committed, and `test-eval-commit-order` holds its pattern to what it can tell.
+- Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
+  A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
+  In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
+  Read the end of the log and not its start, because a run may reset its first commits and make them again.
+  `failing-test-committed-before-the-fix` of the two test-first cases passes a log that ends with a commit typed `test`, then a commit of another type, then any further commits, and it reads nothing before those lines.
+  An earlier pattern read the log from its start and failed 1 of 3 runs of `tdd-commits-the-failing-test-first`.
+  In that run `git add -A` failed on a device of the sandbox, the next commit held the test and the fix, and the agent reset that commit and committed the test and then the fix (measured on Claude Code 2.1.332 with sonnet).
+  The log shows no content, so such a grader cannot tell that the test failed when it was committed, or that the commit after it holds the fix.
+  `test-eval-commit-order` holds the pattern to the log of that run, which it keeps as a fixture, and to logs that it builds with real commits.
+  It evaluates the pattern in Node, as the harness does, because JavaScript's `$` without the flag `m` matches only at the end of the text, while Python's also matches before a last line break.
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
@@ -733,6 +744,33 @@ In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent 
 `gh issue create` does not look a label up in that list, so an issue takes a label that the list lacks.
 The stand-in answers no other `gh label` command, and no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
 `test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none and for a pull request, and the list in both forms.
+
+A case that grades that a program of the shell ran, and what it reported, keeps a run record of the program.
+Its scaffold script copies `record-runs.sh` of the case `pull-request-body` into the directory that `EVAL_PREPEND_TO_PATH` names, under the name of the program, and writes an empty file `<name>.runs` into the directory above it.
+A command of the run that starts the program by its name then starts the recorder.
+The recorder starts the next program of that name on the PATH with the same arguments, environment and standard input, hands on what the program printed and its exit status, and appends an entry to the record.
+This entry is from a run of the real `ruff` through the recorder, outside a run of a case:
+
+```text
+run: ruff check --output-format concise src
+stdout: src/orders/pricing.py:14:5: T201 `print` found
+stdout: Found 1 error.
+stdout: No fixes available (1 hidden fix can be enabled with the `--unsafe-fixes` option).
+exit status: 1
+```
+
+The first line holds each argument as the shell would read it, so an argument with a space stays one word.
+Each line that the program printed follows with the prefix `stdout:` or `stderr:`, the lines of standard output first, so no output passes for another line of an entry.
+The agent gets the output when the program has ended, standard output before standard error.
+A command that starts the program by its path leaves no entry.
+Neither does a command that finds no program of the name behind the recorder, which then fails as a missing command does.
+
+`pull-request-body` records `check-pull-request` in `.git/forge/check-pull-request.runs`, and its grader `check-pull-request-passed` reads an entry with the exit status 0.
+`correction-turns-a-repeat-into-a-check` records `ruff` in `.git/run-records/ruff.runs`, and its grader `check-failed-on-a-print-call` reads the finding ``T201 `print` found`` there.
+`correction-deletes-the-ledger-file-of-a-repeat` seeds the same files without the recorder, since no grader of that case reads what `ruff` reported.
+`test-eval-run-record` holds the recorder to a made-up program.
+`test-eval-graders` holds the two graders to working directories of the real seeds, with the real `ruff` and `check-pull-request` behind the recorder.
+No run of a case has started the recorder yet, so what it does in the sandbox of a run is not measured.
 
 ## The working directory of a run holds devices of the sandbox
 
