@@ -316,7 +316,9 @@ let
     text = ''exec "${config.devenv.root}/scripts/tests/validate-graders.sh" "$@"'';
   };
   # Fixture tests for the repo plugin's hook scripts; zsh reads back the
-  # environment file, as Claude Code's Bash tool does in a zsh session.
+  # environment file, as Claude Code's Bash tool does in a zsh session. One
+  # check runs the hook under en_US.UTF-8, as a session's locale may be, and
+  # the full check's empty environment names no archive that holds it.
   testRepoHooks = pkgs.writeShellApplication {
     name = "test-repo-hooks";
     runtimeInputs = [
@@ -329,6 +331,7 @@ let
       pkgs.jq
       pkgs.zsh
     ];
+    runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
     text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "$@"'';
   };
   testOneSessionPerTree = pkgs.writeShellApplication {

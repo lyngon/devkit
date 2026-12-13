@@ -13,11 +13,24 @@ say() {
   echo "repo plugin: $*" >&2
 }
 
+declare -A json_control_escapes=(
+  [$'\x01']='\u0001' [$'\x02']='\u0002' [$'\x03']='\u0003' [$'\x04']='\u0004'
+  [$'\x05']='\u0005' [$'\x06']='\u0006' [$'\x07']='\u0007' [$'\b']='\b'
+  [$'\t']='\t' [$'\n']='\n' [$'\x0b']='\u000b' [$'\f']='\f'
+  [$'\r']='\r' [$'\x0e']='\u000e' [$'\x0f']='\u000f' [$'\x10']='\u0010'
+  [$'\x11']='\u0011' [$'\x12']='\u0012' [$'\x13']='\u0013' [$'\x14']='\u0014'
+  [$'\x15']='\u0015' [$'\x16']='\u0016' [$'\x17']='\u0017' [$'\x18']='\u0018'
+  [$'\x19']='\u0019' [$'\x1a']='\u001a' [$'\x1b']='\u001b' [$'\x1c']='\u001c'
+  [$'\x1d']='\u001d' [$'\x1e']='\u001e' [$'\x1f']='\u001f'
+)
+
 json_string() {
-  local text=$1
+  local text=$1 character
   text=${text//\\/\\\\}
   text=${text//\"/\\\"}
-  text=${text//$'\n'/\\n}
+  for character in "${!json_control_escapes[@]}"; do
+    text=${text//"$character"/"${json_control_escapes[$character]}"}
+  done
   printf '"%s"' "$text"
 }
 
