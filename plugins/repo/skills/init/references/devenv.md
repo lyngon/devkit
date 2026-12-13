@@ -87,7 +87,8 @@ The baseline's hooks are: nixfmt, shellcheck, markdownlint (one sentence per lin
 No hook checks a commit message: a pull request lands as one commit with its title and its body as the message, and the baseline's command `check-pull-request` checks those two, in the devenv shell and in the pull request workflow.
 The options `lyngon.pullRequest.body.targetLines` and `lyngon.pullRequest.body.headroomLines` set how long a body may be, 40 and 20 content lines by default.
 The option `lyngon.mistakes.maxAgeDays` sets how long a file of the mistake ledger, `docs/mistakes/`, is kept, 365 days by default.
-The option `lyngon.scriptTools` lists the tools that the scripts and hooks of the plugins run, Python, Pygments, shfmt and git by default, and the baseline adds them to the shell.
+The option `lyngon.scriptTools` lists the tools that the scripts and hooks of the plugins run, and the baseline adds them to the shell.
+By default they are Python, Pygments, shfmt, git, the GNU core utilities, grep, findutils and sed.
 A value set there replaces the default, so build it from the default, as in `options.lyngon.scriptTools.default ++ [ pkgs.jq ]`.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 The baseline sets `env.dontAddPythonPath`, so no Python package of the shell puts its modules on `PYTHONPATH`, neither one that `packages` or `lyngon.scriptTools` lists nor the tool of a git hook.
@@ -504,7 +505,7 @@ Never add a service because the stack suggests one.
 
 - **direnv**: `direnv allow` once; `.envrc` does the rest.
 - **devenv hook**: `eval "$(devenv hook zsh)"` (or `bash`, `fish`; `devenv hook fish | source`) in the user's shell configuration, then `devenv allow` in the repository. Subshell-based, deactivates on leaving the directory.
-- **VS Code**: open the repository with `code .` from a shell where the devenv environment is loaded. A window starts with the environment of the `code` command that opened it, and the Claude Code extension reads the PATH of every session in the window once, from that environment, so the tools of the plugins' hooks come from there. The `mkhl.direnv` extension brings later changes of `.envrc` into the editor and its terminals, but not into that PATH. The `repo` plugin's hooks export the current environment into each agent's Bash commands and refresh it when the devenv files change, and say at session start when the hooks' PATH lacks `python3`, `shfmt` or `pygmentize`.
+- **VS Code**: open the repository with `code .` from a shell where the devenv environment is loaded. A window starts with the environment of the `code` command that opened it, and the Claude Code extension reads the PATH of every session in the window once, from that environment, so the tools of the plugins' hooks come from there. The `mkhl.direnv` extension brings later changes of `.envrc` into the editor and its terminals, but not into that PATH. The `repo` plugin's hooks export the current environment into each agent's Bash commands and refresh it when the devenv files change, and say at session start when the hooks' PATH lacks `python3`, `shfmt`, `pygmentize`, `git`, `cat`, `grep`, `find` or `sed`.
 - **AI agents**: devenv detects Claude Code and switches to quiet, non-TUI output on its own. Set `DEVENV_NO_AI_AGENT=1` to disable that.
 
 ## Verification
