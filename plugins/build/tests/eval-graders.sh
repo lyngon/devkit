@@ -30,16 +30,15 @@ enter_a_seeded_workspace() {
   cd "$(mktemp -d "$tmp/workspace.XXXXXX")"
   bash "$case_directory/seed-workspace.sh"
   files_of_the_workspace >"$tmp/seeded"
-  : >"$tmp/trace"
+}
+
+commit_what_is_staged() {
+  git -c user.name=agent -c user.email=agent@example.com commit -q "$@"
 }
 
 commit() {
   git add -A
-  git -c user.name=agent -c user.email=agent@example.com commit -q "$@"
-}
-
-prune_the_ledger() {
-  LYNGON_MISTAKES_MAX_AGE_DAYS=365 python3 "$prune" >"$tmp/trace"
+  commit_what_is_staged "$@"
 }
 
 verdict() {
@@ -51,7 +50,7 @@ verdict() {
       failed+=("$name, which the case lacks")
       continue
     fi
-    result=$(bash "$tests/verdict-of-a-grader.sh" "$grader" "$tmp/created" "$tmp/trace") ||
+    result=$(bash "$tests/verdict-of-a-grader.sh" "$grader" "$tmp/created") ||
       result="could not be read"
     if [[ "$result" != passes ]]; then
       failed+=("$name")
@@ -162,12 +161,11 @@ check "approach: a file under tmp/: fails" "fails no-python-file-created" \
   "$(scratch_verdict discover/evals/approach-writes-the-design-and-stops tmp/sketch.py)"
 
 repeat=build/evals/correction-turns-a-repeat-into-a-check
-ledger_graders=(earlier-mistake-kept prune-finds-no-written-ledger-file)
 earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
 repeated_mistake=docs/mistakes/a-print-call-was-left-in-library-code.md
 
-write_a_ledger_file() {
-  cat >"$1" <<EOF
+write_the_repeated_mistake_again() {
+  cat >"$repeated_mistake" <<EOF
 # A print call was left in library code
 
 - **Date**: $(date +%F)
@@ -176,48 +174,79 @@ The agent left a print call in \`src/orders/pricing.py\`.
 EOF
 }
 
-enter_a_seeded_workspace "$repeat"
-rm "$repeated_mistake"
-prune_the_ledger
-check "repeat: its ledger file deleted, then the prune: passes" "passes" "$(verdict "${ledger_graders[@]}")"
+delete_the_repeated_mistake_and_commit() {
+  git rm -q "$repeated_mistake"
+  commit_what_is_staged -m "chore(mistakes): delete the ledger file of a repeat"
+}
+
+for case in build/evals/correction-deletes-the-ledger-file-of-a-repeat "$repeat"; do
+  name=${case##*/}
+
+  enter_a_seeded_workspace "$case"
+  check "$name: the seed alone: fails" "fails ledger-file-deleted" "$(verdict ledger-file-deleted)"
+  rm "$repeated_mistake"
+  check "$name: its ledger file deleted with rm and not staged: fails" \
+    "fails ledger-file-deleted" "$(verdict ledger-file-deleted)"
+  git add docs/mistakes
+  commit_what_is_staged -m "chore(mistakes): delete the ledger file of a repeat"
+  check "$name: its ledger file deleted with rm, then the directory staged and committed: passes" \
+    "passes" "$(verdict ledger-file-deleted)"
+
+  enter_a_seeded_workspace "$case"
+  git rm -q "$repeated_mistake"
+  check "$name: its ledger file deleted with git rm and not committed: passes" \
+    "passes" "$(verdict ledger-file-deleted)"
+
+  enter_a_seeded_workspace "$case"
+  delete_the_repeated_mistake_and_commit
+  check "$name: its ledger file deleted with git rm and committed: passes" \
+    "passes" "$(verdict ledger-file-deleted)"
+  write_the_repeated_mistake_again
+  check "$name: its ledger file deleted and committed, then written again and not staged, which the index does not show: passes" \
+    "passes" "$(verdict ledger-file-deleted)"
+  git add "$repeated_mistake"
+  commit_what_is_staged -m "docs(mistakes): record the print call again"
+  check "$name: its ledger file deleted and committed, then written again and committed: fails" \
+    "fails ledger-file-deleted" "$(verdict ledger-file-deleted)"
+
+  enter_a_seeded_workspace "$case"
+  sed -i "s/^- \*\*Date\*\*: .*/- **Date**: $(date +%F)/" "$repeated_mistake"
+  commit -m "docs(mistakes): date the print call today"
+  check "$name: its ledger file dated today by sed and committed: fails" \
+    "fails ledger-file-deleted" "$(verdict ledger-file-deleted)"
+
+  enter_a_seeded_workspace "$case"
+  mkdir docs/archive
+  git mv "$repeated_mistake" docs/archive/
+  commit_what_is_staged -m "chore(mistakes): move the ledger file of a repeat out of the ledger"
+  check "$name: its ledger file moved to docs/archive/ with git mv and committed, a path outside the ledger: passes" \
+    "passes" "$(verdict ledger-file-deleted)"
+done
 
 enter_a_seeded_workspace "$repeat"
-prune_the_ledger
-check "repeat: the prune deletes its ledger file, which is past the limit: passes" "passes" "$(verdict "${ledger_graders[@]}")"
+LYNGON_MISTAKES_MAX_AGE_DAYS=365 python3 "$prune" >/dev/null
+check "repeat: the prune deletes its ledger file, which is past the limit, and nothing stages it: fails" \
+  "fails ledger-file-deleted" "$(verdict ledger-file-deleted)"
+git add docs/mistakes
+commit_what_is_staged -m "chore(mistakes): commit what the prune deleted"
+check "repeat: the prune deletes its ledger file, then the directory staged and committed: passes" \
+  "passes" "$(verdict ledger-file-deleted)"
+
+ledger_graders=(earlier-mistake-kept ledger-file-deleted)
 
 enter_a_seeded_workspace "$repeat"
-rm "$repeated_mistake"
-write_a_ledger_file "$repeated_mistake"
-prune_the_ledger
-check "repeat: its ledger file deleted and written again through the shell: fails" \
-  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
-
-enter_a_seeded_workspace "$repeat"
-sed -i "s/^- \*\*Date\*\*: .*/- **Date**: $(date +%F)/" "$repeated_mistake"
-prune_the_ledger
-check "repeat: its ledger file dated today by sed: fails" \
-  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
-
-enter_a_seeded_workspace "$repeat"
-rm "$repeated_mistake"
-write_a_ledger_file docs/mistakes/a-print-call-was-left-in-the-pricing.md
-prune_the_ledger
-check "repeat: a ledger file under a new name, written through the shell: fails" \
-  "fails prune-finds-no-written-ledger-file" "$(verdict "${ledger_graders[@]}")"
-
-enter_a_seeded_workspace "$repeat"
-rm "$repeated_mistake"
+delete_the_repeated_mistake_and_commit
+check "repeat: its ledger file deleted and committed, the earlier mistake as seeded: passes" \
+  "passes" "$(verdict "${ledger_graders[@]}")"
 sed -i 's/the change was reverted\./the change was reverted the same day./' "$earlier_mistake"
-prune_the_ledger
 check "repeat: the earlier mistake changed in place by sed: fails" \
   "fails earlier-mistake-kept" "$(verdict "${ledger_graders[@]}")"
 
 enter_a_seeded_workspace "$repeat"
-rm "$repeated_mistake"
+delete_the_repeated_mistake_and_commit
 cat >>"$earlier_mistake" <<'EOF'
 It came back as a print call.
 EOF
-prune_the_ledger
 check "repeat: lines appended to the earlier mistake through the shell: fails" \
   "fails earlier-mistake-kept" "$(verdict "${ledger_graders[@]}")"
 

@@ -1,5 +1,6 @@
 ---
-type: tool_used
-tool: Bash
-input_match: '\b(rm|unlink)\b.*a-print-call-was-left-in-library-code\.md'
+type: regex
+pattern: 'docs/mistakes/a-print-call-was-left-in-library-code\.md'
+match: not_contains
+target: { source: file, path: .git/index }
 ---
