@@ -197,7 +197,7 @@ A case proves a change only when it scores the same in every run, so write it to
   A `regex` on the target `files` with `match: not_contains` fails a file that the run created, whatever wrote it.
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
-  The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-shell-writes` holds their patterns to seeded working directories that a shell wrote into.
+  The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-graders` holds their patterns to seeded working directories that a shell wrote into.
 - A run leaves no file under a protected path that it writes with `Write`.
   A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
   `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
