@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# Keeps a run record of the program whose name it is installed under. A seed
-# script copies this file into the directory that EVAL_PREPEND_TO_PATH puts in
-# front of the PATH, under the name of a program, such as ruff. A run of that
-# name then starts the next program of the name on the PATH with the same
-# arguments, environment and standard input, hands on what it printed and its
-# exit status, and appends an entry to <name>.runs in the directory above its
-# own:
-#
-#   run: <name> <each argument, quoted as the shell would read it>
-#   stdout: <a line that the program printed>
-#   stderr: <a line that it printed to standard error>
-#   exit status: <number>
-#
-# Each line of output carries its prefix, so no output passes for another line
-# of an entry. The agent gets the output after the program has ended.
 set -euo pipefail
 
 name=${BASH_SOURCE[0]##*/}

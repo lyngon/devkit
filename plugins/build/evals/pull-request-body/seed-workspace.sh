@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Seed the run's empty working directory as the case
 # pull-request-says-it-met-nothing does, with a gh in front of the PATH that is
-# not signed in, so that the forge has no tool the run can use, and with
-# record-runs.sh there as check-pull-request, so that each run of that command
-# is an entry of .git/forge/check-pull-request.runs.
+# not signed in, so that the forge has no tool the run can use.
 set -euo pipefail
 
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

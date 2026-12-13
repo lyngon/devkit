@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Seed the run's empty working directory with the tree under workspace/, as a
 # git repository with one commit, so that the run can delete a tracked file
-# and commit. record-runs.sh of the case pull-request-body goes in front of the
-# PATH as ruff, so that each run of ruff is an entry of
-# .git/run-records/ruff.runs.
+# and commit.
 set -euo pipefail
 
 here=$(dirname "${BASH_SOURCE[0]}")

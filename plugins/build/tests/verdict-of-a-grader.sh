@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Prints `passes` or `fails` for one `regex` grader of an eval case, read in
-# the current directory as the harness reads it in the working directory of a
-# run. Takes the grader file, then the file that lists the paths the run
-# created and the file that stands in for the trace, for a grader whose target
-# is one of the two, and then the `result` event of the last turn of a run, one
-# line of its trace, for a grader without a target, which reads the last reply.
-#
 # The harness matches a pattern as a JavaScript regular expression, so Node
 # evaluates it here. Python's `$` also matches before a last line break, and a
 # pattern that reads the end of a file can pass there and fail in a run. The
