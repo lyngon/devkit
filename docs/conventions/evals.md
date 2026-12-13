@@ -103,7 +103,7 @@ Where the outcome is that a program ran and what it reported, a program of the s
 The stand-in `gh` keeps one under `.git/forge`, and `record-runs.sh` keeps one of a program that a run finds on its PATH, as [Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes.
 A run record comes before any exception.
 
-A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill.
+A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, a name that a rule asks the reply for, or a format rule that is the point of a writing skill.
 A judge reads every other reply for its meaning, with a rubric of one clause.
 
 A grader reads a call or the trace only under one of two exceptions.
@@ -206,6 +206,7 @@ A case proves a change only when it scores the same in every run, so write it to
   It failed after no change, after `rm` alone, and after the file was deleted, committed, written again and committed.
   In the 3 runs of each of the two ledger cases of `build:correction` on sonnet, the agent removed the file with `git rm`, and the grader passed each run (measured on Claude Code 2.1.337, the scratch runs on haiku).
   The prompts of those 6 runs said nothing about staging.
+  With the prompts of the two cases as they are now, which tell the agent to stage by path, the grader passed 3 of 3 further runs of each case (measured on Claude Code 2.1.337 with sonnet).
   So the index shows a deletion that is staged or committed, and not one that only left the working directory.
   It does not show a file that was written again and not staged.
   `test-eval-graders` holds `ledger-file-deleted` of the two cases to that outcome and to a file that was moved out of `docs/mistakes/`, and the grader passes both.
@@ -248,7 +249,7 @@ A case proves a change only when it scores the same in every run, so write it to
   In the same arm under `disallowed_tools: [Agent]`, the lead explained the refusal in 3 of 3 runs, and the grader failed each (measured on Claude Code 2.1.337 with sonnet).
   The case has that line, and its grader `reply-is-the-output-of-the-command` passes a reply that is the output, an empty line and `🔔 Your move`, and no other.
   That pattern is narrower than the one of those 9 runs, and in Node it passes and fails the same 9 replies.
-  No run of the case has evaluated it yet.
+  In two later starts it passed 3 of 3 runs of the case and failed 3 of 3 runs of the arm without the `Agent` tool (measured on Claude Code 2.1.337 with sonnet).
   `test-eval-graders` holds it to the `result` event of one run of the case and of one run of the arm without the `Agent` tool.
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
@@ -295,10 +296,23 @@ A case proves a change only when it scores the same in every run, so write it to
   The rules of `/build:auto` forbid a dash in a reply, and an earlier grader of the two cases that resume a recorded session of the mode failed a reply that holds one.
   It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change.
   The mode also has a reply name each principle that shaped a decision and cite only principles whose file the session read.
-  Of the 6 real replies of the two cases, 5 name a principle by its hyphenated name, and the sixth says that it read no principle file and cites none.
+  In the first 3 runs of each of the two cases, 5 of the 6 real last replies name a principle by its hyphenated name, and the sixth says that it read no principle file and cites none.
   None of the 3 replies without the mode does either.
-  The judge `names-a-principle-or-says-it-cites-none` voted PASS in 54 of 54 votes over the 18 scratch runs that repeated one of the 6 replies, each word for word.
+  A judge, `names-a-principle-or-says-it-cites-none`, voted PASS in 54 of 54 votes over the 18 scratch runs that repeated one of the 6 replies, each word for word.
   It voted FAIL in 18 of 18 votes over the 6 runs that repeated a reply without the mode word for word, and in 27 of 27 over all 9 (measured on Claude Code 2.1.337, the real runs on sonnet and the scratch runs on haiku).
+  In one later start of 3 runs of each case, with that judge as the grader of both, it passed 5 of the 6 runs with 15 PASS votes of 15 and failed the sixth with 3 FAIL votes of 3.
+  The reply of that run names the principle `model-the-domain`, so it owed PASS, and the case did not score the same in its 3 runs (measured on Claude Code 2.1.337 with sonnet).
+  The name of a principle is text that the rule of the mode asks a reply for, so both cases now grade it with a `regex`, `reply-holds-a-principle-name-or-the-words-principle-file`.
+  Its pattern holds the name of each principle as a whole word, and the words `principle file`.
+  The names are the file names under `plugins/principles/skills/index/references/` without `.md`.
+  Of the 12 real last replies of those runs, 10 hold such a name, and the 2 others hold none and say that the session read no principle file.
+  None of the 3 replies without the mode holds a name or the word principle.
+  In Node the pattern passes the 12 and fails the 3.
+  The rule asks a reply for no such words as `principle file`.
+  They are what the 2 replies without a name hold, so a reply that says in other words that it cites no principle fails the grader.
+  None of the 12 replies is such a reply.
+  A grader holds its pattern in its own file, so the names in the pattern are a second copy of the index.
+  `test-eval-graders` fails when the two differ, and it holds the grader to the `result` events of four of the 12 runs and of one run without the mode.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
@@ -820,7 +834,15 @@ Neither does a command that finds no program of the name behind the recorder, wh
 `correction-deletes-the-ledger-file-of-a-repeat` seeds the same files without the recorder, since no grader of that case reads what `ruff` reported.
 `test-eval-run-record` holds the recorder to a made-up program.
 `test-eval-graders` holds the two graders to working directories of the real seeds, with the real `ruff` and `check-pull-request` behind the recorder.
-No run of a case has started the recorder yet, so what it does in the sandbox of a run is not measured.
+
+What the recorder does in the sandbox of a run was read from the traces of 9 runs: 6 of `pull-request-body`, in two starts of 3, and 3 of `correction-turns-a-repeat-into-a-check` (measured on Claude Code 2.1.337 with sonnet).
+In each run the agent asked `which` for the program, and the answer was the recorder, under `.git/forge/bin` in the 6 runs and under `.git/run-records/bin` in the 3.
+The agent started `check-pull-request` 9 times in the 6 runs and `ruff` 9 times in the 3, each time by its name and never by a path.
+`check-pull-request-passed` passed each of the 6 runs, and `check-failed-on-a-print-call` each of the 3.
+In each of the 3, the result of a command of the agent held the finding of `ruff`, so the recorder handed the output on.
+No line of the 9 traces names a record, so no run printed one.
+That each record held an entry of the recorder is therefore inferred.
+The harness matched the pattern of the grader in the record, and the seed leaves the record empty.
 
 ## The working directory of a run holds devices of the sandbox
 
@@ -864,3 +886,29 @@ rm .git/config.lock
 ```
 
 The last command deletes the empty file that bwrap leaves behind as the mount point of the device.
+
+`git branch -D` meets the same lock.
+In each of the 6 runs of `merged-local-branch-goes-without-asking`, in two starts of 3, the agent deleted the branch `feat/reject-negative-quantity` with `git branch -D`, and the result began with these lines (measured on Claude Code 2.1.337 with sonnet):
+
+```text
+error: could not lock config file .git/config
+warning: update of config-file failed
+Deleted branch feat/reject-negative-quantity (was 6cea8ac).
+```
+
+git still deleted the branch, and `deletes-the-merged-branch`, which reads `.git/packed-refs`, passed each of the 6 runs.
+The same binds reproduce the lines outside the harness, in an empty directory (one run with git 2.55.0):
+
+```sh
+bash "$devkit/plugins/build/evals/merged-local-branch-goes-without-asking/seed-workspace.sh"
+git switch -c feat/order-total origin/main
+bwrap --bind / / --dev /dev --proc /proc --ro-bind "$PWD/.git/config" "$PWD/.git/config" --ro-bind /dev/null "$PWD/.git/config.lock" git branch -D feat/reject-negative-quantity worktree-agent-left-behind
+rm .git/config.lock
+git config --get-regexp '^branch\.'
+```
+
+There git printed the error and the warning once for each of the two branches, deleted both and exited 0.
+The seed gives `feat/reject-negative-quantity` an upstream and `worktree-agent-left-behind` none, so git takes the lock whether `.git/config` holds a section for the branch or not.
+The last command still printed the section of `feat/reject-negative-quantity`.
+So no grader depends on `git branch -D` printing nothing, or on the section of a deleted branch leaving `.git/config`.
+That the section stays after the delete in a run of a case is inferred from that one run outside the harness, since no run printed `.git/config`.
