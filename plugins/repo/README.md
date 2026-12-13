@@ -137,8 +137,9 @@ Without `find`, `hooks/export-environment.sh` stops at every session start befor
 `hooks/session-start.sh` stops at a resume before it records the session and before it deletes a branch, so the first prompt after the resume prints no line about the working tree.
 Without `sed`, `hooks/export-environment.sh` stops when an evaluation fails in a tree that it evaluated before.
 It then does not tell the session, and it evaluates again before the next command.
-One run of each of these cases on 2026-12-13, on a PATH without the package of the program, showed its effect.
-The missing agent identity and the branches that a resume leaves were not run, and follow from the line where the hook stops.
+One run for each of `cat`, `grep`, `find` and `sed` on 2026-12-13, on a PATH without the package of that program, showed what `hooks/session-start.sh` and `hooks/export-environment.sh` then do.
+Two runs of the `conventions` plugin's hook on the same day, one on a PATH without `coreutils` and one with every program of `coreutils` except `cat`, printed no line.
+The missing agent identity, the branches that a resume leaves and a session start of `hooks/export-environment.sh` other than a startup were not run, and follow from the line where the hook stops.
 
 `hooks/script-tools-on-hook-path.sh` is a `SessionStart` hook that runs on bash alone, so it still runs when those tools are missing.
 In a session that starts in a working tree with both `.git` and a `devenv.nix`, at or above the launch directory, it looks for `python3`, `shfmt`, `pygmentize` and `git` on its PATH, and for `cat`, `grep`, `find` and `sed`, one program of each of the other four packages.
