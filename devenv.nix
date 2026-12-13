@@ -360,6 +360,15 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
+  testConventionsHooks = pkgs.writeShellApplication {
+    name = "test-conventions-hooks";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''exec "${config.devenv.root}/plugins/conventions/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
   testBuildHooks = pkgs.writeShellApplication {
     name = "test-build-hooks";
     runtimeInputs = [
@@ -621,6 +630,7 @@ in
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
     declared_tools_only ${lib.getExe testDevkitHooks}
+    declared_tools_only ${lib.getExe testConventionsHooks}
     declared_tools_only ${lib.getExe testBuildHooks}
     declared_tools_only ${lib.getExe testPruneMistakes}
     declared_tools_only ${lib.getExe testWorkTrace}
