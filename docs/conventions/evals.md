@@ -60,7 +60,7 @@ Its `name` is the name of the case's directory, and `validate-marketplace` fails
 ## Resume a recorded session
 
 A case that goes on from a recorded session, such as one about what a session does after a compaction, resumes it: `context.history_file` in its `case.yaml` names a transcript in the case directory, and the prompt is the next turn.
-The case `mode-holds-the-reply-after-its-text-is-lost` keeps what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and its seed script rebuilds the repository as that session left it.
+The case `mode-lost-is-reread` keeps what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and its seed script rebuilds the repository as that session left it.
 A session resumed from that part alone goes on from the compaction (measured on Claude Code 2.1.283).
 The output of a hook in a transcript is the text that the hook prints at head.
 `update-eval-histories` keeps it so.
@@ -90,7 +90,7 @@ A queued completion is no such record.
 `~/devkit` names a file in the home only when the seed script links it.
 A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-`mode-holds-the-reply-after-its-text-is-lost` links nothing, so a run of it cannot read the files of the checkout that recorded its transcript.
+`mode-lost-is-reread` links nothing, so a run of it cannot read the files of the checkout that recorded its transcript.
 
 ## Grade what the run left
 
@@ -191,6 +191,12 @@ Exception: file-read.
 `validate-graders` accepts it on the tool `Read`, with an `input_match` that names the file and without `min` and `max`.
 Without those two keys the harness expects at least one call.
 With `min: 0` the grader passes a run without a read, and any other count fails a run for how often it read the file.
+
+`reads-the-mode-file` of `mode-lost-is-reread` is the one grader under this exception.
+The standing instructions tell a session that lost the text of `/build:auto` to read the mode's file, and the grader counts the reads of that file.
+In each of the 9 runs of the case, in three starts of 3, the lead's first call was a read of the file that worked.
+Evaluated in Node, as the harness does, the grader passes the trace of each of the 9 and fails the traces of the 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
+The transcript that the case resumes holds no call of a tool, so no call of the recording passes the grader.
 
 Such a grader goes stale either way.
 When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
