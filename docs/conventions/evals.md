@@ -72,6 +72,11 @@ It runs the hooks as in an eval run, where the case resumes the transcript, so a
 update-eval-histories
 ```
 
+`devenv test` runs the program with nothing on its PATH but bash, the baseline's script tools and the program's own `yq`.
+So it also fails a hook that runs any other program, and the line that it prints quotes the hook's `command not found`.
+Run from the devenv shell, the program finds nothing to change then, because there a hook also gets the PATH of the shell.
+The fix is in the hook or in `lyngon.scriptTools`.
+
 A run has a home directory of its own, and its working directory is `cwd` in that home (measured on Claude Code 2.1.329).
 So a history names the working directory as `~/cwd` throughout, the `cwd` field of each record included, and a path that it names under the working directory leads into the run's.
 An agent that resumes a history goes to the paths it names, and one searched the file system for a working directory that its run lacked (measured on Claude Code 2.1.325).

@@ -66,17 +66,10 @@ let
     ];
     text = ''exec "${config.devenv.root}/scripts/compare-evals.py" "$@"'';
   };
-  toolsOfAReplayedHook = config.lyngon.scriptTools ++ [
-    pkgs.bash
-    pkgs.coreutils
-    pkgs.findutils
-    pkgs.git
-    pkgs.gnugrep
-    pkgs.gnused
-  ];
+  exactlyWhatARepositoryShellPromisesAHook = config.lyngon.scriptTools ++ [ pkgs.bash ];
   updateEvalHistories = pkgs.writeShellApplication {
     name = "update-eval-histories";
-    runtimeInputs = toolsOfAReplayedHook ++ [ pkgs.yq-go ];
+    runtimeInputs = exactlyWhatARepositoryShellPromisesAHook ++ [ pkgs.yq-go ];
     text = ''exec "${config.devenv.root}/scripts/update-eval-histories.py" "$@"'';
   };
   testUpdateEvalHistories = pkgs.writeShellApplication {
@@ -325,15 +318,13 @@ let
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
-      pkgs.findutils
       pkgs.git
       pkgs.gnugrep
-      pkgs.gnused
       pkgs.jq
       pkgs.zsh
     ];
     runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
-    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
   testOneSessionPerTree = pkgs.writeShellApplication {
     name = "test-one-session-per-tree";
@@ -367,7 +358,16 @@ let
       pkgs.coreutils
       pkgs.zsh
     ];
-    text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
+  testConventionsHooks = pkgs.writeShellApplication {
+    name = "test-conventions-hooks";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.jq
+    ];
+    text = ''exec "${config.devenv.root}/plugins/conventions/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
   testBuildHooks = pkgs.writeShellApplication {
     name = "test-build-hooks";
@@ -630,6 +630,7 @@ in
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
     declared_tools_only ${lib.getExe testDevkitHooks}
+    declared_tools_only ${lib.getExe testConventionsHooks}
     declared_tools_only ${lib.getExe testBuildHooks}
     declared_tools_only ${lib.getExe testPruneMistakes}
     declared_tools_only ${lib.getExe testWorkTrace}

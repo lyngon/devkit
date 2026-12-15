@@ -114,7 +114,12 @@ Verified on 2026-11-14 in headless sessions (`claude -p`) in a scratch repositor
 ### The tools of the plugins' hooks
 
 Claude Code runs every hook with the environment of the session's process, and the environment that `hooks/export-environment.sh` gives Bash commands never reaches a hook.
-A hook that a plugin ships runs only the tools of the baseline option `lyngon.scriptTools`, `python3`, `pygmentize`, `shfmt` and `git` by default, so it needs them on the PATH the session started with.
+Except for `hooks/export-environment.sh`, which runs three programs more, a hook that a plugin ships runs only bash and the tools of the baseline option `lyngon.scriptTools`, so it needs them on the PATH the session started with.
+By default those tools are `python3`, `pygmentize`, `shfmt`, `git` and the programs of `coreutils`, `gnugrep`, `findutils` and `gnused`.
+`hooks/export-environment.sh` takes `devenv` and `direnv` from the same PATH.
+Without `devenv`, it exports no environment.
+Without `direnv`, it exports from `devenv direnv-export`.
+At a session start, it also runs the command that the variable `LYNGON_AGENT_IDENTITY` of the devenv environment names.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 Without `python3`, no Python hook of any plugin runs, and Claude Code treats each failed start as a non-blocking error and runs the call as if the hook did not exist.
 The `build` plugin's guard on OpenTofu commands that write is one of those hooks.
@@ -123,9 +128,21 @@ Without `pygmentize`, the `build` plugin's guard on the comment auditor refuses 
 Without `git`, `hooks/session-start.sh` does not fetch `origin` and does not say when a branch is behind or its upstream is gone.
 It also adds no `/.claude/worktrees/` line to `info/exclude`, and deletes no local branch whose changes the default branch of `origin` already holds.
 Without `git`, the `build` plugin's hook on the status marker sends back every message that ends with `🏁 Session complete`, since it cannot show that the checkout holds nothing that `origin` lacks.
+Without `cat`, `hooks/session-start.sh` and `hooks/export-environment.sh` stop where they read the hook input, before they do anything else.
+So the first does nothing, and the second sets up neither the devenv environment nor an agent identity for Bash commands.
+The `conventions` plugin's hook then prints no line on when to invoke the conventions skills.
+Without `grep`, `hooks/session-start.sh` does not print the structure text.
+`hooks/export-environment.sh` cannot read what `direnv status` prints, so it exports from `devenv direnv-export` also where direnv has allowed `.envrc`.
+Without `find`, `hooks/export-environment.sh` stops at every session start before it writes `$CLAUDE_ENV_FILE`, so it sets up neither the devenv environment nor an agent identity for Bash commands.
+`hooks/session-start.sh` stops at a resume before it records the session and before it deletes a branch, so the first prompt after the resume prints no line about the working tree.
+Without `sed`, `hooks/export-environment.sh` stops when an evaluation fails in a tree that it evaluated before.
+It then does not tell the session, and it evaluates again before the next command.
+One run for each of `cat`, `grep`, `find` and `sed` on 2026-12-13, on a PATH without the package of that program, showed what `hooks/session-start.sh` and `hooks/export-environment.sh` then do.
+Two runs of the `conventions` plugin's hook on the same day, one on a PATH without `coreutils` and one with every program of `coreutils` except `cat`, printed no line.
+The missing agent identity, the branches that a resume leaves and a session start of `hooks/export-environment.sh` other than a startup were not run, and follow from the line where the hook stops.
 
 `hooks/script-tools-on-hook-path.sh` is a `SessionStart` hook that runs on bash alone, so it still runs when those tools are missing.
-In a session that starts in a working tree with both `.git` and a `devenv.nix`, at or above the launch directory, it looks for `python3`, `shfmt`, `pygmentize` and `git` on its PATH.
+In a session that starts in a working tree with both `.git` and a `devenv.nix`, at or above the launch directory, it looks for `python3`, `shfmt`, `pygmentize` and `git` on its PATH, and for `cat`, `grep`, `find` and `sed`, one program of each of the other four packages.
 When one is missing, it names it, says what goes without it and how to start a session that has it.
 When `python3` is missing, it leaves out what a Python hook does without another tool, since no Python hook runs.
 Its test takes each directory of the baseline's script tools off the PATH in turn, and fails when the hook then names no program of that directory.

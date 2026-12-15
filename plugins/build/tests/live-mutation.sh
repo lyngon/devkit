@@ -1453,3 +1453,4 @@ if ((failures > 0)); then
   echo "test-live-mutation: $failures failure(s)" >&2
   exit 1
 fi
+echo "test-live-mutation: ok"

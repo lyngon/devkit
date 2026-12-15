@@ -1,0 +1,6 @@
+# An issue needs a run that showed it
+
+An issue that a session in this repository files for a problem that its work met, where the owner neither asked for the issue nor deferred work on the problem, and where the problem is no risk to real money, to a live system or to anything else that cannot be undone, needs a run in which a real session, a user or a check showed the problem fail, and a run with input that someone made up for that run, or in a state that someone has to construct, is no such run.
+A problem that the work met, that no pull request fixes and that gets no issue because no such run showed the problem fail, is listed under "Not verified" in the session's pull request together with the read, the inference or the run that the problem rests on, where the owner sees the problem at review and can ask for an issue, and the line "Met on the way:" of `build:pull-request` in that pull request leaves the problem out and says `nothing` when the line leaves out every problem that the work met.
+
+Why: pull requests 338, 341 and 346 closed 6 issues and named 15 issues on their lines "Met on the way:", and by the triage of 2026-12-13 that issue 362 records, 7 of those 15 describe no failure that a run of a real session, a user or a check showed, and nothing fails when a session files an issue for a problem that no such run showed.

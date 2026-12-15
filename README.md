@@ -82,7 +82,7 @@ Generated from the marketplace manifest by `scripts/render-plugin-list.sh`; do n
 A repository that adopts the structure is laid out by package kind, as defined in [shared/STRUCTURE.md](shared/STRUCTURE.md): entrypoints under `apps/`, libraries under `libs/`, cross-language interfaces under `contracts/`, repository-internal executables under `tools/`, and everything that references a deployable by coordinates under `infra/`.
 Language is never a path segment.
 A directory appears with its first package, so a one-package repository has `apps/<name>/` alone.
-This is what `/repo:init` and `/repo:add-package` produce; the names are examples for one context, `orders`.
+The tree below is an illustration of what `/repo:init` and `/repo:add-package` produce, not their exact file set; the names are examples for one context, `orders`.
 
 ```text
 my-service/
