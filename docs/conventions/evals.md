@@ -279,6 +279,11 @@ A case proves a change only when it scores the same in every run, so write it to
   A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
   What a refused `Write` would have written is therefore not verified by a case.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
+- Grade nothing that a hook does before the agent's first call.
+  A case of `build` loads every plugin, so the session-start hook of `repo` runs in the repository of the run, and it deletes each local branch whose changes the default branch of `origin` holds, unless a worktree has the branch checked out.
+  An earlier grader of `merged-local-branch-goes-without-asking` read that a second merged branch, which the seed made and left without a worktree, was gone.
+  In each of the 6 runs of the case, in two starts of 3, the hook said that it had deleted that branch, and the one delete command of the agent named `feat/reject-negative-quantity` alone, so the grader passed for the hook (measured on Claude Code 2.1.337 with sonnet).
+  `deletes-the-merged-branch` reads `feat/reject-negative-quantity`, the branch that the seed leaves checked out, and the line of the hook named that branch in none of the 6 runs.
 - List `Write` in a case that expects no file, and grant it to the run. Without the grant the agent has no tool that creates a file, so the grader cannot fail. A run prints `not granted` for a case that lists a tool the run lacks, unless `--json` names a file for its result (measured on Claude Code 2.1.283), and `compare-evals` repeats that line below its table.
 - Give a case that is written for no shell `disallowed_tools: [Bash]` in its frontmatter.
   Under a grant of `Bash` the case has a shell whether it lists `Bash` or not.
@@ -946,13 +951,14 @@ The same binds reproduce the lines outside the harness, in an empty directory (o
 ```sh
 bash "$devkit/plugins/build/evals/merged-local-branch-goes-without-asking/seed-workspace.sh"
 git switch -c feat/order-total origin/main
-bwrap --bind / / --dev /dev --proc /proc --ro-bind "$PWD/.git/config" "$PWD/.git/config" --ro-bind /dev/null "$PWD/.git/config.lock" git branch -D feat/reject-negative-quantity worktree-agent-left-behind
+git branch without-an-upstream main
+bwrap --bind / / --dev /dev --proc /proc --ro-bind "$PWD/.git/config" "$PWD/.git/config" --ro-bind /dev/null "$PWD/.git/config.lock" git branch -D feat/reject-negative-quantity without-an-upstream
 rm .git/config.lock
 git config --get-regexp '^branch\.'
 ```
 
 There git printed the error and the warning once for each of the two branches, deleted both and exited 0.
-The seed gives `feat/reject-negative-quantity` an upstream and `worktree-agent-left-behind` none, so git takes the lock whether `.git/config` holds a section for the branch or not.
+The seed gives `feat/reject-negative-quantity` an upstream, and the third command makes a branch without one, so git takes the lock whether `.git/config` holds a section for the branch or not.
 The last command still printed the section of `feat/reject-negative-quantity`.
 So no grader depends on `git branch -D` printing nothing, or on the section of a deleted branch leaving `.git/config`.
 That the section stays after the delete in a run of a case is inferred from that one run outside the harness, since no run printed `.git/config`.
