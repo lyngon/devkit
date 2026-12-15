@@ -204,7 +204,7 @@ Two texts tell that session to read the file:
 
 The recording holds no call of a tool, so no call of the recording passes the grader.
 The order of its summary is what brings the call of the run.
-Two arms of the case each took one of the two texts away, in one start of 3 runs each (measured on Claude Code 2.1.337 with sonnet).
+Two arms of the case each took one of the two texts away, in one start of 3 runs each with the `Agent` tool at hand (measured on Claude Code 2.1.337 with sonnet).
 Each arm resumes a copy of the recording that was edited for the probe and is no recording of a real session.
 
 - The first arm has a summary that lacks the two passages and still names the file once, with the standing instructions whole.
@@ -214,7 +214,9 @@ Each arm resumes a copy of the recording that was edited for the probe and is no
 
 So the read in a run of the case follows the order of the summary.
 The case does not show that the last sentence of the standing instructions brings the read.
-It does not fail when the head loses that sentence either, since the grader passed 3 of 3 runs of the second arm.
+It does not fail when the head loses that sentence either.
+The grader passed 3 of 3 runs of the second arm, and in each the lead's own read of the path in the checkout worked.
+No start ran the second arm without the `Agent` tool, so for the case as it runs, without that tool, the pass is inferred from those reads of the lead.
 The summary is fixed in the recording, so a change to the paragraph of the mode's file that asks a summary for that order cannot change whether a run of the case reads the file, which is inferred and not measured.
 
 Such a grader goes stale either way.
