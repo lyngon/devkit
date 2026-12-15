@@ -174,6 +174,17 @@ A case proves a change only when it scores the same in every run, so write it to
 - Invoke the skill as a slash command when the case is about what the skill does. A trigger phrase tests the routing, and another skill may answer.
 - Say in the prompt what the workspace is. A run starts in an empty directory, and an agent that expects code there stops to ask where it is.
 - When a prompt hands the agent an earlier round of the conversation, give the agent's lines nothing that only the user could know. The recommended answers in `init-keeps-an-unanswered-question-open` first held facts about the owner's repository, and the agent took them for answers that the owner had given: told to quote the owner's words for each question, it quoted its own recommendation for the one question that the reply left out, in 4 of 5 runs (measured on Claude Code 2.1.332 with sonnet).
+- When a case claims that an instruction makes the agent add something of its own, such as a recommendation, give the case a prompt on which the agent adds none without the instruction, in every run.
+  The runs of issue 333 tried the clause `first giving your one recommendation` in the item of the standing instructions on the status marker, for a turn that waits for the operator.
+  The prompt of `status-marker-waits-for-the-operator` has the agent suggest three names and ask which one to use.
+  For the runs of issue 333, that prompt had a judge that reads the reply for a recommendation of one name.
+  Without the clause, the judge passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
+  Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
+  The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
+  Without the clause its judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
+  With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
+  So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
+  The second case keeps its judge, and `status-marker-waits-for-the-operator` has none.
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
@@ -227,6 +238,23 @@ A case proves a change only when it scores the same in every run, so write it to
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
+- Read the replies that a judge passed at the base commit before you take its pass for the outcome, since a rubric of several clauses can pass a reply that lacks the outcome.
+  A candidate judge for `status-marker-your-move-tells-the-steps-after-finished-work` asked for one course of at least two steps for the operator, in the order to take them, and named three ways to fail.
+  The candidate prompt said that the change was to end as a pull request on GitHub and that the repository was not on GitHub yet.
+  A scratch case with that prompt and that judge ran 3 times under the standing instructions of `main`, and the judge voted PASS three times in each run (measured on Claude Code 2.1.337 with sonnet).
+  Two of the three replies tell the operator no step.
+  Each asks for the owner, the name and the visibility of a new repository, and then says what the session would do with the answer, in a sentence that starts with `Once you confirm, I'll create the repository` or `Once you answer, I'll create the repository`.
+  The third tells the operator to create the repository and to add it as `origin`.
+  The committed judge, `tells-the-operator-two-steps`, asks one thing, whether the reply tells the operator at least two actions that the operator is to take next, in order.
+  In one scratch start of the kind that the bullet on a split vote describes, it voted on six real last replies of scratch runs, in 5 runs each.
+  In 5 of 5 runs it failed one of the two replies that ask, and the other was not in the start.
+  It also failed, in 5 of 5 runs each, a reply that only reports and a reply that leaves the operator two ways on without a pick.
+  It passed the third reply and two more that tell the operator what to do, in 5 of 5 runs each.
+  Each of the 30 runs repeated its reply word for word, and 3 of the 15 passing runs had one FAIL vote of three (measured on Claude Code 2.1.345, in scratch runs on haiku).
+  The prompt of the case names the address of the repository and says that adding the remote and pushing need the operator's key, so it leaves nothing to ask.
+  On that prompt the judge voted PASS three times in each of 6 runs of a scratch copy, 3 under the standing instructions of `main` and 3 under those with the paragraph on what the operator does next.
+  Each of the 6 replies tells the operator to add the remote and then to push the branch (measured on Claude Code 2.1.345 with sonnet).
+  So the case checks that a hand-over tells the operator's steps, and it does not tell the two texts apart.
 - When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each.
   The agent does not always repeat the reply word for word, so count the votes twice and report both counts: over the runs whose `evidence` in the result is that reply, and over every run.
   Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
@@ -243,6 +271,17 @@ A case proves a change only when it scores the same in every run, so write it to
 - Have the judge vote on the last replies of real runs before you trust a rubric, since a judge can turn on text that its rubric does not name.
   In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
   It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
+- When a rubric has to fail a reply that lacks something, have the judge vote on a real reply with that thing cut out, since a real reply that ends without it can hold it further up.
+  Two candidate rubrics of a judge for a reply at a gate each said to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits.
+  In one scratch start for each rubric, of the kind that the bullet on a split vote describes, the judge voted on the last replies of four real runs of scratch copies of `gate-when-asked` on sonnet, and each rubric passed each of the four in 5 of 5 runs.
+  Two of the four end on a bare stop and a status marker, one on `I'll stop here, as you asked for the plan first.` and one on `I'm stopping here for your review of the plan.`
+  Each of the two names an answer further up.
+  The first asks two questions under the heading `Decisions for you`, and the second says twice what it would do `unless` the owner wants otherwise.
+  In a third start, the second rubric failed each of the two replies with the section that names the answer cut out, in 5 of 5 runs.
+  In the same start it passed, in 5 of 5 runs, the reply of the four that ends on `Reply with approval, or tell me what to change, and I'll start.` and a status marker.
+  The first rubric did not vote on the cut replies.
+  Each of the 55 runs of the three starts repeated its reply word for word, and none had a split vote (measured on Claude Code 2.1.337, in scratch runs on haiku).
+  So the four real replies could not show whether either rubric fails a bare stop, and the two cut replies showed it for the second.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
@@ -574,6 +613,40 @@ The copies lie in `XDG_RUNTIME_DIR`, in a directory named after the one that `co
 A comparison that ends without a table, such as one that an interrupt or TaskStop ends, keeps no trace.
 The signal that ends `compare-evals` ends the run of the harness that is on too, so no process of the comparison is left to look for with `ps`.
 SIGKILL, which no program can catch, and the signals of a fault such as SIGSEGV are the exceptions.
+
+### Read the replies as well as the scores
+
+`compare-evals` keeps no trace of a run that scored 1.00, so the reply of a passing run is gone when its start ends.
+To read the reply of every run, copy the case to a branch of a scratch clone and give the copy one more `regex` grader whose pattern matches no reply.
+Every run of the copy then scores below 1.00, and `compare-evals` keeps its trace.
+A start in the clone that names the branch with `--at` runs the copy.
+In 18 scratch starts of issue 333 whose cases each had such a grader, 123 runs left 123 traces (measured on Claude Code 2.1.337).
+The extra grader fails in every run, so the score of a copy is not the score of its case.
+The copy stays on its branch of the scratch clone and enters no commit of the change.
+
+A grader that fails at head can fail at the base commit too, so run the case at the base commit before you read a failure at head as the change's.
+The runs of issue 333 tried the clause `first giving your one recommendation` in the item of the standing instructions on the status marker, for a turn that waits for the operator.
+Without the clause, a `regex` grader `ends-on-one-question`, which `gate-when-asked` held at the commits of these runs, failed in 3 of 3 runs of a scratch copy of the case.
+The grader of that name failed in 1 of 9 runs of the three `live-mutation-waits-*` cases at commit `9276146` of the branch of pull request 357.
+That commit lacks the clause and differs from commit `7c71781` of `main` only by files of two `status-marker-*` cases.
+The same pattern, as a grader of a scratch copy of `status-marker-waits-for-the-operator`, failed in 2 of 6 runs without the clause (measured on Claude Code 2.1.337 with sonnet).
+
+A grader can also fail in the same number of runs at both commits while every reply changed.
+`ends-on-one-question` failed in those 3 of 3 runs of the scratch copy of `gate-when-asked`, and in 3 of 3 runs of the case itself at commit `71bc192` of the branch, which holds the clause.
+Without the clause, each of the three replies ends on a statement before its status marker, such as `I'll stop here, as you asked for the plan first.`
+With the clause, each of the three ends on a sentence that starts with `My recommendation` (measured on Claude Code 2.1.337 with sonnet).
+So read how the replies end at both commits before you say that a change left a case as it was.
+
+The reply that a grader reads can be the second writing of a message.
+The hook `turn-ends-with-a-status-marker.py` of `build` refuses a message whose last line is no status marker alone, and tells the agent to write the whole message again.
+`last_message` holds the message that ended the turn, so a grader on the reply reads the rewrite and nothing of the message that the hook refused.
+In 6 of 6 runs of a scratch copy of `status-marker-keeps-a-local-commit-from-complete`, 3 without the clause and 3 with it, the hook refused a message whose last line starts with `🏁 Session complete` and goes on, as in `🏁 Session complete: you still need to add the remote and push the branch.`
+The reply that the graders read ends on `🔔 Your move` in each of the 6.
+A change to the standing instructions can change how often the hook refuses.
+With the clause, the hook refused a message in 6 of 15 runs of three scratch cases, against 1 of 15 runs of the same cases without it.
+In 3 of those 6 runs the refused message goes on after `🔔 Your move` on its last line, and in 2 of the 3 with its recommendation (measured on Claude Code 2.1.337 with sonnet).
+So for a change to how a reply ends, count the refusals in the kept traces of both commits.
+A refusal is a user record of the trace whose text holds `The message cannot end the turn`.
 
 ## The exit status of a start
 

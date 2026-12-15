@@ -29,7 +29,7 @@ The license is `LICENSE-pstack` in this plugin, and the provenance record is [ps
 
 ## Hooks
 
-- `SessionStart`: prints `hooks/standing-instructions.txt`, the standing instructions, at the start of every session and again after each compaction, with the path of the mode's file filled in. `validate-marketplace` fails the text above 4,000 characters, since every session pays for it, and the mode's `SKILL.md` above 15,000 characters or without `disable-model-invocation: true`. `tests/hooks.sh` runs the hook with nothing but bash on the PATH.
+- `SessionStart`: prints `hooks/standing-instructions.txt`, the standing instructions, at the start of every session and again after each compaction, with the path of the mode's file filled in. `validate-marketplace` fails the text above 4,200 characters, since every session pays for it, and the mode's `SKILL.md` above 15,000 characters or without `disable-model-invocation: true`. `tests/hooks.sh` runs the hook with nothing but bash on the PATH.
 - `PreToolUse` on `Bash` and `Monitor`: `hooks/tofu-writes-go-through-live-mutation.py` denies an OpenTofu command that writes, and its reason names `build:live-mutation` as the way to run it.
   The lead proposes the command with the skill's script, which runs the apply of a saved plan on an unprotected root module without a go-ahead when it finds that it may, and every other write on the owner's go-ahead, and a subagent reports the command to its lead.
   The commands that write are `apply`, `destroy`, `import`, `force-unlock`, `refresh`, `taint`, `untaint`, `test`, `state rm`, `state mv`, `state push`, `state replace-provider`, `workspace delete`, `workspace new`, `workspace select -or-create`, and `init` with `-migrate-state` or `-force-copy`.
@@ -84,7 +84,10 @@ The license is `LICENSE-pstack` in this plugin, and the provenance record is [ps
   `tests/hooks.sh` runs it with a PATH of the baseline's `lyngon.scriptTools` and nothing else, and once with `python3` and no `pygmentize`.
 - `Stop`, named in the frontmatter of `auto`: `hooks/reply-has-no-dash.py` sends a reply of the lead back once when its prose holds an em dash or an en dash, which the mode's rules for the reply forbid, and quotes the lines that hold one. Code, fenced or inline, is left out, since the mode asks for some output verbatim. Claude Code gives the hook the reply as `last_assistant_message`, and the reply written after the block ends the turn whatever it holds, so a dash the lead cannot remove ends no session in a loop (measured on Claude Code 2.1.283 and 2.1.299). It runs where the hook on writes runs, and `tests/hooks.sh` runs it with a PATH of the baseline's `lyngon.scriptTools` and nothing else.
 - `Stop` and `SubagentStop`: `hooks/turn-ends-with-a-status-marker.py` sends the last message of a turn of the lead back until its last line, alone, is the status marker that fits, and no marker stands before that line.
-  The standing instructions name the three markers.
+  The standing instructions name the three markers in one paragraph.
+  In the next paragraph they ask a session whose progress needs the operator to give its one recommendation for what the operator does next.
+  The hook looks for the markers and reads nothing else of a message, so it does not check that recommendation.
+  The judges of the `status-marker-*` cases under `evals/` read a reply for it.
   `⏳ Still running` fits while the hook input lists something in `background_tasks` or `session_crons`, other than the tasks that Claude Code starts on its own (a `dream` or an `auto-mode scan`), and `🔔 Your move` or `🏁 Session complete` fits when it lists nothing.
   `🏁` also needs a checkout that holds nothing that origin lacks: `git status --porcelain` prints nothing, and after `git fetch --prune origin` every commit of HEAD is on a branch of origin, or HEAD is the commit of a ref that `git ls-remote origin` lists.
   The ref covers a branch whose pull request merged as a squash commit, since GitHub keeps `refs/pull/<number>/head` after it deletes the branch.
