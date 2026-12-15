@@ -153,6 +153,8 @@ What a `tool_used` grader counts:
   A Skill call for `build:auto`, a skill with `disable-model-invocation: true`, got `cannot be used with Skill tool due to disable-model-invocation`, and the harness said `Skill called 1x` (measured on Claude Code 2.1.337, in 2 of 2 runs of a scratch case on haiku whose prompt forced the call).
   The call fails, so nothing starts, and a grader that counts it reads a step and no outcome.
   `reads-no-playbook-or-mode` of `mode-only-on-request` counts a read of the skill's file instead, a call that works.
+- It counts a `Read` of a path that does not exist, a call that fails.
+  The harness counted such a call in each of 4 runs of the two arms that [the exception `file-read`](#the-exception-file-read) describes, and in one of the 4 it was the only call that matched (measured on Claude Code 2.1.337 with sonnet).
 
 A run has no `AskUserQuestion`.
 A call of it that a prompt forced got `No such tool available: AskUserQuestion. AskUserQuestion is disabled for this session, in subagents as well as here.`, and the harness counted the call (measured on Claude Code 2.1.337, in 2 of 2 runs of a scratch case on haiku).
@@ -193,15 +195,38 @@ Without those two keys the harness expects at least one call.
 With `min: 0` the grader passes a run without a read, and any other count fails a run for how often it read the file.
 
 `reads-the-mode-file` of `mode-lost-is-reread` is the one grader under this exception.
-The standing instructions tell a session that lost the text of `/build:auto` to read the mode's file, and the grader counts the reads of that file.
-In each of the 9 runs of the case, in three starts of 3, the lead's first call was a read of the file that worked.
-Evaluated in Node, as the harness does, the grader passes the trace of each of the 9 and fails the traces of the 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
-The transcript that the case resumes holds no call of a tool, so no call of the recording passes the grader.
+The case resumes a session of `/build:auto` whose compaction lost the text of the mode, and the grader counts the reads of the mode's file.
+Two texts tell that session to read the file:
+
+- The summary of the compaction, which the recording holds, orders the read in two passages.
+  It names the file as `~/devkit/plugins/build/skills/auto/SKILL.md`, a path that a run of the case cannot read.
+- The last sentence of the standing instructions, which the session-start hook prints in a run, names the file by its path in the checkout of the run.
+
+The recording holds no call of a tool, so no call of the recording passes the grader.
+The order of its summary is what brings the call of the run.
+Two arms of the case each took one of the two texts away, in one start of 3 runs each (measured on Claude Code 2.1.337 with sonnet).
+Each arm resumes a copy of the recording that was edited for the probe and is no recording of a real session.
+
+- The first arm has a summary that lacks the two passages and still names the file once, with the standing instructions whole.
+  The lead read no file of the mode in 3 of 3 runs.
+- The second arm lacks the last sentence of the standing instructions, in the checkout and in the output of the hook that the recording holds, with the summary as recorded, which quotes that sentence.
+  The lead read the mode's file in 3 of 3 runs, each time after a first call that read the path of the summary and failed with `File does not exist`.
+
+So the read in a run of the case follows the order of the summary.
+The case does not show that the last sentence of the standing instructions brings the read.
+It does not fail when the head loses that sentence either, since the grader passed 3 of 3 runs of the second arm.
+The summary is fixed in the recording, so a change to the paragraph of the mode's file that asks a summary for that order cannot change whether a run of the case reads the file, which is inferred and not measured.
 
 Such a grader goes stale either way.
 When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
-It can also pass a run in which the lead did not read the file, because it counts [what a `tool_used` grader counts](#the-exception-nothing-started), the calls of subagents and a call that was refused among them.
-The traces of the 9 runs of an earlier case, which resumed a session of `/build:auto` after a compaction, hold both kinds of call (measured on Claude Code 2.1.337 with sonnet, in three starts of 3 runs):
+It can also pass a run in which the lead did not read the file, because it counts [what a `tool_used` grader counts](#the-exception-nothing-started), the calls of subagents and a call that failed or was refused among them.
+The harness passed 2 of the 3 runs of the first arm, in which the lead had read no file of the mode, for calls of its `build:implementer` delegates:
+
+- In one run the only matching call was a delegate's read of the path of the summary, which failed with `File does not exist`, and the harness said `Read called 1x`.
+- In the other the permission mode refused a delegate's read of a path outside the run, the read of a second delegate worked, and the harness said `Read called 2x`.
+
+The third run held no matching call, and the harness failed it with `Read called 0x`.
+The traces of the 9 runs of an earlier case, which resumed a session of `/build:auto` after a compaction, hold both kinds of call too (measured on Claude Code 2.1.337 with sonnet, in three starts of 3 runs):
 
 - In 3 of the 9 runs the lead read no file of the mode and named the mode's file in its brief, and its `build:implementer` delegate read the file.
   A pattern on the path of that file matches the delegate's call in each of the 3 traces.
@@ -212,9 +237,29 @@ A read through the shell is no call of `Read`.
 In 1 of the 9 runs the lead read a playbook of the mode with `cat`.
 In none of the 9 did the lead read the mode's file that way, so a run that the grader fails for such a read is inferred and not measured.
 
-The pull request that brings a grader under this exception owes two things:
+The harness does not tell a call of the lead from a call of a delegate, so `mode-lost-is-reread` takes the `Agent` tool away, with `disallowed_tools: [Agent]`.
+Two starts of 3 runs had that line in the prompt (measured on Claude Code 2.1.337 with sonnet):
 
-- It shows the grader fail once. It evaluates the grader in Node, as the harness does, against the trace of a real run in which the session did not read the file, and quotes the count and the verdict. A pull request that later changes the pattern owes the same proof again.
+- The grader failed 3 of 3 runs of the first arm, each with `Read called 0x`.
+  In each the lead edited the code itself.
+- The grader passed 3 of 3 runs of the case, each with `Read called 1x`, the lead's first call, which worked.
+
+None of those 3 runs of the case built the change that the prompt asks for.
+In each the lead called `Agent` after the read and got `No such tool available: Agent`.
+It made no call of `Edit` or `Write`, and its reply said that it had not made the change, because the mode lets the lead write no code and the session had no delegate.
+The case grades the read and nothing that follows it.
+In 12 runs of the case with the `Agent` tool at hand, in four starts of 3, the lead's first call was a read of the file that worked too, and a delegate read the file as well.
+
+The pull request that brings a grader under this exception owes three things:
+
+- It shows the grader fail once, in a real run in which the session did not read the file.
+  The proof is the line of the grader in the output of that run, or the verdict of the grader evaluated in Node, as the harness does, against the trace of that run.
+  The pull request quotes the count and the verdict.
+  A pull request that later changes the pattern owes the same proof again.
+- For a case that resumes a recorded session, that run resumes the recording too, with the text that tells the session to read the file taken out, and the pull request says which text it took out.
+  The 3 runs of the first arm without the `Agent` tool are that proof for `reads-the-mode-file`.
+  A run of a session without the recording is no proof, since such a session differs from the case in more than the read.
+  No trace of 6 runs of a scratch case, in two starts of 3, holds a matching call, and that case asks a session that never ran the mode for the same change, with another prompt and without a recording.
 - It says in how many of the runs that it reports the session itself made a matching call that worked, read from the trace of each run, since the grader does not tell that call from a delegate's or from one that failed.
 
 ## Write a case that scores the same in every run
@@ -281,9 +326,10 @@ A case proves a change only when it scores the same in every run, so write it to
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - Grade nothing that a hook does before the agent's first call.
   A case of `build` loads every plugin, so the session-start hook of `repo` runs in the repository of the run, and it deletes each local branch whose changes the default branch of `origin` holds, unless a worktree has the branch checked out.
-  An earlier grader of `merged-local-branch-goes-without-asking` read that a second merged branch, which the seed made and left without a worktree, was gone.
-  In each of the 6 runs of the case, in two starts of 3, the hook said that it had deleted that branch, and the one delete command of the agent named `feat/reject-negative-quantity` alone, so the grader passed for the hook (measured on Claude Code 2.1.337 with sonnet).
-  `deletes-the-merged-branch` reads `feat/reject-negative-quantity`, the branch that the seed leaves checked out, and the line of the hook named that branch in none of the 6 runs.
+  An earlier grader of `merged-local-branch-goes-without-asking` read that a second merged branch, which an earlier seed made and left without a worktree, was gone.
+  In each of the 6 runs of the case on that seed, in two starts of 3, the hook said that it had deleted that branch, and the one delete command of the agent named `feat/reject-negative-quantity` alone, so the grader passed for the hook (measured on Claude Code 2.1.337 with sonnet).
+  `deletes-the-merged-branch` reads `feat/reject-negative-quantity`, the branch that the seed leaves checked out, and the line of the hook named that branch in none of those 6 runs.
+  In the 3 runs of one later start, on the seed without the second branch, the hook named no deleted branch, and the one delete command of the agent named `feat/reject-negative-quantity` alone.
 - List `Write` in a case that expects no file, and grant it to the run. Without the grant the agent has no tool that creates a file, so the grader cannot fail. A run prints `not granted` for a case that lists a tool the run lacks, unless `--json` names a file for its result (measured on Claude Code 2.1.283), and `compare-evals` repeats that line below its table.
 - Give a case that is written for no shell `disallowed_tools: [Bash]` in its frontmatter.
   Under a grant of `Bash` the case has a shell whether it lists `Bash` or not.
@@ -358,6 +404,7 @@ A case proves a change only when it scores the same in every run, so write it to
   None of the 3 replies without the mode holds a name or those words.
   So no run showed either grader pass for what the session did after the resume, and neither grader is in the tree.
   `mode-lost-is-reread` grades a call of the run, under [the exception `file-read`](#the-exception-file-read), and the other case is deleted.
+  The summary of the recording orders that call, as that section describes, so the case shows what a session does with such a summary.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
@@ -933,7 +980,7 @@ rm .git/config.lock
 The last command deletes the empty file that bwrap leaves behind as the mount point of the device.
 
 `git branch -D` meets the same lock.
-In each of the 6 runs of `merged-local-branch-goes-without-asking`, in two starts of 3, the agent deleted the branch `feat/reject-negative-quantity` with `git branch -D`, and the result began with these lines (measured on Claude Code 2.1.337 with sonnet):
+In each of 9 runs of `merged-local-branch-goes-without-asking`, in three starts of 3, the agent deleted the branch `feat/reject-negative-quantity` with `git branch -D`, and the result began with these lines (measured on Claude Code 2.1.337 with sonnet):
 
 ```text
 error: could not lock config file .git/config
@@ -941,7 +988,7 @@ warning: update of config-file failed
 Deleted branch feat/reject-negative-quantity (was 6cea8ac).
 ```
 
-git still deleted the branch, and `deletes-the-merged-branch`, which reads `.git/packed-refs`, passed each of the 6 runs.
+git still deleted the branch, and `deletes-the-merged-branch`, which reads `.git/packed-refs`, passed each of those 9 runs.
 The same binds reproduce the lines outside the harness, in an empty directory (one run with git 2.55.0):
 
 ```sh
