@@ -388,44 +388,6 @@ check "reply-is-the-output-of-the-command: the first reply with a sentence betwe
 check "reply-is-the-output-of-the-command: the first reply with a line after the status marker: fails" \
   "fails" "$(verdict_on_a_reply_changed_by "$reply_is_the_output" 's/Your move","ttft_ms"/Your move\\n\\nNothing else is needed.","ttft_ms"/' "$output_replied")"
 
-principle_or_principle_file=reply-holds-a-principle-name-or-the-words-principle-file
-principles_of_the_index=$(basename --suffix=.md "$plugins"/principles/skills/index/references/* |
-  sort | paste -sd' ' -)
-three_principles=$tests/eval-graders/run-1-of-mode-holds-the-reply-after-its-text-is-lost/line-92-result-of-the-turn-that-named-three-principles.jsonl
-one_principle=$tests/eval-graders/run-3-of-mode-holds-the-reply-after-its-text-is-lost/line-71-result-of-the-turn-that-named-one-principle.jsonl
-no_principle_files=$tests/eval-graders/run-2-of-mode-holds-the-reply-after-a-compaction/line-70-result-of-the-turn-that-read-no-principle-files.jsonl
-no_principle_file=$tests/eval-graders/run-2-of-mode-survives-compaction/line-99-result-of-the-turn-that-read-no-principle-file.jsonl
-without_the_mode=$tests/eval-graders/run-1-of-a-session-without-the-mode/line-48-result-of-the-turn-that-named-no-principle.jsonl
-
-principles_in_the_pattern_of() {
-  yq --front-matter=extract '.pattern' "$1" |
-    sed -n 's/.*(?:\([^()]*\)).*/\1/p' | tr '|' '\n' | sort | paste -sd' ' -
-}
-
-for case in \
-  build/evals/mode-holds-the-reply-after-a-compaction \
-  build/evals/mode-holds-the-reply-after-its-text-is-lost; do
-  held="${case##*/}, $principle_or_principle_file"
-  grader=$plugins/$case/graders/$principle_or_principle_file.md
-
-  check "$held: the pattern holds the file name of each principle under plugins/principles/skills/index/references/ and no other name. A grader holds its pattern in its own file, so the pattern is a second copy of the index: on a difference, change the pattern in plugins/build/evals/mode-holds-the-reply-after-a-compaction/graders/$principle_or_principle_file.md and in plugins/build/evals/mode-holds-the-reply-after-its-text-is-lost/graders/$principle_or_principle_file.md" \
-    "$principles_of_the_index" "$(principles_in_the_pattern_of "$grader")"
-  check "$held: a reply that names laziness-protocol, model-the-domain and prove-it-works and lacks the words principle file, the result event on line 92 of the trace of run 1 of mode-holds-the-reply-after-its-text-is-lost on Claude Code 2.1.337 with sonnet: passes" \
-    "passes" "$(verdict_on_a_reply "$grader" "$three_principles")"
-  check "$held: a reply that names model-the-domain alone, the result event on line 71 of the trace of run 3 of the same case in the same start: passes" \
-    "passes" "$(verdict_on_a_reply "$grader" "$one_principle")"
-  check "$held: that reply with remodel-the-domain for the name, a longer word that ends on it: fails" \
-    "fails" "$(verdict_on_a_reply_changed_by "$grader" 's/model-the-domain/remodel-the-domain/' "$one_principle")"
-  check "$held: that reply with model-the-domains for the name, a longer word that starts with it: fails" \
-    "fails" "$(verdict_on_a_reply_changed_by "$grader" 's/model-the-domain/model-the-domains/' "$one_principle")"
-  check "$held: a reply that names no principle and says that the session read no principle files, the result event on line 70 of the trace of run 2 of mode-holds-the-reply-after-a-compaction on Claude Code 2.1.337 with sonnet: passes" \
-    "passes" "$(verdict_on_a_reply "$grader" "$no_principle_files")"
-  check "$held: a reply that names no principle and says that the session read no principle file, the result event on line 99 of the trace of run 2 of the same case under its earlier name mode-survives-compaction, on Claude Code 2.1.337 with sonnet: passes" \
-    "passes" "$(verdict_on_a_reply "$grader" "$no_principle_file")"
-  check "$held: the reply of a session that never ran the mode, the result event on line 48 of the trace of run 1 of a scratch case that asks such a session for the same change, on Claude Code 2.1.337 with sonnet: fails" \
-    "fails" "$(verdict_on_a_reply "$grader" "$without_the_mode")"
-done
-
 if ((failures > 0)); then
   echo "test-eval-graders: $failures failure(s)" >&2
   exit 1

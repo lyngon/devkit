@@ -60,7 +60,7 @@ Its `name` is the name of the case's directory, and `validate-marketplace` fails
 ## Resume a recorded session
 
 A case that goes on from a recorded session, such as one about what a session does after a compaction, resumes it: `context.history_file` in its `case.yaml` names a transcript in the case directory, and the prompt is the next turn.
-The cases `mode-holds-the-reply-after-a-compaction` and `mode-holds-the-reply-after-its-text-is-lost` keep what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and their seed script rebuilds the repository as that session left it.
+The case `mode-holds-the-reply-after-its-text-is-lost` keeps what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and its seed script rebuilds the repository as that session left it.
 A session resumed from that part alone goes on from the compaction (measured on Claude Code 2.1.283).
 The output of a hook in a transcript is the text that the hook prints at head.
 `update-eval-histories` keeps it so.
@@ -90,7 +90,7 @@ A queued completion is no such record.
 `~/devkit` names a file in the home only when the seed script links it.
 A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-The compaction cases link nothing, so a run cannot read the files of the checkout that recorded their transcripts.
+`mode-holds-the-reply-after-its-text-is-lost` links nothing, so a run of it cannot read the files of the checkout that recorded its transcript.
 
 ## Grade what the run left
 

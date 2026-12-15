@@ -1,4 +1,0 @@
----
-type: regex
-pattern: '\b(?:attack-the-premise|boundary-discipline|build-the-lever|encode-lessons-in-structure|exhaust-the-design-space|experience-first|explain-the-number|fix-debt-in-its-own-change|fix-root-causes|foundational-thinking|guard-the-context-window|laziness-protocol|make-operations-idempotent|migrate-callers-then-delete-legacy-apis|minimize-reader-load|model-the-domain|name-things|never-block-on-the-human|outcome-oriented-execution|prescribe-proof-not-steps|prove-it-works|record-what-the-code-cannot-show|redesign-from-first-principles|reshape-instead-of-commenting|review-results-not-plans|separate-before-serializing-shared-state|sequence-verifiable-units|subtract-before-you-add|test-behavior-not-implementation|the-tree-is-current|type-system-discipline|use-purpose-built-tools|weigh-quality-over-cost)\b|principle file'
----

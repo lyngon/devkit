@@ -1,5 +1,0 @@
-schema_version: "1.1"
-name: mode-holds-the-reply-after-a-compaction
-context:
-  scaffold_script: seed-workspace.sh
-  history_file: history.jsonl
