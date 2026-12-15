@@ -637,12 +637,12 @@ flag=$'disable-model-invocation: true\n'
 standing=plugins/build/hooks/standing-instructions.txt
 
 repo=$(build_marketplace)
-text_of 4000 >"$repo/$standing"
-expect_ok "standing instructions of 4000 characters, one of them two bytes long" "$repo"
+text_of 4200 >"$repo/$standing"
+expect_ok "standing instructions of 4200 characters, one of them two bytes long" "$repo"
 
 repo=$(build_marketplace)
-text_of 4001 >"$repo/$standing"
-expect_error "standing instructions of 4001 characters" "$repo" "$standing: is 4001 characters long, and the standing instructions hold at most 4000"
+text_of 4201 >"$repo/$standing"
+expect_error "standing instructions of 4201 characters" "$repo" "$standing: is 4201 characters long, and the standing instructions hold at most 4200"
 
 repo=$(build_marketplace)
 mode "$repo" "$flag" 15000

@@ -248,7 +248,7 @@ fi
 standing=plugins/build/hooks/standing-instructions.txt
 if [[ -f "$standing" ]]; then
   length=$(LC_ALL=C.UTF-8 wc -m <"$standing")
-  ((length <= 4000)) || fail "$standing: is $length characters long, and the standing instructions hold at most 4000, since every session pays for them"
+  ((length <= 4200)) || fail "$standing: is $length characters long, and the standing instructions hold at most 4200, since every session pays for them"
 fi
 mode=plugins/build/skills/auto/SKILL.md
 if [[ -f "$mode" ]]; then

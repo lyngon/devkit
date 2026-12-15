@@ -29,7 +29,7 @@ The license is `LICENSE-pstack` in this plugin, and the provenance record is [ps
 
 ## Hooks
 
-- `SessionStart`: prints `hooks/standing-instructions.txt`, the standing instructions, at the start of every session and again after each compaction, with the path of the mode's file filled in. `validate-marketplace` fails the text above 4,000 characters, since every session pays for it, and the mode's `SKILL.md` above 15,000 characters or without `disable-model-invocation: true`. `tests/hooks.sh` runs the hook with nothing but bash on the PATH.
+- `SessionStart`: prints `hooks/standing-instructions.txt`, the standing instructions, at the start of every session and again after each compaction, with the path of the mode's file filled in. `validate-marketplace` fails the text above 4,200 characters, since every session pays for it, and the mode's `SKILL.md` above 15,000 characters or without `disable-model-invocation: true`. `tests/hooks.sh` runs the hook with nothing but bash on the PATH.
 - `PreToolUse` on `Bash` and `Monitor`: `hooks/tofu-writes-go-through-live-mutation.py` denies an OpenTofu command that writes, and its reason names `build:live-mutation` as the way to run it.
   The lead proposes the command with the skill's script, which runs the apply of a saved plan on an unprotected root module without a go-ahead when it finds that it may, and every other write on the owner's go-ahead, and a subagent reports the command to its lead.
   The commands that write are `apply`, `destroy`, `import`, `force-unlock`, `refresh`, `taint`, `untaint`, `test`, `state rm`, `state mv`, `state push`, `state replace-provider`, `workspace delete`, `workspace new`, `workspace select -or-create`, and `init` with `-migrate-state` or `-force-copy`.
