@@ -12,6 +12,10 @@ script_tools=(
   shfmt "" "No hook can parse a shell command without shfmt, so the build plugin's guard on OpenTofu commands refuses each one that names tofu."
   pygmentize "" "No hook can tell comments from code without pygmentize, so the build plugin's guard on the comment auditor refuses each edit it makes inside a repository."
   git "Without git, the repo plugin's session-start hook does not fetch origin, does not say when a branch is behind or its upstream is gone, does not make git ignore .claude/worktrees/, and deletes no local branch whose changes are already in the default branch of origin." "The build plugin's hook on the status marker cannot show without git that the checkout holds nothing that origin lacks, so it sends back each message that ends with Session complete."
+  cat "Without cat, the repo plugin's session-start hook does nothing, its hook that exports the devenv environment sets up neither that environment nor an agent identity for Bash commands, and the conventions plugin's hook does not tell the session to invoke the conventions skills." ""
+  grep "Without grep, the repo plugin's session-start hook does not tell the session that the repository follows the Lyngon structure, and its hook that exports the devenv environment does not export it through direnv where direnv has allowed .envrc." ""
+  find "Without find, the repo plugin's hook that exports the devenv environment sets up neither that environment nor an agent identity for Bash commands, and after a resume its session-start hook does not say at the first prompt when a branch is behind or that the repository follows the Lyngon structure." ""
+  sed "Without sed, the repo plugin's hook that exports the devenv environment does not tell the session when a devenv evaluation fails in a working tree that it evaluated before, and does not wait for a devenv file to change before it evaluates there again." ""
 )
 
 on_the_path() {
