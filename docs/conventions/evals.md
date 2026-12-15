@@ -531,6 +531,7 @@ When no case ran at either commit, it prints no comparison and ends with status 
 Below the table each grader that failed is listed with the number of runs it failed in.
 A judge that the harness skipped in the run that passed the ceiling is listed among them, as [When the harness stops at the ceiling](#when-the-harness-stops-at-the-ceiling) describes.
 Every eval defect in a case that the change at hand does not touch becomes one comment on the open issue with the label `eval-defects` and no issue of its own, whether a failed grader in that list shows it or not, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
+That record also says which failed grader is no eval defect and gets an issue of its own.
 A run of a case that the harness refused or cut short is counted as an error beside the score, and its reason is listed too.
 A run in which every call of the shell tool ended in an error is counted as a failed shell beside the score.
 Below the table, the last line of what its first call said is listed with the number of runs that said it:
