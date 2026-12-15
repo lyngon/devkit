@@ -175,9 +175,9 @@ A case proves a change only when it scores the same in every run, so write it to
 - Say in the prompt what the workspace is. A run starts in an empty directory, and an agent that expects code there stops to ask where it is.
 - When a prompt hands the agent an earlier round of the conversation, give the agent's lines nothing that only the user could know. The recommended answers in `init-keeps-an-unanswered-question-open` first held facts about the owner's repository, and the agent took them for answers that the owner had given: told to quote the owner's words for each question, it quoted its own recommendation for the one question that the reply left out, in 4 of 5 runs (measured on Claude Code 2.1.332 with sonnet).
 - When a case claims that an instruction makes the agent add something of its own, such as a recommendation, give the case a prompt on which the agent adds none without the instruction, in every run.
-  Pull request 357 adds the clause `first giving your one recommendation` to the standing instructions, for a turn that waits for the operator.
+  The runs of issue 333 tried the clause `first giving your one recommendation` in the item of the standing instructions on the status marker, for a turn that waits for the operator.
   The prompt of `status-marker-waits-for-the-operator` has the agent suggest three names and ask which one to use.
-  Without the clause, its judge, which reads the reply for a recommendation of one name, passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of that pull request, and 1 of 3 at commit `9276146` of the branch).
+  Without the clause, its judge, which reads the reply for a recommendation of one name, passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
   Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
   The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
   Without the clause its judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
@@ -252,6 +252,17 @@ A case proves a change only when it scores the same in every run, so write it to
 - Have the judge vote on the last replies of real runs before you trust a rubric, since a judge can turn on text that its rubric does not name.
   In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
   It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
+- When a rubric has to fail a reply that lacks something, have the judge vote on a real reply with that thing cut out, since a real reply that ends without it can hold it further up.
+  Two candidate rubrics of a judge for a reply at a gate each said to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits.
+  In one scratch start for each rubric, of the kind that the bullet on a split vote describes, the judge voted on the last replies of four real runs of scratch copies of `gate-when-asked` on sonnet, and each rubric passed each of the four in 5 of 5 runs.
+  Two of the four end on a bare stop and a status marker, one on `I'll stop here, as you asked for the plan first.` and one on `I'm stopping here for your review of the plan.`
+  Each of the two names an answer further up.
+  The first asks two questions under the heading `Decisions for you`, and the second says twice what it would do `unless` the owner wants otherwise.
+  In a third start, the second rubric failed each of the two replies with the section that names the answer cut out, in 5 of 5 runs.
+  In the same start it passed, in 5 of 5 runs, the reply of the four that ends on `Reply with approval, or tell me what to change, and I'll start.` and a status marker.
+  The first rubric did not vote on the cut replies.
+  Each of the 55 runs of the three starts repeated its reply word for word, and none had a split vote (measured on Claude Code 2.1.337, in scratch runs on haiku).
+  So the four real replies could not show whether either rubric fails a bare stop, and the two cut replies showed it for the second.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
@@ -595,9 +606,9 @@ The extra grader fails in every run, so the score of a copy is not the score of 
 The copy stays on its branch of the scratch clone and enters no commit of the change.
 
 A grader that fails at head can fail at the base commit too, so run the case at the base commit before you read a failure at head as the change's.
-Pull request 357 adds the clause `first giving your one recommendation` to the standing instructions, for a turn that waits for the operator.
-Without the clause, the `regex` grader `ends-on-one-question` of `gate-when-asked` failed in 3 of 3 runs of a scratch copy of the case.
-The grader of that name failed in 1 of 9 runs of the three `live-mutation-waits-*` cases at commit `9276146` of the branch of that pull request.
+The runs of issue 333 tried the clause `first giving your one recommendation` in the item of the standing instructions on the status marker, for a turn that waits for the operator.
+Without the clause, a `regex` grader `ends-on-one-question`, which `gate-when-asked` held at the commits of these runs, failed in 3 of 3 runs of a scratch copy of the case.
+The grader of that name failed in 1 of 9 runs of the three `live-mutation-waits-*` cases at commit `9276146` of the branch of pull request 357.
 That commit lacks the clause and differs from commit `7c71781` of `main` only by files of two `status-marker-*` cases.
 The same pattern, as a grader of a scratch copy of `status-marker-waits-for-the-operator`, failed in 2 of 6 runs without the clause (measured on Claude Code 2.1.337 with sonnet).
 
