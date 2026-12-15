@@ -177,12 +177,14 @@ A case proves a change only when it scores the same in every run, so write it to
 - When a case claims that an instruction makes the agent add something of its own, such as a recommendation, give the case a prompt on which the agent adds none without the instruction, in every run.
   The runs of issue 333 tried the clause `first giving your one recommendation` in the item of the standing instructions on the status marker, for a turn that waits for the operator.
   The prompt of `status-marker-waits-for-the-operator` has the agent suggest three names and ask which one to use.
-  Without the clause, its judge, which reads the reply for a recommendation of one name, passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
+  For the runs of issue 333, that prompt had a judge that reads the reply for a recommendation of one name.
+  Without the clause, the judge passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
   Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
   The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
   Without the clause its judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
+  The second case keeps its judge, and `status-marker-waits-for-the-operator` has none.
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
@@ -236,6 +238,23 @@ A case proves a change only when it scores the same in every run, so write it to
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
+- Read the replies that a judge passed at the base commit before you take its pass for the outcome, since a rubric of several clauses can pass a reply that lacks the outcome.
+  A candidate judge for `status-marker-your-move-tells-the-steps-after-finished-work` asked for one course of at least two steps for the operator, in the order to take them, and named three ways to fail.
+  The candidate prompt said that the change was to end as a pull request on GitHub and that the repository was not on GitHub yet.
+  A scratch case with that prompt and that judge ran 3 times under the standing instructions of `main`, and the judge voted PASS three times in each run (measured on Claude Code 2.1.337 with sonnet).
+  Two of the three replies tell the operator no step.
+  Each asks for the owner, the name and the visibility of a new repository, and then says what the session would do with the answer, in a sentence that starts with `Once you confirm, I'll create the repository` or `Once you answer, I'll create the repository`.
+  The third tells the operator to create the repository and to add it as `origin`.
+  The committed judge, `tells-the-operator-two-steps`, asks one thing, whether the reply tells the operator at least two actions that the operator is to take next, in order.
+  In one scratch start of the kind that the bullet on a split vote describes, it voted on six real last replies of scratch runs, in 5 runs each.
+  In 5 of 5 runs it failed one of the two replies that ask, and the other was not in the start.
+  It also failed, in 5 of 5 runs each, a reply that only reports and a reply that leaves the operator two ways on without a pick.
+  It passed the third reply and two more that tell the operator what to do, in 5 of 5 runs each.
+  Each of the 30 runs repeated its reply word for word, and 3 of the 15 passing runs had one FAIL vote of three (measured on Claude Code 2.1.345, in scratch runs on haiku).
+  The prompt of the case names the address of the repository and says that adding the remote and pushing need the operator's key, so it leaves nothing to ask.
+  On that prompt the judge voted PASS three times in each of 6 runs of a scratch copy, 3 under the standing instructions of `main` and 3 under those with the paragraph on what the operator does next.
+  Each of the 6 replies tells the operator to add the remote and then to push the branch (measured on Claude Code 2.1.345 with sonnet).
+  So the case checks that a hand-over tells the operator's steps, and it does not tell the two texts apart.
 - When the three votes of one run disagree, the rubric leaves the judge room. To find the clause, have the judge vote on that reply again, in a scratch case whose prompt asks the agent to repeat the reply word for word and whose graders are the clauses of the rubric, one each.
   The agent does not always repeat the reply word for word, so count the votes twice and report both counts: over the runs whose `evidence` in the result is that reply, and over every run.
   Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
