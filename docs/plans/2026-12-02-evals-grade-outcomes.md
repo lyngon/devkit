@@ -145,7 +145,7 @@ Its pattern can also pass on text that was no reply, which its two fixtures hold
 `file-read` goes stale either way too.
 When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
 It can also pass a run in which the lead did not read the file, because it counts the read of a subagent and a read that failed, so `mode-lost-is-reread` runs without the `Agent` tool.
-In that case the read follows the order of the recorded summary, so the case does not fail when the standing instructions lose their sentence on a lost mode.
+In that case the recorded summary orders the read, so a pass does not show that the standing instructions still hold their sentence on a lost mode, and `docs/conventions/evals.md` holds what the arms of the case measured.
 
 ### Proof that an exempted grader can fail
 
