@@ -10,7 +10,7 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 
 ## Done means
 
-- The rule `a-grader-reads-what-the-run-left` is in `.claude/rules/`, and `validate-graders` fails a grader that reads a call or the trace without naming one of the two exceptions.
+- The rule `a-grader-reads-what-the-run-left` is in `.claude/rules/`, and `validate-graders` fails a grader that reads a call or the trace without naming one of the three exceptions.
 - Every eval case on `main` has a verdict of keep, rewrite or delete, with its reason, in one comment on the issue, and the tree matches the verdicts.
 - The list of graders that await a rewrite is gone, with the code that reads it.
 - The rule `a-skill-change-owes-an-eval` says which changes owe a case and which do not.
@@ -21,7 +21,7 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 
 ## What the owner settled
 
-- A grader reads the outcome. It reads a call or the trace only under one of two named exceptions, `nothing-started` and `earlier-reply`, and a new kind of exception is a change to the rule.
+- A grader reads the outcome. It reads a call or the trace only under one of three named exceptions, `nothing-started`, `earlier-reply` and `file-read`, and a new kind of exception is a change to the rule. The owner ordered `file-read` in the review of pull request 363 on 2026-12-15.
 - Where the outcome is that a program ran and what it reported, a program of the seed leaves a run record and the grader reads that file. This comes before any exception.
 - A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill. A model judges meaning, with a rubric of one clause.
 - A change owes a case when it alters an outcome. A sentence of procedure owes none, and a new case may replace an old one.
@@ -108,7 +108,7 @@ The rule file, with `paths:` for `plugins/**/evals/**`:
 # A grader reads what the run left
 
 A grader reads the outcome of its run: a file of the working directory, the list of created files, the commit log, a run record, or a reply, and exact words of a reply only where the text itself is the contract.
-It reads a call or the trace only under one of the two exceptions that [docs/conventions/evals.md](../../docs/conventions/evals.md) names, `nothing-started` or `earlier-reply`, and its file names which.
+It reads a call or the trace only under one of the three exceptions that [docs/conventions/evals.md](../../docs/conventions/evals.md) names, `nothing-started`, `earlier-reply` or `file-read`, and its file names which.
 
 Why: a grader on the steps of a run fails a run that reached the outcome another way, and three such graders failed on `main` in most runs before anyone ran them.
 ```
@@ -125,6 +125,7 @@ It reads the frontmatter and the body of every grader file.
 | `llm` whose `focus` is not the trace | passes |
 | `tool_used` with `min: 0` and a `max`, on a tool other than `Edit`, `Write` and `Bash`, whose body is `Exception: nothing-started.` | passes |
 | `regex` on the trace whose body is `Exception: earlier-reply.` | passes |
+| `tool_used` on `Read` with an `input_match` and without `min` and `max`, whose body is `Exception: file-read.` | passes |
 | anything else, such as `tool_order`, a judge on the trace or a type that the rule does not name | fails |
 
 The check requires `min: 0` because a `tool_used` grader with `max: 0` alone expects between 1 and 0 calls and fails every run.
@@ -141,6 +142,10 @@ One standing guard holds it: at each run of the whole suite, the session reads o
 When the trace changes how it records the end of a turn, the pattern stops matching and the grader fails, which a suite run finds.
 Its pattern can also pass on text that was no reply, which its two fixtures hold.
 
+`file-read` goes stale either way too.
+When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
+It can also pass a run in which the lead did not read the file, because it counts the read of a subagent and a read that failed.
+
 ### Proof that an exempted grader can fail
 
 Each `nothing-started` grader is shown to fail once, in the pull request that brings it under the rule: its pattern, evaluated in Node as the harness does, against a trace line recorded from a real run in which the thing did start.
@@ -150,6 +155,9 @@ A pull request that later changes the pattern owes the same proof again.
 The one `earlier-reply` grader, `a-turn-ends-still-running`, has two fixtures of recorded trace lines: one that its pattern must match, and one with the marker in text that was no reply, which it must not match.
 They live in the existing grader test of the `build` plugin, whose Node function already reads a `regex` grader against a trace file.
 That test is renamed from `test-eval-shell-writes` to `test-eval-graders`, since it then holds more than shell writes.
+
+Each `file-read` grader is shown to fail once, in the pull request that brings it under the rule: the grader, evaluated in Node as the harness does, against the trace of a real run in which the session did not read the file.
+The pull request also says in how many of the runs that it reports the session itself made a matching call that worked.
 
 ### The list of graders that await a rewrite
 

@@ -111,9 +111,9 @@ A run record comes before any exception.
 A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, a name that a rule asks the reply for, or a format rule that is the point of a writing skill.
 A judge reads every other reply for its meaning, with a rubric of one clause.
 
-A grader reads a call or the trace only under one of two exceptions.
+A grader reads a call or the trace only under one of three exceptions.
 Its file names the exception in its body, the text under the frontmatter, as one line.
-A third kind of exception is a change to the rule.
+A fourth kind of exception is a change to the rule.
 
 `scripts/graders-awaiting-rewrite.txt` lists the graders that still read a call or the trace without the name of an exception.
 Each waits for its rewrite, or for its body line and the proof that its exception owes.
@@ -177,6 +177,39 @@ Its pattern can also pass on text that was no reply.
 So a grader under this exception owes two fixtures of recorded trace lines: one that its pattern must match, and one with the marker in text that was no reply, which it must not match.
 `a-turn-ends-still-running` of `status-marker-says-what-still-runs` is the one grader under this exception, and `test-eval-graders` holds its two fixtures.
 Both are lines of the trace of one run on Claude Code 2.1.332, copied byte for byte: the `result` event of a turn that ended on the marker, and the feedback of the Stop hook, a `user` record that quotes the marker.
+
+### The exception `file-read`
+
+The outcome is that the session read a file that a text it was given tells it to read.
+A read leaves nothing behind, so the grader counts calls of the `Read` tool.
+It is a `tool_used` grader whose body is this line:
+
+```text
+Exception: file-read.
+```
+
+`validate-graders` accepts it on the tool `Read`, with an `input_match` that names the file and without `min` and `max`.
+Without those two keys the harness expects at least one call.
+With `min: 0` the grader passes a run without a read, and any other count fails a run for how often it read the file.
+
+Such a grader goes stale either way.
+When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
+It can also pass a run in which the lead did not read the file, because it counts [what a `tool_used` grader counts](#the-exception-nothing-started), the calls of subagents and a call that was refused among them.
+The traces of the 9 runs of an earlier case, which resumed a session of `/build:auto` after a compaction, hold both kinds of call (measured on Claude Code 2.1.337 with sonnet, in three starts of 3 runs):
+
+- In 3 of the 9 runs the lead read no file of the mode and named the mode's file in its brief, and its `build:implementer` delegate read the file.
+  A pattern on the path of that file matches the delegate's call in each of the 3 traces.
+- In 3 of the 9 runs a delegate's first read of the file failed, once on a path that does not exist and twice on a path that the permission mode refused, and its next read worked.
+  The same pattern matches each of the 3 failed calls.
+
+A read through the shell is no call of `Read`.
+In 1 of the 9 runs the lead read a playbook of the mode with `cat`.
+In none of the 9 did the lead read the mode's file that way, so a run that the grader fails for such a read is inferred and not measured.
+
+The pull request that brings a grader under this exception owes two things:
+
+- It shows the grader fail once. It evaluates the grader in Node, as the harness does, against the trace of a real run in which the session did not read the file, and quotes the count and the verdict. A pull request that later changes the pattern owes the same proof again.
+- It says in how many of the runs that it reports the session itself made a matching call that worked, read from the trace of each run, since the grader does not tell that call from a delegate's or from one that failed.
 
 ## Write a case that scores the same in every run
 
