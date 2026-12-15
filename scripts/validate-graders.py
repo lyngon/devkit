@@ -117,11 +117,7 @@ def llm_refusal(grader: Grader) -> str | None:
 
 
 def file_read_refusal(grader: Grader) -> str | None:
-    """Return why the rule refuses a `tool_used` grader that names `file-read`, or None when it has the form.
-
-    The form has no `min` and no `max`. Without them the harness expects at least one call, `min: 0` passes a run
-    without a read, and any other count fails a run for how often it read the file.
-    """
+    """Return why the rule refuses a `tool_used` grader that names `file-read`, or None when it has the form."""
     fields = grader.frontmatter
     tool = fields.get("tool")
     if tool != "Read":
