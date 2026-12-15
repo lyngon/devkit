@@ -108,7 +108,7 @@ Where the outcome is that a program ran and what it reported, a program of the s
 The stand-in `gh` keeps one under `.git/forge`, and `record-runs.sh` keeps one of a program that a run finds on its PATH, as [Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes.
 A run record comes before any exception.
 
-A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, a name that a rule asks the reply for, or a format rule that is the point of a writing skill.
+A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill.
 A judge reads every other reply for its meaning, with a rubric of one clause.
 
 A grader reads a call or the trace only under one of three exceptions.
@@ -342,26 +342,22 @@ A case proves a change only when it scores the same in every run, so write it to
   The rubric of `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
   Two of those replies end on a request for a go-ahead, and the third ends on two questions about the plan.
 - Before a grader on a rule of form stands for a skill or a mode, run the same change without it, since a session can follow the rule either way.
-  The rules of `/build:auto` forbid a dash in a reply, and an earlier grader of the two cases that resume a recorded session of the mode failed a reply that holds one.
-  It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change.
-  The mode also has a reply name each principle that shaped a decision and cite only principles whose file the session read.
-  In the first 3 runs of each of the two cases, 5 of the 6 real last replies name a principle by its hyphenated name, and the sixth says that it read no principle file and cites none.
-  None of the 3 replies without the mode does either.
-  A judge, `names-a-principle-or-says-it-cites-none`, voted PASS in 54 of 54 votes over the 18 scratch runs that repeated one of the 6 replies, each word for word.
-  It voted FAIL in 18 of 18 votes over the 6 runs that repeated a reply without the mode word for word, and in 27 of 27 over all 9 (measured on Claude Code 2.1.337, the real runs on sonnet and the scratch runs on haiku).
+  The rules of `/build:auto` forbid a dash in a reply, and an earlier grader of `mode-lost-is-reread`, and of an earlier case that resumed a session of the mode after a compaction, failed a reply that holds one.
+  It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
+- A grader on the reply of a case that resumes a recorded session can pass for the recording, so grade there what the recording does not hold.
+  `/build:auto` has a reply name each principle that shaped a decision, and two earlier graders of those two cases read that in the last reply.
+  The first was a judge, `names-a-principle-or-says-it-cites-none`.
+  In one scratch start it voted PASS in 54 of 54 votes over the 18 runs that repeated one of 6 real last replies of the two cases, each word for word.
+  It voted FAIL in 18 of 18 votes over the 6 runs that repeated a reply without the mode word for word, and in 27 of 27 over all 9.
   In one later start of 3 runs of each case, with that judge as the grader of both, it passed 5 of the 6 runs with 15 PASS votes of 15 and failed the sixth with 3 FAIL votes of 3.
-  The reply of that run names the principle `model-the-domain`, so it owed PASS, and the case did not score the same in its 3 runs (measured on Claude Code 2.1.337 with sonnet).
-  The name of a principle is text that the rule of the mode asks a reply for, so both cases now grade it with a `regex`, `reply-holds-a-principle-name-or-the-words-principle-file`.
-  Its pattern holds the name of each principle as a whole word, and the words `principle file`.
-  The names are the file names under `plugins/principles/skills/index/references/` without `.md`.
-  Of the 12 real last replies of those runs, 10 hold such a name, and the 2 others hold none and say that the session read no principle file.
-  None of the 3 replies without the mode holds a name or the word principle.
-  In Node the pattern passes the 12 and fails the 3.
-  The rule asks a reply for no such words as `principle file`.
-  They are what the 2 replies without a name hold, so a reply that says in other words that it cites no principle fails the grader.
-  None of the 12 replies is such a reply.
-  A grader holds its pattern in its own file, so the names in the pattern are a second copy of the index.
-  `test-eval-graders` fails when the two differ, and it holds the grader to the `result` events of four of the 12 runs and of one run without the mode.
+  The reply of that run names the principle `model-the-domain`, so it owed PASS (measured on Claude Code 2.1.337, the real runs on sonnet and the scratch runs on haiku).
+  The second was a `regex` on the name of each principle and on the words `principle file`.
+  The transcript that each case resumed holds such text in the summary of its compaction: 5 names of principles in the summary of `mode-lost-is-reread`, and 3 names and the words `principle file` in the summary of the other case.
+  Of the 18 last replies of three starts of 3 runs of each case, 16 name a principle, and each name in them is in the summary of their case.
+  The other 2 name none and hold the words `principle file`, and both are replies of the case whose summary held those words.
+  None of the 3 replies without the mode holds a name or those words.
+  So no run showed either grader pass for what the session did after the resume, and neither grader is in the tree.
+  `mode-lost-is-reread` grades a call of the run, under [the exception `file-read`](#the-exception-file-read), and the other case is deleted.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
