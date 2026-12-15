@@ -21,7 +21,7 @@ The suite then holds across releases of Claude Code and of the models, and a ses
 
 ## What the owner settled
 
-- A grader reads the outcome. It reads a call or the trace only under one of three named exceptions, `nothing-started`, `earlier-reply` and `file-read`, and a new kind of exception is a change to the rule. The owner ordered `file-read` in the review of pull request 363 on 2026-12-15.
+- A grader reads the outcome. It reads a call or the trace only under one of three named exceptions, `nothing-started`, `earlier-reply` and `file-read`, and a new kind of exception is a change to the rule. The owner ordered the third in the review of pull request 363 on 2026-12-15, as a named exception to the rule on traces under which `mode-lost-is-reread` grades that the session read the mode's file. That pull request chose the name `file-read` and the form of the exception.
 - Where the outcome is that a program ran and what it reported, a program of the seed leaves a run record and the grader reads that file. This comes before any exception.
 - A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill. A model judges meaning, with a rubric of one clause.
 - A change owes a case when it alters an outcome. A sentence of procedure owes none, and a new case may replace an old one.
@@ -144,7 +144,8 @@ Its pattern can also pass on text that was no reply, which its two fixtures hold
 
 `file-read` goes stale either way too.
 When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
-It can also pass a run in which the lead did not read the file, because it counts the read of a subagent and a read that failed.
+It can also pass a run in which the lead did not read the file, because it counts the read of a subagent and a read that failed, so `mode-lost-is-reread` runs without the `Agent` tool.
+In that case the read follows the order of the recorded summary, so the case does not fail when the standing instructions lose their sentence on a lost mode.
 
 ### Proof that an exempted grader can fail
 
@@ -156,7 +157,9 @@ The one `earlier-reply` grader, `a-turn-ends-still-running`, has two fixtures of
 They live in the existing grader test of the `build` plugin, whose Node function already reads a `regex` grader against a trace file.
 That test is renamed from `test-eval-shell-writes` to `test-eval-graders`, since it then holds more than shell writes.
 
-Each `file-read` grader is shown to fail once, in the pull request that brings it under the rule: the grader, evaluated in Node as the harness does, against the trace of a real run in which the session did not read the file.
+Each `file-read` grader is shown to fail once, in the pull request that brings it under the rule, in a real run in which the session did not read the file.
+The proof is the line of the grader in the output of that run, or the grader evaluated in Node, as the harness does, against its trace.
+For a case that resumes a recorded session, that run resumes the recording too, with the text that tells the session to read the file taken out.
 The pull request also says in how many of the runs that it reports the session itself made a matching call that worked.
 
 ### The list of graders that await a rewrite
