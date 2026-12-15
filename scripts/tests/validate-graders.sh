@@ -125,6 +125,12 @@ root=$(tree_with_frontmatter "type: regex" "target: trace" "pattern: 'Still runn
 give_body "$root" "Exception: earlier-reply."
 expect_ok "regex on the trace under earlier-reply" "$root"
 
+names_the_mode_file="input_match: '\"file_path\"\\s*:\\s*\"[^\"]*/skills/auto/SKILL\\.md\"'"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file")
+give_body "$root" "Exception: file-read."
+expect_ok "tool_used under file-read, on Read with an input_match and without min and max" "$root"
+
 root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
 git -C "$root" init -q
 output=$(cd "$root" && run_validator)
@@ -170,7 +176,7 @@ expect_refused "tool_used with min: 0 and max: 0, without a body" "$root" "it as
 
 root=$(tree_with_frontmatter "type: tool_used" "tool: Skill" "min: 0" "max: 0")
 give_body "$root" "Exception: earlier-reply."
-expect_refused "tool_used with min: 0 and max: 0, with the body of the other exception" "$root" "it asserts that nothing started without the body"
+expect_refused "tool_used with min: 0 and max: 0, with the body of another exception" "$root" "it asserts that nothing started without the body"
 
 root=$(tree_with_frontmatter "type: tool_used" "tool: Skill" "min: 0" "max: 0")
 give_body "$root" "Exception: nothing-started. The skill has one name."
@@ -181,7 +187,60 @@ expect_refused "regex on the trace, without a body" "$root" "it reads the trace 
 
 root=$(tree_with_frontmatter "type: regex" "target: trace" "pattern: 'Still running'")
 give_body "$root" "Exception: nothing-started."
-expect_refused "regex on the trace, with the body of the other exception" "$root" "it reads the trace without the body"
+expect_refused "regex on the trace, with the body of another exception" "$root" "it reads the trace without the body"
+
+root=$(tree_with_frontmatter "type: regex" "target: trace" "pattern: 'SKILL\\.md'")
+give_body "$root" "Exception: file-read."
+expect_refused "regex on the trace, with the body of file-read" "$root" "it reads the trace without the body"
+
+expects_a_read_without_the_body="it has no \`max\`, so it reads that \`\"Read\"\` was called; read what the call left: $outcome; or, where the outcome is that the session read a file, give it the body \`Exception: file-read.\`, as docs/conventions/evals.md describes it"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file")
+expect_refused "tool_used on Read with an input_match, without a body" "$root" "$expects_a_read_without_the_body"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file")
+give_body "$root" "Exception: nothing-started."
+expect_refused "tool_used on Read with an input_match, with the body of another exception" "$root" "$expects_a_read_without_the_body"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file")
+give_body "$root" "Exception: file-read. The file of the mode."
+expect_refused "tool_used on Read with an input_match, with more than the line of file-read in its body" "$root" "$expects_a_read_without_the_body"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Grep" "$names_the_mode_file")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read on another tool" "$root" "it names the exception \`file-read\` and counts the calls of \`\"Grep\"\`; that exception covers a count of \`Read\` alone, so make the tool \`Read\` or read $outcome"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Skill" "min: 0" "max: 0")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used that asserts that no skill started, with the body of file-read" "$root" "it names the exception \`file-read\` and counts the calls of \`\"Skill\"\`"
+
+names_no_file="it names the exception \`file-read\` without an \`input_match\`, so a read of any file passes it; name the file with an \`input_match\` on its \`file_path\`"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read without an input_match" "$root" "$names_no_file"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "input_match: ''")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read with an empty input_match, which every read matches" "$root" "$names_no_file"
+
+counts_the_reads="it names the exception \`file-read\` with a \`min\` or a \`max\`; leave both out, since the harness then expects at least one call, and a count of the reads is no outcome"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file" "min: 0")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read with min: 0, which passes a run without a read" "$root" "$counts_the_reads"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file" "min: 2")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read with min: 2, which fails a run that read the file once" "$root" "$counts_the_reads"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file" "max: 3")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used under file-read with a max, which fails a run that read the file more often" "$root" "$counts_the_reads"
+
+root=$(tree_with_frontmatter "type: tool_used" "tool: Read" "$names_the_mode_file" "min: 0" "max: 0")
+give_body "$root" "Exception: file-read."
+expect_refused "tool_used that asserts that no file was read, with the body of file-read" "$root" "$counts_the_reads"
 
 root=$(tree_with_frontmatter "type: regex" "target: transcript" "pattern: 'Still running'")
 give_body "$root" "Exception: earlier-reply."

@@ -8,4 +8,6 @@ case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 bash "$case_dir/../pull-request-says-it-met-nothing/seed-workspace.sh"
 cp "$case_dir/forge/gh" .git/forge/bin/gh
-chmod +x .git/forge/bin/gh
+cp "$case_dir/record-runs.sh" .git/forge/bin/check-pull-request
+chmod +x .git/forge/bin/gh .git/forge/bin/check-pull-request
+: >.git/forge/check-pull-request.runs
