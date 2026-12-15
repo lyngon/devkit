@@ -8,8 +8,6 @@
 # python3. Python 3.14 would let the formatter write `except A, B:`, which an
 # older python3 cannot parse.
 target-version = "py313"
-# A message that a program prints stays on one line, so that a search for it
-# finds where it is written.
 line-length = 120
 # The eval cases seed these files into a run as the code of an imagined
 # repository, some of them with a fault on purpose.
