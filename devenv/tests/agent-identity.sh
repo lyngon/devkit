@@ -142,14 +142,22 @@ cat "$tmp/exports.sh" "$tmp/exports.sh" >"$tmp/exports-twice.sh"
 
 # zsh sources /etc/zshenv whatever its options say, and the one that NixOS writes replaces the
 # PATH unless __ETC_ZSHENV_SOURCED says that it ran already.
+# bash runs ~/.bashrc, and a system bashrc where it is built with one, before a command string
+# when its standard input is a network connection (bash(1), INVOCATION).
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 read_back() {
   local shell=$1 lines=$2 script=$3
   shift 3
   env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$session_runtime" GITHUB_API_URL=http://127.0.0.1:9 \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 __ETC_ZSHENV_SOURCED=1 "$@" \
-    "$shell" -c 'source "$1"; cd "$2"; eval "$3"' "$shell" "$lines" "$repo" "$script" 2>&1
+    "$shell" -c 'source "$1"; cd "$2"; eval "$3"' "$shell" "$lines" "$repo" "$script" </dev/null 2>&1
 }
+
+mkdir "$tmp/home-with-a-bashrc"
+echo 'echo "bash read ~/.bashrc"' >"$tmp/home-with-a-bashrc/.bashrc"
+a_connection_to_the_stub=/dev/tcp/127.0.0.1/${api##*:}
+check "read back in bash with a socket as standard input: bash reads no ~/.bashrc, as with any other input" \
+  equals "$(read_back bash /dev/null 'echo "the script ran"' HOME="$tmp/home-with-a-bashrc" <"$a_connection_to_the_stub")" "the script ran"
 
 operator_entries=(GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0=/operator/ignore
   GIT_CONFIG_KEY_1=init.defaultBranch GIT_CONFIG_VALUE_1=trunk)
