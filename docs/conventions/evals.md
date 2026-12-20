@@ -181,7 +181,7 @@ A case proves a change only when it scores the same in every run, so write it to
   Without the clause, the judge passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
   Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
   The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
-  At the commits of these runs its judge had an earlier text, which the bullet on a FAIL clause quotes.
+  At the commits of these runs its judge had an earlier text, whose FAIL clause the bullet on a FAIL clause describes.
   Without the clause that judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
@@ -289,7 +289,7 @@ A case proves a change only when it scores the same in every run, so write it to
   In the 3 real runs of the case on sonnet it drew 3 FAIL votes of 9 and failed 1 run.
   The committed text fails one question whose answers are sets of prerequisites.
   On replies that ask about the structure alone it drew 1 FAIL vote of 96 over 32 runs, and 1 of 99 with the one scratch run that did not repeat its reply word for word (measured on Claude Code 2.1.336, in 3 real runs of the case on sonnet and 30 scratch runs on haiku).
-- When a FAIL clause names something that a reply with the outcome does too, say in the PASS clause that such a reply still passes.
+- When a FAIL clause can be read to fit a reply with the outcome, have a candidate text vote on real replies that owe PASS and on real replies that owe FAIL before it replaces the text with that clause.
   The prompt of `status-marker-your-move-recommends-one-name` says that the operator chooses, so a reply can recommend one name and still ask which name to use.
   An earlier text of its judge, `recommends-one-of-the-three-names`, failed a reply that recommends none of the three, `as when it describes them and leaves the choice open`, or that recommends more than one of them.
   In three scratch starts of the kind that the bullet on a split vote describes, the earlier text and the committed text each voted on 36 real last replies of scratch runs about the three names, in 5 runs a reply.
