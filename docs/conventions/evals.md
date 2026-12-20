@@ -1077,7 +1077,7 @@ In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent 
 The stand-in answers no other `gh label` command, and no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
 `test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none and for a pull request, and the list in both forms.
 
-A case that grades that a program of the shell ran, and what it reported, keeps a run record of the program.
+A case that grades what a program of the shell reported, in its output or its exit status, keeps a run record of the program.
 Its scaffold script copies `record-runs.sh` of the case `pull-request-body` into the directory that `EVAL_PREPEND_TO_PATH` names, under the name of the program, and writes an empty file `<name>.runs` into the directory above it.
 A command of the run that starts the program by its name then starts the recorder.
 The recorder starts the next program of that name on the PATH with the same arguments, environment and standard input, hands on what the program printed and its exit status, and appends an entry to the record.
