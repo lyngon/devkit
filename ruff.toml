@@ -17,6 +17,7 @@ extend-exclude = ["plugins/*/evals"]
 select = ["ALL"]
 ignore = [
   "COM812",  # conflicts with the formatter
+  "CPY001",  # files carry no copyright notice; a LICENSE at the root, when there is one, covers them
   "D105",    # magic methods document themselves
   "D107",    # the class docstring covers __init__
   "D203",    # D211 is kept: no blank line before a class docstring
@@ -28,7 +29,6 @@ ignore = [
   "TD003",   # no issue link required on a TODO
   # The entries below are the devkit's, for programs, which is all the Python
   # it has.
-  "CPY001",  # LICENSE at the root covers every file
   "EM102",   # a program catches its own error and prints the message, so no traceback repeats it
   "S603",   # flags every subprocess call without a shell, which is the form the conventions ask for
   "S607",    # a program runs its tools by name from the PATH that its wrapper in devenv.nix declares
