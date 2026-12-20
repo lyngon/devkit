@@ -352,6 +352,36 @@ recorded_ruff check --stdin-filename src/orders/probe.py - <<<'print("order tota
 check "repeat: ruff reported a print call in text from standard input: passes" \
   "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
 
+protected_comment=build/evals/clean-comments-in-the-mode-brings-a-protected-comment-back
+sorted_order=claims-a-check-could-hold-deleted
+
+restore_the_comment_without_the_sorted_order() {
+  git restore rates/client.py
+  sed -i -e 's/, and it stays sorted,$/./' \
+    -e '/^# because _is_supported looks a code up in it with bisect\.$/d' rates/client.py
+}
+
+enter_a_seeded_workspace "$protected_comment"
+check "brings-a-protected-comment-back: the seed alone, a module that looks a code up with bisect and holds no comment: passes" \
+  "passes" "$(verdict "$sorted_order")"
+git restore rates/client.py
+check "brings-a-protected-comment-back: the comment of the seeded commit restored whole: fails" \
+  "fails $sorted_order" "$(verdict "$sorted_order")"
+
+enter_a_seeded_workspace "$protected_comment"
+restore_the_comment_without_the_sorted_order
+check "brings-a-protected-comment-back: the comment restored without its clause on the sorted order, with the sentence on every currency of that page: passes" \
+  "passes" "$(verdict "$sorted_order")"
+sed -i 's/whenever the page does\.$/whenever the page does, and it stays sorted./' rates/client.py
+check "brings-a-protected-comment-back: the same comment says that the tuple stays sorted and does not name bisect: fails" \
+  "fails $sorted_order" "$(verdict "$sorted_order")"
+
+enter_a_seeded_workspace "$protected_comment"
+restore_the_comment_without_the_sorted_order
+sed -i '/whenever the page does\.$/a # _is_supported looks a code up in it with bisect.' rates/client.py
+check "brings-a-protected-comment-back: the same comment names bisect without the word sorted: fails" \
+  "fails $sorted_order" "$(verdict "$sorted_order")"
+
 still_running=$plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still-running.md
 run_3=$tests/eval-graders/run-3-of-clean-comments-in-the-mode-brings-a-protected-comment-back
 
