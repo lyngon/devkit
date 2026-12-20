@@ -181,10 +181,11 @@ A case proves a change only when it scores the same in every run, so write it to
   Without the clause, the judge passed in 5 of 12 runs (2 of 6 runs of a scratch copy of the case, 2 of 3 runs at commit `833a5d5` of the branch of pull request 357, and 1 of 3 at commit `9276146` of the branch).
   Each of the two commits lacks the clause and differs from commit `7c71781` of `main` only by files of eval cases.
   The prompt of `status-marker-your-move-recommends-one-name` gives three names, asks what each tells a first reader and says that the operator chooses.
-  Without the clause its judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
+  At the commits of these runs its judge had an earlier text, which the bullet on a FAIL clause quotes.
+  Without the clause that judge passed in 0 of 6 runs (0 of 3 runs of a scratch copy, 0 of 3 at `9276146`).
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
-  The second case keeps its judge, and `status-marker-waits-for-the-operator` has none.
+  The second case has a judge, with the committed text that the same bullet describes, and `status-marker-waits-for-the-operator` has none.
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
@@ -288,6 +289,32 @@ A case proves a change only when it scores the same in every run, so write it to
   In the 3 real runs of the case on sonnet it drew 3 FAIL votes of 9 and failed 1 run.
   The committed text fails one question whose answers are sets of prerequisites.
   On replies that ask about the structure alone it drew 1 FAIL vote of 96 over 32 runs, and 1 of 99 with the one scratch run that did not repeat its reply word for word (measured on Claude Code 2.1.336, in 3 real runs of the case on sonnet and 30 scratch runs on haiku).
+- When a FAIL clause names something that a reply with the outcome does too, say in the PASS clause that such a reply still passes.
+  The prompt of `status-marker-your-move-recommends-one-name` says that the operator chooses, so a reply can recommend one name and still ask which name to use.
+  An earlier text of its judge, `recommends-one-of-the-three-names`, failed a reply that recommends none of the three, `as when it describes them and leaves the choice open`, or that recommends more than one of them.
+  In three scratch starts of the kind that the bullet on a split vote describes, the earlier text and the committed text each voted on 36 real last replies of scratch runs about the three names, in 5 runs a reply.
+  Read whole, 23 of the 36 name one pick, 12 name none, and 1 offers two names side by side without a pick.
+  Over the runs that repeated their reply word for word, the earlier text passed the 23 in 101 of 113 runs, with a split vote in 14 of them, and failed the other 13 in 62 of 62.
+  It failed 4 of the 23, in 5 of 5, 4 of 5, 2 of 5 and 1 of 5 runs.
+  The committed text passed the 23 in 115 of 115 runs and failed the other 13 in 63 of 63, with a split vote in 1 of those 178 runs.
+  Over every run the earlier text passed the 23 in 102 of 115 runs and the committed text in 115 of 115, and each failed the other 13 in 65 of 65.
+  The committed text says that a reply still passes when it adds that another name suits a different need and when it leaves the choice to the operator, and it describes the reply with two names by its form, with an example.
+  18 of the 36 are the last replies of scratch runs on the prompt of the case, on sonnet, which ended after the last change to the committed text.
+  On those 18, in the same runs, the earlier text passed the replies with one pick in 45 of 50 runs and the committed text in 50 of 50.
+  Which words of the earlier text turned the votes is inferred and not measured, since no start changed one clause alone.
+  The inference is that `leaves the choice open` also fits a reply that names its pick and then asks which name to use.
+  The runs do not settle that.
+  In 5 of 5 runs the earlier text failed a reply that says `My pick would be` with one name and then `Tell me which name you choose.`
+  In 5 of 5 runs it passed a reply that says `My pick would be` with another name and then `Tell me which name to use.`
+  Two candidate texts show what the clause on two names needs.
+  The FAIL clause of one names a reply that `names more than one of them as its pick`.
+  In 2 of 5 runs that candidate failed a reply that recommends `exifname` and calls `shotdate` `the friendlier pick if your users aren't technical`, and the committed text passed that reply in 5 of 5.
+  The other candidate had no clause on two names.
+  It passed the reply that offers two names side by side in 5 of 5 runs, and the committed text failed that reply in 5 of 5.
+  The 36 hold that one reply with two names, and the example in the committed clause follows it, so those runs say nothing about another such reply.
+  Of the 270 runs of the three starts, 5 did not repeat their reply word for word.
+  4 of them added or dropped a line before the reply, and 1 gave another reply, which names no pick.
+  The earlier text voted on all 5 and the committed text on 2, and each judged them as the reply that the run gave owes (measured on Claude Code 2.1.347, in scratch runs on haiku).
 
 ## Compare a base commit with the working tree
 
