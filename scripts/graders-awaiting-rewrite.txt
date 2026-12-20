@@ -1,1 +1,0 @@
-plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md
