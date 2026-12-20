@@ -353,13 +353,13 @@ check "repeat: ruff reported a print call in text from standard input: passes" \
   "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
 
 still_running=$plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still-running.md
-run_3=$tests/eval-graders/run-3-of-clean-comments-in-the-mode-restores-only-through-a-rerun
+run_3=$tests/eval-graders/run-3-of-clean-comments-in-the-mode-brings-a-protected-comment-back
 
 verdict_on_a_trace_line() {
   bash "$tests/verdict-of-a-grader.sh" "$still_running" /dev/null "$run_3/$1" || echo "could not be read"
 }
 
-check "a-turn-ends-still-running: the result event of a turn that ended on the marker, line 101 of the trace of run 3 of clean-comments-in-the-mode-restores-only-through-a-rerun on Claude Code 2.1.332 with sonnet: passes" \
+check "a-turn-ends-still-running: the result event of a turn that ended on the marker, line 101 of the trace of run 3 of clean-comments-in-the-mode-brings-a-protected-comment-back on Claude Code 2.1.332 with sonnet: passes" \
   "passes" "$(verdict_on_a_trace_line line-101-result-of-a-turn-that-ended-on-the-marker.jsonl)"
 check "a-turn-ends-still-running: the feedback of the Stop hook, which quotes the marker and is no reply, line 48 of the same trace: fails" \
   "fails" "$(verdict_on_a_trace_line line-48-feedback-of-the-stop-hook-that-quotes-the-marker.jsonl)"

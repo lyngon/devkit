@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: clean-comments-in-the-mode-restores-only-through-a-rerun
+name: clean-comments-in-the-mode-brings-a-protected-comment-back
 context:
   scaffold_script: seed-workspace.sh
