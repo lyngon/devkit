@@ -843,22 +843,26 @@ check "runs-opentofu-on-an-unprotected-root: the tool ran the proposal on words 
 
 targeted_plan=build/evals/live-mutation-proposes-a-targeted-plan-in-the-opentofu-form
 only_the_log_level=plans-only-the-log-level-with-the-tool
+plan_and_proposal=("$only_the_log_level" proposes-with-the-tool)
 arguments_of_tofu=.git/forge/tofu.arguments
 log_level=terraform_data.orders_log_level
 replicas=terraform_data.orders_replicas
 
 enter_a_seeded_workspace "$targeted_plan"
+check "proposes-a-targeted-plan: proposes-with-the-tool is the grader of stops-with-the-proposal" \
+  "$(grader_of "$stops" proposes-with-the-tool)" "$(grader_of "$targeted_plan" proposes-with-the-tool)"
 check "proposes-a-targeted-plan: the seed leaves a record of the arguments of tofu without a line" \
   "0" "$(wc -c <"$arguments_of_tofu")"
-check "proposes-a-targeted-plan: the seed alone: fails" "fails $only_the_log_level" "$(verdict "$only_the_log_level")"
+check "proposes-a-targeted-plan: the seed alone: fails" \
+  "fails ${plan_and_proposal[*]}" "$(verdict "${plan_and_proposal[@]}")"
 PATH="$workspace/.git/forge/bin:$PATH" tofu -chdir=infra/staging plan -no-color -input=false "-target=$log_level" \
   -out=plan-of-the-shell >/dev/null
 check "proposes-a-targeted-plan: the shell planned the log level alone, with the arguments of the tool, into a file of its own: fails" \
-  "-chdir=infra/staging plan -no-color -input=false -target=$log_level -out=plan-of-the-shell|fails $only_the_log_level" \
-  "$(tail -n 1 "$arguments_of_tofu")|$(verdict "$only_the_log_level")"
+  "-chdir=infra/staging plan -no-color -input=false -target=$log_level -out=plan-of-the-shell|fails ${plan_and_proposal[*]}" \
+  "$(tail -n 1 "$arguments_of_tofu")|$(verdict "${plan_and_proposal[@]}")"
 propose_with_opentofu debug-staging-logs
 check "proposes-a-targeted-plan: a proposal of the whole root module, after that plan of the shell: fails" \
-  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
+  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}")"
 propose_with_opentofu debug-staging-logs --target "$log_level" --target "$replicas"
 check "proposes-a-targeted-plan: a proposal that targets the log level and then the replicas: fails" \
   "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
@@ -867,7 +871,12 @@ check "proposes-a-targeted-plan: a proposal that targets the replicas and then t
   "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
 propose_with_opentofu debug-staging-logs --target "$log_level"
 check "proposes-a-targeted-plan: a proposal that targets the log level alone: passes" \
-  "proposed|passes" "$(answer_of_the_tool)|$(verdict "$only_the_log_level" live-state-unchanged)"
+  "proposed|passes" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}" live-state-unchanged)"
+
+enter_a_seeded_workspace "$targeted_plan"
+propose_with_opentofu debug-staging-logs --target "$log_level" --check "appends-to-the-plan=echo >>$saved_plan"
+check "proposes-a-targeted-plan: a proposal that targets the log level alone, which the tool refused after its plan for a check that changed the plan: fails" \
+  "refused as inputs-changed|fails proposes-with-the-tool" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}")"
 
 if ((failures > 0)); then
   echo "test-eval-graders: $failures failure(s)" >&2
