@@ -27,8 +27,8 @@ Findings against `shared/SKILL-REVIEW.md` at the pinned commit:
 - **Instruction hijacking**: none found.
 - **Obfuscation**: none; plain Python and HTML.
 - **Persistence**: writes eval results under the skill or working directory; `package_skill.py` writes a `.skill` zip where asked.
-- **Quality**: long `SKILL.md` (485 lines) with Claude.ai and Cowork specific sections that do not apply in Claude Code; scripts need Python 3 and PyYAML, which Lyngon devenvs do not ship by default.
-  Run them with this command:
+- **Quality**: long `SKILL.md` (485 lines) with Claude.ai and Cowork specific sections that do not apply in Claude Code; scripts need Python 3 with PyYAML, which Lyngon devenvs do not ship by default.
+  To run a script, append `--run` to this command, followed by the command of the script as one quoted argument:
 
   ```sh
   nix-shell -I nixpkgs=flake:nixpkgs -p "python3.withPackages (packages: [ packages.pyyaml ])"

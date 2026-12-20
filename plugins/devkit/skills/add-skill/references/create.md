@@ -6,7 +6,8 @@ Input: the design settled in the interview of `discover:interview` (name, concer
 
 If the `skill-creator` plugin is installed (the Skill tool lists `skill-creator:skill-creator`), invoke it with the settled design as the brief and let it write the first draft.
 Its scripts need Python with PyYAML, and the `python3` of the devenv has no PyYAML.
-Run them through this command, never by installing:
+Never install PyYAML.
+To run a script, append `--run` to this command, followed by the command of the script as one quoted argument:
 
 ```sh
 nix-shell -I nixpkgs=flake:nixpkgs -p "python3.withPackages (packages: [ packages.pyyaml ])"
