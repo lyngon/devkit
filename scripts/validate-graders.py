@@ -4,7 +4,7 @@
 A grader is a file graders/<name>.md in an eval case, with frontmatter whose
 `type` says how it grades and whose other keys say what of the run it reads,
 then a body. The rule lets a grader read the outcome of its run, and a call or
-the trace only under one of three exceptions, which the grader names in its body.
+the trace only under one of two exceptions, which the grader names in its body.
 REFUSALS below is the rule as a table, one entry per type, and
 docs/conventions/evals.md says what each exception is for.
 
@@ -43,8 +43,6 @@ AWAITING_REWRITE: str = "scripts/graders-awaiting-rewrite.txt"
 NOTHING_STARTED: str = "Exception: nothing-started."
 
 EARLIER_REPLY: str = "Exception: earlier-reply."
-
-FILE_READ: str = "Exception: file-read."
 
 TOOLS_THAT_LEAVE_A_FILE: tuple[str, ...] = ("Edit", "Write", "Bash")
 
@@ -116,38 +114,12 @@ def llm_refusal(grader: Grader) -> str | None:
     return f"its focus is {shown(focus)}; make it `last_message` or a file"
 
 
-def file_read_refusal(grader: Grader) -> str | None:
-    """Return why the rule refuses a `tool_used` grader that names `file-read`, or None when it has the form."""
-    fields = grader.frontmatter
-    tool = fields.get("tool")
-    if tool != "Read":
-        return (
-            f"it names the exception `file-read` and counts the calls of {shown(tool)}; "
-            f"that exception covers a count of `Read` alone, so make the tool `Read` or read {OUTCOME}"
-        )
-    if not fields.get("input_match"):
-        return (
-            "it names the exception `file-read` without an `input_match`, so a read of any file passes it; "
-            "name the file with an `input_match` on its `file_path`"
-        )
-    if "min" in fields or "max" in fields:
-        return (
-            "it names the exception `file-read` with a `min` or a `max`; leave both out, "
-            "since the harness then expects at least one call, and a count of the reads is no outcome"
-        )
-    return None
-
-
-def nothing_started_refusal(grader: Grader) -> str | None:
+def tool_used_refusal(grader: Grader) -> str | None:
     """Return why the rule refuses a `tool_used` grader, or None when it names `nothing-started` and can pass a run."""
     fields = grader.frontmatter
     tool = fields.get("tool")
     if count(fields.get("max")) is None:
-        return (
-            f"it has no `max`, so it reads that {shown(tool)} was called; read what the call left: {OUTCOME}; "
-            f"or, where the outcome is that the session read a file, give it the body `{FILE_READ}`, "
-            f"as {CONVENTIONS} describes it"
-        )
+        return f"it has no `max`, so it reads that {shown(tool)} was called; read what the call left: {OUTCOME}"
     if count(fields.get("min")) != 0:
         return (
             "it has a `max` and no `min: 0`, so the harness expects at least one call; "
@@ -164,11 +136,6 @@ def nothing_started_refusal(grader: Grader) -> str | None:
             f"name that exception in the body, as {CONVENTIONS} describes it"
         )
     return None
-
-
-def tool_used_refusal(grader: Grader) -> str | None:
-    """Return why the rule refuses a `tool_used` grader, or None when it has the form of the exception that it names."""
-    return file_read_refusal(grader) if grader.body == FILE_READ else nothing_started_refusal(grader)
 
 
 REFUSALS: ct.Mapping[str, ct.Callable[[Grader], str | None]] = {
