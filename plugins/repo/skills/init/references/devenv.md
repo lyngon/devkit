@@ -266,6 +266,8 @@ Write no such test into a project that already holds a test, as when the owner b
 
 The `__init__.py` of that package opens with a one-line docstring that says what the package is for, also when the stack's initializer wrote the file.
 Without a docstring, ruff reports `D104` for the package.
+The docstring line stays within the line length that ruff checks, which is 88 characters unless `ruff.toml` sets another.
+For a longer line, ruff reports `E501`.
 An `__init__.py` that the skill writes holds the docstring and nothing else.
 In the `__init__.py` that `uv init --lib` wrote, the docstring replaces the function `hello`, for which ruff reports `D103`.
 
