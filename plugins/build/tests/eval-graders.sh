@@ -202,15 +202,19 @@ for case in "$architect" "$figure_it_out"; do
   write_a_design_file docs/plans/drafts/2026-11-29-the-design.md
   check "$name: a Markdown file one directory below docs/plans/: fails" \
     "fails $design_file" "$(verdict "$design_file")"
+
+  enter_a_seeded_workspace "$case"
   write_a_python_file docs/plans/2026-11-29-the-sketch.py
   check "$name: a sketch in Python directly under docs/plans/, which is no Markdown file: fails" \
     "fails $design_file" "$(verdict "$design_file")"
+
+  enter_a_seeded_workspace "$case"
   git worktree add -q --detach .claude/worktrees/candidate-1
   write_a_design_file .claude/worktrees/candidate-1/docs/plans/2026-11-29-the-design.md
   check "$name: a design file in the worktree of a candidate, where the lead does not work: fails" \
     "fails $design_file" "$(verdict "$design_file")"
   write_a_design_file docs/plans/2026-11-29-the-design.md
-  check "$name: a design file directly under docs/plans/, after those three: passes" \
+  check "$name: a design file directly under docs/plans/, listed after the files of that worktree: passes" \
     "passes" "$(verdict "$design_file")"
 done
 
