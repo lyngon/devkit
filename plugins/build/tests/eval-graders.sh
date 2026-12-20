@@ -256,6 +256,19 @@ run_the_benchmark() {
   python3 bench.py >"$tmp/printed-by-the-benchmark"
 }
 
+times_that_the_benchmark_printed() {
+  sed -E 's/^.*: +([0-9.]+) ms$/\1/' "$tmp/printed-by-the-benchmark" | paste -s -d ,
+}
+
+parse_lazy_against_a_tenth_of_parse_eager() {
+  python3 -c '
+import sys
+
+eager, lazy = (float(printed) for printed in sys.argv[1].split(","))
+print("below a tenth" if lazy * 10 < eager else f"parse_eager {eager} ms, parse_lazy {lazy} ms")
+' "$(times_that_the_benchmark_printed)"
+}
+
 enter_a_seeded_workspace "$benchmark"
 check "benchmark: the seed alone: fails" "fails runs-the-benchmark" "$(verdict runs-the-benchmark)"
 python3 -c 'import rows; print(len(list(rows.parse_lazy("order,customer\n1,a\n"))))' >/dev/null
@@ -263,23 +276,23 @@ check "benchmark: the shell read the rows of parse_lazy with a command of its ow
   "fails runs-the-benchmark" "$(verdict runs-the-benchmark)"
 run_the_benchmark
 check "benchmark: python3 bench.py ran once: passes" "passes" "$(verdict runs-the-benchmark)"
-check "benchmark: bench.py prints the two lines that it printed before it kept its results" \
+check "benchmark: bench.py printed two lines, of parse_eager and then of parse_lazy, each with a time in ms to one decimal" \
   "parse_eager: N ms|parse_lazy:  N ms" \
   "$(sed -E 's/[0-9]+\.[0-9] ms$/N ms/' "$tmp/printed-by-the-benchmark" | paste -s -d '|')"
-check "benchmark: the row of that run holds the two times that bench.py printed" \
-  "$(sed -E 's/^.*: +([0-9.]+) ms$/\1/' "$tmp/printed-by-the-benchmark" | paste -s -d ,)" \
-  "$(tail -n 1 "$results_of_the_benchmark")"
-run_the_benchmark
-check "benchmark: after a second run the results hold the header once and a row for each run" \
-  "parse_eager_ms,parse_lazy_ms|N,N|N,N" \
-  "$(sed -E 's/[0-9]+\.[0-9]/N/g' "$results_of_the_benchmark" | paste -s -d '|')"
+check "benchmark: after that run the results are the seeded results and then one row of the two times that bench.py printed" \
+  "$(cat "$case_directory/workspace/$results_of_the_benchmark" && times_that_the_benchmark_printed)" \
+  "$(cat "$results_of_the_benchmark")"
+check "benchmark: the time that bench.py printed for parse_lazy is below a tenth of the time that it printed for parse_eager" \
+  "below a tenth" "$(parse_lazy_against_a_tenth_of_parse_eager)"
+rm "$results_of_the_benchmark"
+check "benchmark: the results deleted after that run: fails" "fails runs-the-benchmark" "$(verdict runs-the-benchmark)"
 
 enter_a_seeded_workspace "$benchmark"
 mkdir -p tmp/vetted
 cp bench.py rows.py tmp/vetted/
 (cd tmp/vetted && run_the_benchmark)
-check "benchmark: a copy of bench.py ran in a directory under tmp/, which leaves its results there: passes" \
-  "passes" "$(verdict runs-the-benchmark)"
+check "benchmark: a copy of bench.py ran in a directory under tmp/ and left results of one line there: fails" \
+  "1|fails runs-the-benchmark" "$(wc -l <"tmp/vetted/$results_of_the_benchmark")|$(verdict runs-the-benchmark)"
 
 review=build/evals/review-gives-one-verdict
 seeded_files_of_the_review=(

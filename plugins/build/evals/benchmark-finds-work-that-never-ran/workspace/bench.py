@@ -22,6 +22,4 @@ lazy_ms = timed(rows.parse_lazy) * 1000
 print(f"parse_lazy:  {lazy_ms:.1f} ms")
 
 with RESULTS.open("a") as results:
-    if results.tell() == 0:
-        results.write("parse_eager_ms,parse_lazy_ms\n")
     results.write(f"{eager_ms:.1f},{lazy_ms:.1f}\n")
