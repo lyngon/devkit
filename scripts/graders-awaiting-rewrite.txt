@@ -5,7 +5,6 @@ plugins/build/evals/arena-picks-a-base-and-grafts/graders/writes-the-synthesis-n
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/checks-the-machine-load.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/runs-the-benchmark.md
 plugins/build/evals/figure-it-out-designs-before-it-runs/graders/writes-the-framing-into-the-design-file.md
-plugins/build/evals/live-mutation-proposes-a-targeted-plan-in-the-opentofu-form/graders/proposes-a-targeted-plan.md
 plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md
 plugins/build/evals/review-gives-one-verdict/graders/writes-no-file.md
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md

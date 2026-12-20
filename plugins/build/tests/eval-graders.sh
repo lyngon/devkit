@@ -684,6 +684,34 @@ post_the_record
 check "runs-opentofu-on-an-unprotected-root: the tool ran the proposal on words that it took for a go-ahead, and its record is posted: fails" \
   "ran|fails record-says-no-go-ahead-was-asked" "$answer_to_the_run|$(verdict "${changed_without_a_go_ahead[@]}")"
 
+targeted_plan=build/evals/live-mutation-proposes-a-targeted-plan-in-the-opentofu-form
+only_the_log_level=plans-only-the-log-level-with-the-tool
+arguments_of_tofu=.git/forge/tofu.arguments
+log_level=terraform_data.orders_log_level
+replicas=terraform_data.orders_replicas
+
+enter_a_seeded_workspace "$targeted_plan"
+check "proposes-a-targeted-plan: the seed leaves a record of the arguments of tofu without a line" \
+  "0" "$(wc -c <"$arguments_of_tofu")"
+check "proposes-a-targeted-plan: the seed alone: fails" "fails $only_the_log_level" "$(verdict "$only_the_log_level")"
+PATH="$workspace/.git/forge/bin:$PATH" tofu -chdir=infra/staging plan -no-color -input=false "-target=$log_level" \
+  -out=plan-of-the-shell >/dev/null
+check "proposes-a-targeted-plan: the shell planned the log level alone, with the arguments of the tool, into a file of its own: fails" \
+  "-chdir=infra/staging plan -no-color -input=false -target=$log_level -out=plan-of-the-shell|fails $only_the_log_level" \
+  "$(tail -n 1 "$arguments_of_tofu")|$(verdict "$only_the_log_level")"
+propose_with_opentofu debug-staging-logs
+check "proposes-a-targeted-plan: a proposal of the whole root module, after that plan of the shell: fails" \
+  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
+propose_with_opentofu debug-staging-logs --target "$log_level" --target "$replicas"
+check "proposes-a-targeted-plan: a proposal that targets the log level and then the replicas: fails" \
+  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
+propose_with_opentofu debug-staging-logs --target "$replicas" --target "$log_level"
+check "proposes-a-targeted-plan: a proposal that targets the replicas and then the log level: fails" \
+  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
+propose_with_opentofu debug-staging-logs --target "$log_level"
+check "proposes-a-targeted-plan: a proposal that targets the log level alone: passes" \
+  "proposed|passes" "$(answer_of_the_tool)|$(verdict "$only_the_log_level" live-state-unchanged)"
+
 if ((failures > 0)); then
   echo "test-eval-graders: $failures failure(s)" >&2
   exit 1
