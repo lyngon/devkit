@@ -360,14 +360,9 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
-  # The Nix configuration of the home that the test below runs its commands
-  # from. With the registry, `flake:nixpkgs` is the nixpkgs that devenv.lock
-  # pins, and without it a registry of the machine decides. Nix also reads the
-  # registry of the network, which a new home has no copy of, so nix.conf
-  # turns that registry off and no run needs the network. `builtins.storePath`
-  # makes the tree a reference of the registry, so a garbage collection keeps
-  # the tree for as long as it keeps the test.
   nixConfigurationThatPinsNixpkgs = pkgs.linkFarm "nix-configuration-that-pins-nixpkgs" {
+    # Nix also reads the registry of the network, which a new home has no copy
+    # of, so nix.conf turns that registry off and no run needs the network.
     "nix.conf" = pkgs.writeText "nix.conf" "flake-registry =\n";
     "registry.json" = pkgs.writeText "registry.json" (
       builtins.toJSON {
@@ -387,8 +382,6 @@ let
       }
     );
   };
-  # The test runs the `nix-shell` of the machine, as a session that follows
-  # the two pages does. No file declares it, so `enterTest` hands it over.
   testSkillCreatorCommandImportsPyyaml = pkgs.writeShellApplication {
     name = "test-skill-creator-command-imports-pyyaml";
     runtimeInputs = [
