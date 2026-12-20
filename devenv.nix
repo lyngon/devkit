@@ -439,14 +439,14 @@ let
       pkgs.coreutils
       pkgs.git
       pkgs.gnused
-      pkgs.python3
+      pkgs.nodejs
       pkgs.yq-go
     ];
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
   };
 
-  testEvalShellWrites = pkgs.writeShellApplication {
-    name = "test-eval-shell-writes";
+  testEvalGraders = pkgs.writeShellApplication {
+    name = "test-eval-graders";
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
@@ -456,9 +456,19 @@ let
       pkgs.gnused
       pkgs.nodejs
       pkgs.python3
+      pkgs.ruff
       pkgs.yq-go
     ];
-    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-shell-writes.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@"'';
+  };
+
+  testEvalRunRecord = pkgs.writeShellApplication {
+    name = "test-eval-run-record";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+    ];
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-run-record.sh" "$@"'';
   };
 
   # markdown-it-py reads the workflow templates out of the reference of
@@ -637,7 +647,8 @@ in
     declared_tools_only ${lib.getExe testLiveMutation}
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}
-    declared_tools_only ${lib.getExe testEvalShellWrites}
+    declared_tools_only ${lib.getExe testEvalGraders} "$(command -v check-pull-request)"
+    declared_tools_only ${lib.getExe testEvalRunRecord}
     declared_tools_only ${lib.getExe testWorkflowTemplates}
     declared_tools_only ${lib.getExe testCheckoutPlugins} "''${CLAUDE_CODE_PLUGIN_DIRS-}"
   '';

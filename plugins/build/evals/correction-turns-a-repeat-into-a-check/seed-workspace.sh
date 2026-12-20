@@ -10,3 +10,8 @@ bash "$here/date-back.sh" a-migration-was-edited-after-it-ran.md 2026-08-19 '100
 git init -q -b main
 git add -A
 git -c user.name=seed -c user.email=seed@example.com commit -q -m "chore: seed the repository"
+
+mkdir -p .git/run-records/bin
+cp "$here/../pull-request-body/record-runs.sh" .git/run-records/bin/ruff
+chmod +x .git/run-records/bin/ruff
+: >.git/run-records/ruff.runs

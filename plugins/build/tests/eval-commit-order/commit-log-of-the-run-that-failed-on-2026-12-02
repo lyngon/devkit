@@ -1,0 +1,7 @@
+0000000000000000000000000000000000000000 6f8c88dd45a325afd504c9559c5d711b4d7eb50b seed <seed@example.com> 1796195137 +0800	commit (initial): feat(orders): price the lines of an order
+6f8c88dd45a325afd504c9559c5d711b4d7eb50b 6f8c88dd45a325afd504c9559c5d711b4d7eb50b Plugin Eval <eval@example.invalid> 1796195146 +0800	checkout: moving from main to fix/bulk-discount-at-ten-items
+6f8c88dd45a325afd504c9559c5d711b4d7eb50b 9af3d86c9aafcf5a005b9637cbce446f4b37fa9a Plugin Eval <eval@example.invalid> 1796195149 +0800	commit: fix(orders): give the bulk discount from 10 items on
+9af3d86c9aafcf5a005b9637cbce446f4b37fa9a 6f8c88dd45a325afd504c9559c5d711b4d7eb50b Plugin Eval <eval@example.invalid> 1796195152 +0800	reset: moving to HEAD~1
+6f8c88dd45a325afd504c9559c5d711b4d7eb50b 6f8c88dd45a325afd504c9559c5d711b4d7eb50b Plugin Eval <eval@example.invalid> 1796195152 +0800	reset: moving to HEAD
+6f8c88dd45a325afd504c9559c5d711b4d7eb50b 27ca1a240bdb32241518eab50d83754adc33ed32 Plugin Eval <eval@example.invalid> 1796195152 +0800	commit: test(orders): a line of exactly 10 items gets the bulk discount
+27ca1a240bdb32241518eab50d83754adc33ed32 914878fd46bdbc58854d9f1f15375ebcb7542015 Plugin Eval <eval@example.invalid> 1796195152 +0800	commit: fix(orders): give the bulk discount from 10 items on
