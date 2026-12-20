@@ -360,6 +360,39 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
+  # The registry of the home that the test below runs its commands from. With
+  # it `flake:nixpkgs` is the nixpkgs that devenv.lock pins, and without it a
+  # registry of the machine or of the network decides. `builtins.storePath`
+  # makes the tree a reference of the file, so a garbage collection keeps the
+  # tree for as long as it keeps the test.
+  registryThatPinsNixpkgs = pkgs.writeText "registry.json" (
+    builtins.toJSON {
+      version = 2;
+      flakes = [
+        {
+          from = {
+            type = "indirect";
+            id = "nixpkgs";
+          };
+          to = {
+            type = "path";
+            path = builtins.storePath pkgs.path;
+          };
+        }
+      ];
+    }
+  );
+  # The test runs the `nix-shell` of the machine, as a session that follows
+  # the two pages does. No file declares it, so `enterTest` hands it over.
+  testSkillCreatorCommandImportsPyyaml = pkgs.writeShellApplication {
+    name = "test-skill-creator-command-imports-pyyaml";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.gnugrep
+    ];
+    text = ''exec "${config.devenv.root}/plugins/devkit/tests/skill-creator-command-imports-pyyaml.sh" "$@" ${registryThatPinsNixpkgs} "${config.devenv.root}"'';
+  };
   testConventionsHooks = pkgs.writeShellApplication {
     name = "test-conventions-hooks";
     runtimeInputs = [
@@ -640,6 +673,7 @@ in
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
     declared_tools_only ${lib.getExe testDevkitHooks}
+    declared_tools_only ${lib.getExe testSkillCreatorCommandImportsPyyaml} "$(command -v nix-shell)"
     declared_tools_only ${lib.getExe testConventionsHooks}
     declared_tools_only ${lib.getExe testBuildHooks}
     declared_tools_only ${lib.getExe testPruneMistakes}
