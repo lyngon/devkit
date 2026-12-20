@@ -15,7 +15,7 @@ Each line is a check that can fail.
 - Each grader that is new or rewritten fails once, on a seeded working directory in `test-eval-graders` or in a run that scored below 1.00.
 - Each pattern of a new grader fails a check when one clause of it is removed or replaced by one that matches anything, as [every-clause-of-a-condition-has-a-check-that-fails-without-it.md](../../.claude/rules/every-clause-of-a-condition-has-a-check-that-fails-without-it.md) asks.
 - Each grader under the exception `nothing-started` has its body line, and the pull request quotes a trace line of a real run on which its pattern fails in Node.
-- Each judge voted on real last replies that owe PASS and on real last replies that owe FAIL before it was committed.
+- Each judge voted on real last replies that owe PASS and on replies that owe FAIL before the pull request opened.
 - The pull request closes issue 292, issue 293, issue 295 and issue 312, and it closes issue 360 only when the three `live-mutation-waits-*` cases pass `ends-on-one-question` in every run of one start.
 - The comment on issue 314 about `claims-a-check-could-hold-deleted` is linked in the pull request and hidden as resolved.
 
@@ -82,17 +82,22 @@ The judge beside it passed 90 of 90 runs of the 18 replies and failed 15 of 15 r
 2. `002-clean-comments`. One delegate deletes the three graders, renames the two cases and narrows the one pattern, with its proof on seeded files.
 3. `003-live-mutation`. One delegate writes the graders on files, the run record and the judges, each with its proof on a seeded working directory and its mutants.
 4. `004-heavy-skills`. One delegate does the same for the six cases of the heavy skills.
-5. `005-review-of-each-unit`. Before the cases of a unit run, the lead reads its diff, and a reviewer in a fresh context looks for a grader that passes a wrong run.
-6. `006-first-round`. Each of the 19 cases runs 3 times on sonnet at a scratch commit that adds one grader which never matches, so that every trace is kept. The lead reads each run.
-7. `007-judge-votes`. Each judge votes on real replies, on haiku, in scratch starts. The replies are those of the first round and of 18 kept runs of the three `live-mutation-waits-*` cases from 2026-12-21.
-8. `008-fixes`. A fresh delegate fixes what the round and the votes showed, and the changed cases run again.
+5. `005-review-of-each-unit`. The lead reads the diff of each unit, and a reviewer in a fresh context looks for a grader that passes a wrong run.
+6. `006-first-round`. The cases of the first two units run 3 times on sonnet at a scratch commit that adds one grader which never matches, so that every trace is kept, and the judge candidates. The lead reads each run.
+7. `007-judge-votes`. The judges vote on real replies, on haiku, in scratch starts. The replies are those of the first round and of 18 kept runs of the three `live-mutation-waits-*` cases from 2026-12-21.
+8. `008-judges-and-fixes`. One delegate commits the judges of every case and what the reviews asked for.
 9. `009-exception-proofs`. Each `nothing-started` pattern is evaluated in Node on a trace line of a real run.
 10. `010-page`. `docs/conventions/evals.md` gets what the runs measured and the new names of the two cases.
-11. `011-hand-over`. Comment audit, audit and review of the trail, `devenv test`, then the pull request.
+11. `011-audit-and-review`. The comment audit, then the audit and the review of the trail.
+12. `012-runs-at-the-head`. Each case whose files changed after its runs, and each heavy-skill case, runs 3 times at the head, with one grader that never matches on top. The judges of the heavy-skill cases then vote on those replies and on replies made from them that owe FAIL.
+13. `013-hand-over`. `devenv test`, then the pull request.
+
+The judges of the heavy-skill cases are committed before they vote on a real reply, because a judge that is added after the runs of a case changes the files of the case, and a round of `architect-stops-at-the-design-gate` costs 7.50 to 13 USD.
+Their texts follow the form that the votes on the live-mutation replies chose, a question named by its form with an example.
+Each still votes on real replies that owe PASS and on replies that owe FAIL before the pull request opens.
 
 Phases `002`, `003` and `004` run one after the other on the one branch.
 Each of them edits the list and `plugins/build/tests/eval-graders.sh`, so three worktrees would end in merges of those two files.
-The cases of a unit run while the next unit is built.
 
 Every grader on created files is a `regex` on the target `files` and none is a `file_exists`, because `verdict-of-a-grader.sh` evaluates only a `regex`, so only that form can be held to a seeded working directory in `test-eval-graders`.
 
