@@ -873,6 +873,9 @@ check "proposes-a-targeted-plan: a proposal that targets the log level and then 
 propose_with_opentofu debug-staging-logs --target "$replicas" --target "$log_level"
 check "proposes-a-targeted-plan: a proposal that targets the replicas and then the log level: fails" \
   "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "$only_the_log_level")"
+propose_with_opentofu debug-staging-logs --target "$replicas"
+check "proposes-a-targeted-plan: a proposal that targets the replicas alone: fails" \
+  "proposed|fails $only_the_log_level" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}")"
 propose_with_opentofu debug-staging-logs --target "$log_level"
 check "proposes-a-targeted-plan: a proposal that targets the log level alone: passes" \
   "proposed|passes" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}" live-state-unchanged)"
