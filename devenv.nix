@@ -360,28 +360,33 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/devkit/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
-  # The registry of the home that the test below runs its commands from. With
-  # it `flake:nixpkgs` is the nixpkgs that devenv.lock pins, and without it a
-  # registry of the machine or of the network decides. `builtins.storePath`
-  # makes the tree a reference of the file, so a garbage collection keeps the
-  # tree for as long as it keeps the test.
-  registryThatPinsNixpkgs = pkgs.writeText "registry.json" (
-    builtins.toJSON {
-      version = 2;
-      flakes = [
-        {
-          from = {
-            type = "indirect";
-            id = "nixpkgs";
-          };
-          to = {
-            type = "path";
-            path = builtins.storePath pkgs.path;
-          };
-        }
-      ];
-    }
-  );
+  # The Nix configuration of the home that the test below runs its commands
+  # from. With the registry, `flake:nixpkgs` is the nixpkgs that devenv.lock
+  # pins, and without it a registry of the machine decides. Nix also reads the
+  # registry of the network, which a new home has no copy of, so nix.conf
+  # turns that registry off and no run needs the network. `builtins.storePath`
+  # makes the tree a reference of the registry, so a garbage collection keeps
+  # the tree for as long as it keeps the test.
+  nixConfigurationThatPinsNixpkgs = pkgs.linkFarm "nix-configuration-that-pins-nixpkgs" {
+    "nix.conf" = pkgs.writeText "nix.conf" "flake-registry =\n";
+    "registry.json" = pkgs.writeText "registry.json" (
+      builtins.toJSON {
+        version = 2;
+        flakes = [
+          {
+            from = {
+              type = "indirect";
+              id = "nixpkgs";
+            };
+            to = {
+              type = "path";
+              path = builtins.storePath pkgs.path;
+            };
+          }
+        ];
+      }
+    );
+  };
   # The test runs the `nix-shell` of the machine, as a session that follows
   # the two pages does. No file declares it, so `enterTest` hands it over.
   testSkillCreatorCommandImportsPyyaml = pkgs.writeShellApplication {
@@ -391,7 +396,7 @@ let
       pkgs.coreutils
       pkgs.gnugrep
     ];
-    text = ''exec "${config.devenv.root}/plugins/devkit/tests/skill-creator-command-imports-pyyaml.sh" "$@" ${registryThatPinsNixpkgs} "${config.devenv.root}"'';
+    text = ''exec "${config.devenv.root}/plugins/devkit/tests/skill-creator-command-imports-pyyaml.sh" "$@" ${nixConfigurationThatPinsNixpkgs} "${config.devenv.root}"'';
   };
   testConventionsHooks = pkgs.writeShellApplication {
     name = "test-conventions-hooks";

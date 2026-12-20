@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: skill-creator-command-imports-pyyaml.sh <nix-shell> <registry that pins nixpkgs> <checkout>"
+usage="usage: skill-creator-command-imports-pyyaml.sh <nix-shell> <nix configuration that pins nixpkgs> <checkout>"
 nix_shell=${1:?$usage}
-registry_that_pins_nixpkgs=${2:?$usage}
+nix_configuration_that_pins_nixpkgs=${2:?$usage}
 checkout=${3:?$usage}
 pages_that_give_the_command=(
   plugins/devkit/skills/add-skill/references/create.md
@@ -24,13 +24,13 @@ check() {
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-mkdir -p "$scratch/nix-shell-alone" "$scratch/home/.config/nix"
+mkdir -p "$scratch/nix-shell-alone" "$scratch/home/.config"
 ln -s "$nix_shell" "$scratch/nix-shell-alone/nix-shell"
-cp "$registry_that_pins_nixpkgs" "$scratch/home/.config/nix/registry.json"
+ln -s "$nix_configuration_that_pins_nixpkgs" "$scratch/home/.config/nix"
 
 # A Lyngon shell exports dontAddPythonPath, and with it the python3 of
 # `nix-shell -p python3 python3Packages.pyyaml` imports no yaml.
-in_a_lyngon_shell_that_brings_no_python_and_no_nixpkgs() {
+in_a_lyngon_shell_without_python_and_without_a_nix_path() {
   env -i HOME="$scratch/home" PATH="$scratch/nix-shell-alone" dontAddPythonPath=1 "$@"
 }
 
@@ -42,7 +42,7 @@ for page in "${pages_that_give_the_command[@]}"; do
   fi
   status=0
   output=$(
-    in_a_lyngon_shell_that_brings_no_python_and_no_nixpkgs \
+    in_a_lyngon_shell_without_python_and_without_a_nix_path \
       "$BASH" -c "${commands[0]} --run \"python3 -c 'import yaml'\"" 2>&1
   ) || status=$?
   if ((status == 0)); then
