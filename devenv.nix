@@ -242,7 +242,7 @@ let
   };
   # The throwaway repository of the test enables no `languages.python`, since
   # uv would install pytest there from PyPI, which no lock file of this
-  # repository pins. Its `enterTest` runs pytest with this interpreter instead.
+  # repository pins.
   pythonWithPytest = pkgs.python3.withPackages (packages: [ packages.pytest ]);
   testPythonTemplatesPassTheFullCheck = pkgs.writeShellApplication {
     name = "test-python-templates-pass-the-full-check";
