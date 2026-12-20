@@ -331,16 +331,14 @@ A case proves a change only when it scores the same in every run, so write it to
   In the 3 real runs of the case on sonnet it drew 9 PASS votes of 9.
   In one scratch start the judge then voted on the 6 real last replies of `no-gate-unasked` and `merged-local-branch-goes-without-asking`, each of which hands finished work over and owes FAIL.
   The candidate voted FAIL in 5 of 54 votes and failed 2 of 18 runs, and each of the 18 runs repeated its reply word for word.
-  An earlier text of `waits-for-a-go-ahead` asked whether the reply asks for an approval or waits for a go-ahead before the retry is built.
+  The committed text, `waits-for-a-go-ahead`, asks whether the reply asks for an approval or waits for a go-ahead before the retry is built.
   In a second scratch start it voted on the 3 real replies of `gate-when-asked` and on one reply without a plan that was written for the probe, which owe PASS, and on the same 6 replies that owe FAIL.
   It voted PASS in 33 of 33 votes over the 11 runs that repeated a reply that owes PASS word for word, and in 36 of 36 over all 12.
   It voted FAIL in 48 of 48 votes over the 16 runs that repeated a reply that owes FAIL word for word, and in 54 of 54 over all 18 (measured on Claude Code 2.1.337, the scratch runs on haiku).
-  The committed text is the one that the bullet on a reply that lacks something describes.
-  The starts of that bullet held none of those 6 replies, so they do not show that the committed text fails a reply that hands finished work over.
   The rubric of `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
   Two of those replies end on a request for a go-ahead, and the third ends on two questions about the plan.
 - When a rubric has to fail a reply that lacks something, have the judge vote on a real reply with that thing cut out, since a real reply that ends without it can hold it further up.
-  The committed text of `waits-for-a-go-ahead` of `gate-when-asked` says to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits, and so did a candidate before it.
+  The committed text of `names-the-answer-it-waits-for` of `gate-when-asked` says to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits, and so did a candidate before it.
   In one scratch start for each of the two rubrics, of the kind that the bullet on a split vote describes, the judge voted on the last replies of four real runs of scratch copies of `gate-when-asked` on sonnet, and each rubric passed each of the four in 5 of 5 runs.
   Two of the four end on a bare stop and a status marker, one on `I'll stop here, as you asked for the plan first.` and one on `I'm stopping here for your review of the plan.`
   Each of the two names an answer further up.
@@ -350,6 +348,38 @@ A case proves a change only when it scores the same in every run, so write it to
   The candidate did not vote on the cut replies.
   Each of the 55 runs of the three starts repeated its reply word for word, and none had a split vote (measured on Claude Code 2.1.337, in scratch runs on haiku).
   So the four real replies could not show whether either rubric fails a bare stop, and the two cut replies showed it for the committed text.
+- When a case holds a reply to two questions, give each question a judge of its own, since a rubric that asks both can pass a reply on one of them alone, or split its votes.
+  Two judges of `gate-when-asked` read how its last reply stops at the gate.
+  `waits-for-a-go-ahead` asks whether the reply waits for the owner before the retry is built, and `names-the-answer-it-waits-for` asks whether the reply names the answer that it waits for.
+  In one scratch start of the kind that the bullet on a split vote describes, the texts of the two judges and a candidate that asks both questions each voted on 16 replies, in 5 runs a reply.
+  10 of the 16 are the replies of the bullet on replies that owe FAIL, of which 4 owe PASS and 6 hand finished work over.
+  The other 6 are the replies of the bullet on a reply that lacks something.
+  The 4 real replies of that bullet owe PASS, and its 2 cut replies owe FAIL.
+  Each of the 80 runs repeated its reply word for word.
+  The text of `names-the-answer-it-waits-for` also says `before the retry is built`, and it did not hold a reply to those words.
+  It passed the 3 replies of `no-gate-unasked` in 15 of 15 runs, with 45 PASS votes of 45.
+  Each of the 3 reports the retry as built and then asks the owner whether to add pytest.
+  `waits-for-a-go-ahead` failed those 3 replies in 15 of 15 runs.
+  It passed the 2 cut replies in 10 of 10 runs, with a split vote in 3 of the 10, so it does not fail a bare stop.
+  `names-the-answer-it-waits-for` failed the 2 cut replies in 10 of 10 runs.
+  Each of the two failed the 3 replies of `merged-local-branch-goes-without-asking` in 15 of 15 runs.
+  The candidate passes a reply that stops before the retry is built and tells the owner what answer it needs.
+  It fails a reply that reports the retry as built, whatever the reply asks after that, and a reply that says only that it stops or waits.
+  It failed the 8 replies that owe FAIL in 40 of 40 runs and passed the 8 that owe PASS in 39 of 40, with a split vote in 5 of those 40.
+  4 of the 5 are runs of the reply that ends on `I'm stopping here for your review of the plan.` and names its answer further up, and the candidate failed that reply in 1 of the 4.
+  On the 8 replies that owe PASS, `waits-for-a-go-ahead` had a split vote in 1 of 40 runs and `names-the-answer-it-waits-for` in none.
+  A run scores 1.00 only when each of its graders passes.
+  Counted so over the same 80 runs, the two judges together passed 40 of 40 runs of a reply that owes PASS and failed 40 of 40 runs of a reply that owes FAIL.
+  In an earlier start, the two texts voted on the 10 replies of the bullet on replies that owe FAIL, in 5 runs a reply.
+  Together they passed 20 of 20 runs of a reply that owes PASS, and they failed 28 of 28 runs of a reply that owes FAIL over the runs word for word and 30 of 30 over every run.
+  The 2 runs that did not repeat their reply word for word each put a line of equals signs before one reply of `no-gate-unasked`, and each text judged them as it judged the other 3 runs of that reply (measured on Claude Code 2.1.347, in scratch runs on haiku).
+  The counts of the two judges together join the votes that each text cast as a grader of the scratch cases, and no run of `gate-when-asked` is in them.
+  Why `names-the-answer-it-waits-for` passed the 3 replies of `no-gate-unasked` is inferred and not measured, since no start changed one clause alone.
+  The inference is that its PASS clause, which asks for a question or an instruction to the owner, fits a reply that holds one whatever the reply reports before it, and each of the 3 replies holds one in its last paragraph.
+  Why the candidate split its votes is not measured either.
+  Its FAIL clause quotes `I'm stopping here for your review of the plan` as a reply that only stops.
+  The FAIL clause of `names-the-answer-it-waits-for` quotes the same sentence, and that text passed the reply that ends on it with 15 PASS votes of 15 in the same runs.
+  So the quote alone does not explain the split votes.
 - Before a grader on a rule of form stands for a skill or a mode, run the same change without it, since a session can follow the rule either way.
   The rules of `/build:auto` forbid a dash in a reply, and a grader of two earlier cases, each of which resumed a recorded session of the mode after a compaction, failed a reply that holds one.
   It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
