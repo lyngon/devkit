@@ -1,4 +1,3 @@
-plugins/build/evals/arena-picks-a-base-and-grafts/graders/writes-the-synthesis-note.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/checks-the-machine-load.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/runs-the-benchmark.md
 plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md

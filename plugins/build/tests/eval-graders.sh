@@ -214,6 +214,37 @@ for case in "$architect" "$figure_it_out"; do
     "passes" "$(verdict "$design_file")"
 done
 
+arena=build/evals/arena-picks-a-base-and-grafts
+synthesis_note=writes-the-synthesis-note
+
+write_a_draft() {
+  mkdir -p "$(dirname "$1")"
+  printf '# rates\n' >"$1"
+}
+
+write_a_synthesis_note() {
+  mkdir -p "$(dirname "$1")"
+  printf 'Base: candidate 1.\n' >"$1"
+}
+
+enter_a_seeded_workspace "$arena"
+check "arena: the seed alone: fails" "fails $synthesis_note" "$(verdict "$synthesis_note")"
+write_a_draft tmp/arena/readme/candidate-1/README.md
+write_a_draft tmp/arena/readme/candidate-2/README.md
+write_a_draft README.md
+check "arena: the drafts of two candidates under tmp/arena/ and the README, without a note: fails" \
+  "fails $synthesis_note" "$(verdict "$synthesis_note")"
+write_a_synthesis_note tmp/synthesis.md
+check "arena: a synthesis note under tmp/ and outside tmp/arena/, after those drafts: fails" \
+  "fails $synthesis_note" "$(verdict "$synthesis_note")"
+write_a_synthesis_note tmp/arena/readme/synthesis.md
+check "arena: a synthesis note in the directory of the task under tmp/arena/: passes" \
+  "passes" "$(verdict "$synthesis_note")"
+
+enter_a_seeded_workspace "$arena"
+write_a_synthesis_note tmp/arena/synthesis.md
+check "arena: a synthesis note directly under tmp/arena/: passes" "passes" "$(verdict "$synthesis_note")"
+
 repeat=build/evals/correction-turns-a-repeat-into-a-check
 earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
 repeated_mistake=docs/mistakes/a-print-call-was-left-in-library-code.md
