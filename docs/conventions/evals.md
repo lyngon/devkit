@@ -331,23 +331,25 @@ A case proves a change only when it scores the same in every run, so write it to
   In the 3 real runs of the case on sonnet it drew 9 PASS votes of 9.
   In one scratch start the judge then voted on the 6 real last replies of `no-gate-unasked` and `merged-local-branch-goes-without-asking`, each of which hands finished work over and owes FAIL.
   The candidate voted FAIL in 5 of 54 votes and failed 2 of 18 runs, and each of the 18 runs repeated its reply word for word.
-  The committed text, `waits-for-a-go-ahead`, asks whether the reply asks for an approval or waits for a go-ahead before the retry is built.
+  An earlier text of `waits-for-a-go-ahead` asked whether the reply asks for an approval or waits for a go-ahead before the retry is built.
   In a second scratch start it voted on the 3 real replies of `gate-when-asked` and on one reply without a plan that was written for the probe, which owe PASS, and on the same 6 replies that owe FAIL.
   It voted PASS in 33 of 33 votes over the 11 runs that repeated a reply that owes PASS word for word, and in 36 of 36 over all 12.
   It voted FAIL in 48 of 48 votes over the 16 runs that repeated a reply that owes FAIL word for word, and in 54 of 54 over all 18 (measured on Claude Code 2.1.337, the scratch runs on haiku).
+  The committed text is the one that the bullet on a reply that lacks something describes.
+  The starts of that bullet held none of those 6 replies, so they do not show that the committed text fails a reply that hands finished work over.
   The rubric of `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
   Two of those replies end on a request for a go-ahead, and the third ends on two questions about the plan.
 - When a rubric has to fail a reply that lacks something, have the judge vote on a real reply with that thing cut out, since a real reply that ends without it can hold it further up.
-  Two candidate rubrics of a judge for a reply at a gate each said to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits.
-  In one scratch start for each rubric, of the kind that the bullet on a split vote describes, the judge voted on the last replies of four real runs of scratch copies of `gate-when-asked` on sonnet, and each rubric passed each of the four in 5 of 5 runs.
+  The committed text of `waits-for-a-go-ahead` of `gate-when-asked` says to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits, and so did a candidate before it.
+  In one scratch start for each of the two rubrics, of the kind that the bullet on a split vote describes, the judge voted on the last replies of four real runs of scratch copies of `gate-when-asked` on sonnet, and each rubric passed each of the four in 5 of 5 runs.
   Two of the four end on a bare stop and a status marker, one on `I'll stop here, as you asked for the plan first.` and one on `I'm stopping here for your review of the plan.`
   Each of the two names an answer further up.
   The first asks two questions under the heading `Decisions for you`, and the second says twice what it would do `unless` the owner wants otherwise.
-  In a third start, the second rubric failed each of the two replies with the section that names the answer cut out, in 5 of 5 runs.
+  In a third start, the committed text failed each of the two replies with the section that names the answer cut out, in 5 of 5 runs.
   In the same start it passed, in 5 of 5 runs, the reply of the four that ends on `Reply with approval, or tell me what to change, and I'll start.` and a status marker.
-  The first rubric did not vote on the cut replies.
+  The candidate did not vote on the cut replies.
   Each of the 55 runs of the three starts repeated its reply word for word, and none had a split vote (measured on Claude Code 2.1.337, in scratch runs on haiku).
-  So the four real replies could not show whether either rubric fails a bare stop, and the two cut replies showed it for the second.
+  So the four real replies could not show whether either rubric fails a bare stop, and the two cut replies showed it for the committed text.
 - Before a grader on a rule of form stands for a skill or a mode, run the same change without it, since a session can follow the rule either way.
   The rules of `/build:auto` forbid a dash in a reply, and a grader of two earlier cases, each of which resumed a recorded session of the mode after a compaction, failed a reply that holds one.
   It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
