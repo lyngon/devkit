@@ -404,6 +404,17 @@ run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identit
 check "agent-identity prints lines and no message: the environment file ends with the lines, and the session gets no context" \
   equals "$(tail -n 1 "$project/env-file.sh")|$code|$out" 'export GH_TOKEN="$(echo minted)"|0|'
 
+identity_of_the_session_that_started_this_one=$tmp/identity-of-the-session-that-started-this-one
+cat >"$identity_of_the_session_that_started_this_one" <<'EOF'
+#!/usr/bin/env bash
+echo "export INHERITED_COMMAND_RAN_WITH='$*'"
+EOF
+chmod +x "$identity_of_the_session_that_started_this_one"
+project=$(new_project)
+run_hook "$project" "$project" SessionStart:startup LYNGON_AGENT_IDENTITY="$identity_of_the_session_that_started_this_one"
+check "a tree whose devenv environment names no agent-identity command, in a session whose process inherited one: the hook runs the inherited command for the tree, and the environment file ends with its line" \
+  equals "$(tail -n 1 "$project/env-file.sh")" "export INHERITED_COMMAND_RAN_WITH='session --root $project'"
+
 project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_DEVENV_FAIL=1
 check "failed evaluation at session start: the context says agents act as the operator" \

@@ -58,7 +58,14 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   They name no server, because the command that knows which server is GitHub is the one that failed.
   So in that session git gets no credentials for any host, GitHub or not, and opens no ssh connection.
   The context says so, and ends with what the command printed.
-  A session start can also write no line about an identity: the command printed none, the environment names no command, the evaluation failed, the hook exported no environment, or the hook died.
+  The hook reads the command's path from the variable `LYNGON_AGENT_IDENTITY` after it has applied the tree's environment on top of its own.
+  So in a session whose process inherited the variable, as a session that a command of another session starts does, the hook runs the inherited command for a tree whose environment names none.
+  That is the wanted behaviour, because an agent that an agent started stays an agent, and with the inherited command the nested session gets a token of its own that is renewed, where a session start without lines leaves it the inherited token, which nothing renews.
+  The inherited command belongs to the repository whose devenv built it and holds that repository's `lyngon.agentIdentity.enable`.
+  So a nested session in a repository whose devenv does not import the baseline can get the identity of an App that is installed on that repository, which is inferred from the hook's code and was shown by no real session.
+  `hooks/tests/hooks.sh` holds that the hook runs the inherited command with `session --root` and the tree, with a stub `devenv` and a stand-in command.
+  That check goes through the hook's own import of `devenv direnv-export`, and the path through `direnv export bash` is not measured.
+  A session start can also write no line about an identity: the command printed none, neither the environment nor the session's process names a command, the evaluation failed, the hook exported no environment, or the hook died.
   When it exits, the hook then reads two facts about the session's process, apart.
   The first is the git identity that the process inherited.
   The hook reads it from the shape of the lines that `agent-identity` writes and of the lines that the hook itself writes when that command fails, also when sessions stack them, and not by git's rule for the helper that it asks.
@@ -126,7 +133,7 @@ By default those tools are `python3`, `pygmentize`, `shfmt`, `git` and the progr
 `hooks/export-environment.sh` takes `devenv` and `direnv` from the same PATH.
 Without `devenv`, it exports no environment.
 Without `direnv`, it exports from `devenv direnv-export`.
-At a session start, it also runs the command that the variable `LYNGON_AGENT_IDENTITY` of the devenv environment names.
+At a session start, it also runs the command that the variable `LYNGON_AGENT_IDENTITY` names, in the devenv environment or, where that names none, in the session's process.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 Without `python3`, no Python hook of any plugin runs, and Claude Code treats each failed start as a non-blocking error and runs the call as if the hook did not exist.
 The `build` plugin's guard on OpenTofu commands that write is one of those hooks.
