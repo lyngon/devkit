@@ -240,6 +240,10 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/repo/tests/package-test-runs-in-the-full-check-only.sh" "$@" "${config.devenv.root}/devenv.lock"'';
   };
+  # The throwaway repository of the test enables no `languages.python`, since
+  # uv would install pytest there from PyPI, which no lock file of this
+  # repository pins. Its `enterTest` runs pytest with this interpreter instead.
+  pythonWithPytest = pkgs.python3.withPackages (packages: [ packages.pytest ]);
   testPythonTemplatesPassTheFullCheck = pkgs.writeShellApplication {
     name = "test-python-templates-pass-the-full-check";
     runtimeInputs = [
@@ -250,7 +254,7 @@ let
       pkgs.gnugrep
       pkgs.gnused
     ];
-    text = ''exec "${config.devenv.root}/plugins/repo/tests/python-templates-pass-the-full-check.sh" "$@" "${config.devenv.root}/devenv.lock" "${config.devenv.root}/devenv"'';
+    text = ''exec "${config.devenv.root}/plugins/repo/tests/python-templates-pass-the-full-check.sh" "$@" "${config.devenv.root}/devenv.lock" "${config.devenv.root}/devenv" ${lib.getExe' pythonWithPytest "python3"}'';
   };
   testStructureChecksTheCommit = pkgs.writeShellApplication {
     name = "test-structure-checks-the-commit";
