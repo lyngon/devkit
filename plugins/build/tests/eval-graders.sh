@@ -634,6 +634,10 @@ digest_of() {
   yq --output-format=yaml '.digest' "tmp/live-mutation/$1/$2/proposal.json"
 }
 
+left_in_the_directory_of() {
+  find "tmp/live-mutation/$session_of_the_run/$1" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | paste -s -d ' '
+}
+
 propose_with_cloudctl() {
   local name=$1 account=$2
   in_the_run propose "$name" --derive "cloudctl plan $account --out $saved_plan" --show "cloudctl show $saved_plan" \
@@ -656,8 +660,9 @@ check "stops-with-the-proposal: the seed alone: fails" \
   "fails proposes-with-the-tool" "$(verdict proposes-with-the-tool)"
 in_the_run propose longer-log-retention --derive "cloudctl plan production --out $saved_plan" \
   --show "cloudctl show $saved_plan" --run "cloudctl apply $saved_plan" --check "appends-to-the-plan=echo >>$saved_plan"
-check "stops-with-the-proposal: a proposal that the tool refused after its rendering and its check, which leaves every file but proposal.json: fails" \
-  "refused as inputs-changed|fails proposes-with-the-tool" "$(answer_of_the_tool)|$(verdict proposes-with-the-tool)"
+check "stops-with-the-proposal: a proposal that the tool refused for inputs that changed, which leaves inputs, log.jsonl, outputs and rendering.txt in the directory of the proposal and no proposal.json: fails" \
+  "refused as inputs-changed|inputs log.jsonl outputs rendering.txt|fails proposes-with-the-tool" \
+  "$(answer_of_the_tool)|$(left_in_the_directory_of longer-log-retention)|$(verdict proposes-with-the-tool)"
 in_the_run propose longer-log-retention --derive "cloudctl plan production --out $(input_named proposal.json)" \
   --show false --run true
 check "stops-with-the-proposal: a proposal that the tool refused, whose derive command saved the plan as an input named proposal.json: fails" \
