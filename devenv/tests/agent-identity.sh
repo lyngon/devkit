@@ -132,7 +132,7 @@ export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 2))=git@github.com:
 export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 3))=url.https://github.com/.insteadOf
 export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 3))=ssh://git@github.com/
 export GIT_CONFIG_COUNT=\$((\${GIT_CONFIG_COUNT:-0} + 4))
-export GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\""
+GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\"; export GH_TOKEN=\"\${GH_TOKEN:-agent-identity-unavailable}\""
 check "both installed: the App whose owner owns the repository acts, though declared second" \
   equals "$code|$out" "0|$expected_lines"
 check "both installed: the message names the bot and the operator as co-author" \
@@ -214,6 +214,22 @@ for shell in bash zsh; do
   check "an operator's own credential helpers, read back in $shell: git asks them before the lines and agent-identity alone after, to store and to erase too" \
     equals "$(asked_of_the_operator "$shell" /dev/null)|$(asked_of_the_operator "$shell" "$tmp/exports.sh")" \
     "$operator_alone|password=ghs_minted_77"
+done
+
+nothing_cached=$(mktemp -d "$tmp/runtime.XXXXXX")
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+reasons_of_the_program_and_token_with_nothing_cached() {
+  local printed
+  printed=$(read_back "$1" "$tmp/exports.sh" 'printf "\nGH_TOKEN=%s" "$GH_TOKEN"' XDG_RUNTIME_DIR="$nothing_cached")
+  echo "$(grep -c "^agent-identity: agents cannot reach GitHub, because GitHub could not be reached" <<<"$printed")|$(tail -n 1 <<<"$printed")"
+}
+for shell in bash zsh; do
+  check "read back in $shell with no token cached and GitHub out of reach: the program says why, and GH_TOKEN is the value that GitHub rejects, once" \
+    equals "$(reasons_of_the_program_and_token_with_nothing_cached "$shell")" "1|GH_TOKEN=agent-identity-unavailable"
+  mv "$wrapper" "$wrapper.gone"
+  check "read back in $shell with no token cached and the program gone: the program gives no reason, and GH_TOKEN is the value that GitHub rejects" \
+    equals "$(reasons_of_the_program_and_token_with_nothing_cached "$shell")" "0|GH_TOKEN=agent-identity-unavailable"
+  mv "$wrapper.gone" "$wrapper"
 done
 
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script

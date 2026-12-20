@@ -438,7 +438,7 @@ def session(github: GitHub, settings: Settings, root: pathlib.Path, now: float) 
     lines += git_config(github, [settings.program, "git-credential", *options])
     fast = [sys.executable, str(pathlib.Path(__file__).with_name("agent_token.py"))]
     fast += ["--installation", str(acting.installation_id), "--", settings.program, "token", *options]
-    lines.append(f'export GH_TOKEN="$({shlex.join(fast)})"')
+    lines.append(f'GH_TOKEN="$({shlex.join(fast)})"; export GH_TOKEN="${{GH_TOKEN:-{GITHUB_REJECTS}}}"')
     message = (
         f"Agent identity: agents in this session act on GitHub as {bot}, the App {acting.app.name}, {credit}. "
         "Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator."

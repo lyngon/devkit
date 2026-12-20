@@ -148,7 +148,9 @@ Each message names its cause, and the fix takes effect in a new session.
   Neither does a session whose hook Claude Code ends at its timeout, as far as three sessions on Claude Code 2.1.337 with a stand-in hook showed.
 - In a session that keeps an inherited App, git still gets a new token from the App whenever it needs one.
   `gh` keeps the token that the session inherited, which nothing renews, so `gh` fails once that token expires.
-  Without a `GH_TOKEN`, or with an empty one, which a token line leaves when its command cannot start, `gh` uses an inherited `GITHUB_TOKEN` or the login stored on your machine.
+  Without a `GH_TOKEN`, or with an empty one, `gh` uses an inherited `GITHUB_TOKEN` or the login stored on your machine.
+  When the command of a token line cannot start, the line leaves a `GH_TOKEN` that GitHub rejects.
+  The line of an older baseline leaves an empty one there, so a session can still inherit an empty `GH_TOKEN` from a session in a repository that pins such a baseline.
 - The commits of such a session name you as co-author only in a repository where the baseline's commit hook runs.
   A repository without the baseline has no such hook, and neither has one that turned agent identity off.
 - A token serves the repository's owner only. From a client's repository, an agent cannot reach a repository of another owner.
