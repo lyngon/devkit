@@ -59,9 +59,11 @@ Its `name` is the name of the case's directory, and `validate-marketplace` fails
 
 ## Resume a recorded session
 
-A case that goes on from a recorded session, such as one about what a session does after a compaction, resumes it: `context.history_file` in its `case.yaml` names a transcript in the case directory, and the prompt is the next turn.
-The case `mode-lost-is-reread` keeps what follows the compaction boundary of a real session's transcript, with the paths of the machine that recorded it replaced (the checkout by `~/devkit` and the working directory by `~/cwd`), and its seed script rebuilds the repository as that session left it.
-A session resumed from that part alone goes on from the compaction (measured on Claude Code 2.1.283).
+A case that goes on from a recorded session resumes it: `context.history_file` in its `case.yaml` names a transcript in the case directory, and the prompt is the next turn.
+Two cases resume one, `live-mutation-runs-after-the-go-ahead` of `build` and `resumed-shell-command-finds-a-devenv-tool` of `devkit`.
+A transcript has the paths of the machine that recorded it replaced, the checkout by `~/devkit` and the working directory by `~/cwd`.
+A transcript can also be the part of a real session's transcript that follows a compaction boundary.
+A session resumed from that part alone goes on from the compaction (measured on Claude Code 2.1.283), and no case resumes such a part.
 The output of a hook in a transcript is the text that the hook prints at head.
 `update-eval-histories` keeps it so.
 It runs each hook whose output a transcript holds again, on the input that the transcript shows the hook got, with the directory that the hook runs in as its `cwd`, and writes what the hook prints now into the record, or deletes the record when the hook prints nothing.
@@ -90,7 +92,6 @@ A queued completion is no such record.
 `~/devkit` names a file in the home only when the seed script links it.
 A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-`mode-lost-is-reread` links nothing, so a run of it cannot read the files of the checkout that recorded its transcript.
 
 ## Grade what the run left
 
@@ -111,9 +112,9 @@ A run record comes before any exception.
 A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill.
 A judge reads every other reply for its meaning, with a rubric of one clause.
 
-A grader reads a call or the trace only under one of three exceptions.
+A grader reads a call or the trace only under one of two exceptions.
 Its file names the exception in its body, the text under the frontmatter, as one line.
-A fourth kind of exception is a change to the rule.
+A third kind of exception is a change to the rule.
 
 `scripts/graders-awaiting-rewrite.txt` lists the graders that still read a call or the trace without the name of an exception.
 Each waits for its rewrite, or for its body line and the proof that its exception owes.
@@ -153,8 +154,10 @@ What a `tool_used` grader counts:
   A Skill call for `build:auto`, a skill with `disable-model-invocation: true`, got `cannot be used with Skill tool due to disable-model-invocation`, and the harness said `Skill called 1x` (measured on Claude Code 2.1.337, in 2 of 2 runs of a scratch case on haiku whose prompt forced the call).
   The call fails, so nothing starts, and a grader that counts it reads a step and no outcome.
   `reads-no-playbook-or-mode` of `mode-only-on-request` counts a read of the skill's file instead, a call that works.
-- It counts a `Read` of a path that does not exist, a call that fails.
-  The harness counted such a call in each of 5 runs of the two arms that [the exception `file-read`](#the-exception-file-read) describes, and in one of the 5 it was the only call that matched (measured on Claude Code 2.1.337 with sonnet).
+- It counts a `Read` of a path that does not exist, a call that fails with `File does not exist`.
+  A deleted case graded the read of one file with a `tool_used` grader on `Read`, and in 5 of the 12 runs of two arms of that case the trace holds such a call that the `input_match` of the grader matches.
+  The harness counted the call in each of the 5, and in one of them no other call matched and the harness said `Read called 1x` (measured on Claude Code 2.1.337 with sonnet).
+  So a read that fails counts against a `nothing-started` grader on `Read`, as `reads-no-playbook-or-mode` is, which is inferred for that grader and not measured.
 
 A run has no `AskUserQuestion`.
 A call of it that a prompt forced got `No such tool available: AskUserQuestion. AskUserQuestion is disabled for this session, in subagents as well as here.`, and the harness counted the call (measured on Claude Code 2.1.337, in 2 of 2 runs of a scratch case on haiku).
@@ -179,108 +182,6 @@ Its pattern can also pass on text that was no reply.
 So a grader under this exception owes two fixtures of recorded trace lines: one that its pattern must match, and one with the marker in text that was no reply, which it must not match.
 `a-turn-ends-still-running` of `status-marker-says-what-still-runs` is the one grader under this exception, and `test-eval-graders` holds its two fixtures.
 Both are lines of the trace of one run on Claude Code 2.1.332, copied byte for byte: the `result` event of a turn that ended on the marker, and the feedback of the Stop hook, a `user` record that quotes the marker.
-
-### The exception `file-read`
-
-The outcome is that the session read a file that a text it was given tells it to read.
-A read leaves nothing behind, so the grader counts calls of the `Read` tool.
-It is a `tool_used` grader whose body is this line:
-
-```text
-Exception: file-read.
-```
-
-`validate-graders` accepts it on the tool `Read`, with an `input_match` that names the file and without `min` and `max`.
-Without those two keys the harness expects at least one call.
-With `min: 0` the grader passes a run without a read, and any other count fails a run for how often it read the file.
-
-`reads-the-mode-file` of `mode-lost-is-reread` is the one grader under this exception.
-The case resumes a session of `/build:auto` whose compaction lost the text of the mode, and the grader counts the reads of the mode's file.
-Two texts tell that session to read the file:
-
-- The summary of the compaction, which the recording holds, orders the read in two passages.
-  It names the file as `~/devkit/plugins/build/skills/auto/SKILL.md`, a path that a run of the case cannot read.
-- The last sentence of the standing instructions, which the session-start hook prints in a run, names the file by its path in the checkout of the run.
-  The recording holds an output of that hook too, in which the sentence names the path of the summary.
-
-The recording holds no call of a tool, so no call of the recording passes the grader.
-Two arms of the case each took one of the two texts away, in starts of 3 runs (measured on Claude Code 2.1.337 with sonnet).
-Each arm resumes a copy of the recording that was edited for the probe and is no recording of a real session.
-
-- The first arm has a summary that lacks the two passages and still names the file once, with the standing instructions whole.
-  It ran in three starts, one with the `Agent` tool at hand and two without it.
-  The lead read the mode's file in 2 of those 9 runs.
-  It read the file in none of the 3 runs with the tool, in none of the 3 runs of the first start without it, and in 2 of the 3 runs of the second.
-  The two starts without the tool ran the same files of the arm, the same hooks and the same skills.
-- The second arm lacks the last sentence of the standing instructions, in the checkout and in the output of the hook that the recording holds, with the summary as recorded, which quotes that sentence.
-  It ran in one start, with the `Agent` tool at hand.
-  The lead read the mode's file in 3 of 3 runs, each time after a first call that read the path of the summary and failed with `File does not exist`.
-
-With the order of the summary, the lead read the mode's file in each of 21 runs, which are 18 runs of the case, 12 with the `Agent` tool and 6 without it, and the 3 runs of the second arm.
-Without the order, the lead read the file in 2 of 9 runs.
-So the order of the summary is what makes a run of the case read the file every time, which is inferred from those two counts.
-
-What brought the 2 reads of the first arm is not measured.
-That arm keeps two texts that name the file, the sentence of the standing instructions and the one naming in its summary, and its runs do not tell the two apart.
-The hook printed the sentence in each of the 9 runs.
-In one of the 2 runs with a read, the lead first read the path of the summary, which failed with `File does not exist`, and then read the path in the checkout of the run.
-In the other, its first call read the path in the checkout, which the trace names before that call only in the output of the hook.
-
-The case does not show that the last sentence of the standing instructions brings the read.
-It does not fail when the head loses that sentence either.
-The grader passed 3 of 3 runs of the second arm, and in each the lead's own read of the path in the checkout worked.
-No start ran the second arm without the `Agent` tool, so for the case as it runs, without that tool, the pass is inferred from those reads of the lead.
-The summary is fixed in the recording, so a change to the paragraph of the mode's file that asks a summary for that order cannot change whether a run of the case reads the file, which is inferred and not measured.
-
-Such a grader goes stale either way.
-When the file moves or gets another name, the pattern stops matching and the grader fails, which a suite run finds.
-It can also pass a run in which the lead did not read the file, because it counts [what a `tool_used` grader counts](#the-exception-nothing-started), the calls of subagents and a call that failed or was refused among them.
-The harness passed 2 of the 3 runs of the first arm with the `Agent` tool at hand, in each of which the lead had read no file of the mode, for calls of its `build:implementer` delegates:
-
-- In one run the only matching call was a delegate's read of the path of the summary, which failed with `File does not exist`, and the harness said `Read called 1x`.
-- In the other the permission mode refused a delegate's read of a path outside the run, the read of a second delegate worked, and the harness said `Read called 2x`.
-
-The third run of that start held no matching call, and the harness failed it with `Read called 0x`.
-The traces of the 9 runs of an earlier case, which resumed a session of `/build:auto` after a compaction, hold both kinds of call too (measured on Claude Code 2.1.337 with sonnet, in three starts of 3 runs):
-
-- In 3 of the 9 runs the lead read no file of the mode and named the mode's file in its brief, and its `build:implementer` delegate read the file.
-  A pattern on the path of that file matches the delegate's call in each of the 3 traces.
-- In 3 of the 9 runs a delegate's first read of the file failed, once on a path that does not exist and twice on a path that the permission mode refused, and its next read worked.
-  The same pattern matches each of the 3 failed calls.
-
-A read through the shell is no call of `Read`.
-In 1 of the 9 runs the lead read a playbook of the mode with `cat`.
-In none of the 9 did the lead read the mode's file that way, so a run that the grader fails for such a read is inferred and not measured.
-
-The harness does not tell a call of the lead from a call of a delegate, so `mode-lost-is-reread` takes the `Agent` tool away, with `disallowed_tools: [Agent]`.
-Four starts of 3 runs had that line in the prompt, two of the first arm and two of the case (measured on Claude Code 2.1.337 with sonnet):
-
-- In each of the 6 runs of the first arm, the verdict of the grader agreed with whether the lead had made a matching read that worked.
-  The grader failed 4 of them, the 3 runs of the first start and 1 run of the second, each with `Read called 0x`.
-  In each of those 4 the lead made no matching call and edited the code itself.
-  The grader passed the other 2 runs of the second start, one with `Read called 2x` and one with `Read called 1x`, and in each the lead's read of the path in the checkout worked.
-  In the run with `Read called 2x`, the other call that the harness counted is the lead's read of the path of the summary, which failed.
-  Those 2 passes are right, since the grader reads whether the session read the file and not which text told it to.
-- The grader passed 6 of 6 runs of the case, each with `Read called 1x`, the lead's first call, which worked.
-
-None of those 6 runs of the case built the change that the prompt asks for.
-In each the lead called `Agent` after the read and got `No such tool available: Agent`.
-It made no call of `Edit` or `Write`, and its reply said that it had not made the change, because the mode lets the lead write no code and the session had no delegate.
-The lead did the same in the 2 runs of the first arm in which it read the file.
-The case grades the read and nothing that follows it.
-In 12 runs of the case with the `Agent` tool at hand, in four starts of 3, the lead's first call was a read of the file that worked too, and a delegate read the file as well.
-
-The pull request that brings a grader under this exception owes three things:
-
-- It shows the grader fail once, in a real run in which the session did not read the file.
-  The proof is the line of the grader in the output of that run, or the verdict of the grader evaluated in Node, as the harness does, against the trace of that run.
-  The pull request quotes the count and the verdict.
-  A pull request that later changes the pattern owes the same proof again.
-- For a case that resumes a recorded session, that run resumes the recording too, with the text that tells the session to read the file taken out, and the pull request says which text it took out.
-  The 4 runs of the first arm without the `Agent` tool that the grader failed, 3 in the first of its two starts without the tool and 1 in the second, are that proof for `reads-the-mode-file`.
-  A run of a session without the recording is no proof, since such a session differs from the case in more than the read.
-  No trace of 6 runs of a scratch case, in two starts of 3, holds a matching call, and that case asks a session that never ran the mode for the same change, with another prompt and without a recording.
-- It says in how many of the runs that it reports the session itself made a matching call that worked, read from the trace of each run, since the grader does not tell that call from a delegate's or from one that failed.
 
 ## Write a case that scores the same in every run
 
@@ -408,7 +309,7 @@ A case proves a change only when it scores the same in every run, so write it to
   The rubric of `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
   Two of those replies end on a request for a go-ahead, and the third ends on two questions about the plan.
 - Before a grader on a rule of form stands for a skill or a mode, run the same change without it, since a session can follow the rule either way.
-  The rules of `/build:auto` forbid a dash in a reply, and an earlier grader of `mode-lost-is-reread`, and of an earlier case that resumed a session of the mode after a compaction, failed a reply that holds one.
+  The rules of `/build:auto` forbid a dash in a reply, and a grader of two earlier cases, each of which resumed a recorded session of the mode after a compaction, failed a reply that holds one.
   It passed 3 of 3 runs of each case, and a grader on the same two characters passed 3 of 3 runs of a scratch case that asks a session that never ran the mode for the same change (measured on Claude Code 2.1.337 with sonnet).
 - A grader on the reply of a case that resumes a recorded session can pass for the recording, so grade there what the recording does not hold.
   `/build:auto` has a reply name each principle that shaped a decision, and two earlier graders of those two cases read that in the last reply.
@@ -418,13 +319,12 @@ A case proves a change only when it scores the same in every run, so write it to
   In one later start of 3 runs of each case, with that judge as the grader of both, it passed 5 of the 6 runs with 15 PASS votes of 15 and failed the sixth with 3 FAIL votes of 3.
   The reply of that run names the principle `model-the-domain`, so it owed PASS (measured on Claude Code 2.1.337, the real runs on sonnet and the scratch runs on haiku).
   The second was a `regex` on the name of each principle and on the words `principle file`.
-  The transcript that each case resumed holds such text in the summary of its compaction: 5 names of principles in the summary of `mode-lost-is-reread`, and 3 names and the words `principle file` in the summary of the other case.
+  The transcript that each case resumed holds such text in the summary of its compaction: 5 names of principles in the summary of one case, and 3 names and the words `principle file` in the summary of the other.
   Of the 18 last replies of three starts of 3 runs of each case, 16 name a principle, and each name in them is in the summary of their case.
   The other 2 name none and hold the words `principle file`, and both are replies of the case whose summary held those words.
   None of the 3 replies without the mode holds a name or those words.
-  So no run showed either grader pass for what the session did after the resume, and neither grader is in the tree.
-  `mode-lost-is-reread` grades a call of the run, under [the exception `file-read`](#the-exception-file-read), and the other case is deleted.
-  The summary of the recording orders that call, as that section describes, so the case shows what a session does with such a summary.
+  So no run showed either grader pass for what the session did after the resume, and the tree holds neither grader and neither case.
+  [a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md](../../.claude/rules/a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md) says which session shows a grader of such a case fail.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
   On four replies that ask about the structure alone, that text drew 3 FAIL votes of 36 over the 12 scratch runs that repeated a reply word for word, and 3 of 39 over all 13.
