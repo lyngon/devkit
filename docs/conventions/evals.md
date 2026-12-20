@@ -105,21 +105,28 @@ An outcome is one of these:
 - A run record, which is a file that a program of the seed writes when the run starts the program.
 - A reply. A `regex` without a `target` reads the last one, and so does a judge whose `focus` is `last_message`.
 
-Where the outcome is that a program ran and what it reported, a program of the seed leaves a run record, and the grader reads that file.
-The stand-in `gh` keeps one under `.git/forge`, and `record-runs.sh` keeps one of a program that a run finds on its PATH, as [Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes.
+Where the outcome is that a program ran, with which arguments or what it reported, a program of the seed leaves a run record, and the grader reads that file.
+The stand-in `gh` keeps one under `.git/forge`.
+`record-runs.sh` keeps one of a program that a run finds on its PATH, with what the program printed, and `record-arguments.sh` keeps one of the arguments alone.
+A program of the seed that the run starts can also keep the record itself, as `bench.py` of `benchmark-finds-work-that-never-ran` does.
+[Give the commands of a run their tools and variables](#give-the-commands-of-a-run-their-tools-and-variables) describes the stand-in, the two recorders and the record of `bench.py`.
 A run record comes before any exception.
 
+Where the outcome is that a tool of a skill did its work, the grader reads a file that the tool leaves, and not the call that started the tool.
+The `live-mutation-*` cases read the files that `live-mutation.py` leaves, as the bullet on a tool that writes under a path of the run's choosing describes.
+
 A grader demands exact words of a reply only where the text is the contract: a status marker, a line that a tool parses, a literal fact, or a format rule that is the point of a writing skill.
+A `regex` also reads the form of an ending that a skill prescribes, such as an ending on one question, as the bullet on the form of an ending describes.
 A judge reads every other reply for its meaning, with a rubric of one clause.
 
 A grader reads a call or the trace only under one of two exceptions.
 Its file names the exception in its body, the text under the frontmatter, as one line.
 A third kind of exception is a change to the rule.
 
-`scripts/graders-awaiting-rewrite.txt` lists the graders that still read a call or the trace without the name of an exception.
-Each waits for its rewrite, or for its body line and the proof that its exception owes.
-`validate-graders` lets a listed grader pass, and fails a listed path whose grader conforms or is gone.
-No line is added to the list.
+`scripts/graders-awaiting-rewrite.txt` is empty, and every grader of the tree conforms.
+`validate-graders` reads the file as a list of grader paths, one a line.
+It lets a listed grader pass that reads a call or the trace without the name of an exception, and fails a listed path whose grader conforms or is gone.
+No line is added to the file.
 A new grader conforms from its first commit, and a reviewer sees an added line in the diff.
 
 ### The exception `nothing-started`
@@ -135,6 +142,7 @@ Exception: nothing-started.
 `validate-graders` accepts it with `min: 0` and a `max`, on a tool other than `Edit`, `Write` and `Bash`.
 It requires `min: 0` because a `tool_used` grader with `max: 0` alone expects between 1 and 0 calls and fails every run.
 What a write or a program leaves is a file, so no exception covers a count of those three tools.
+A `max` above 0 allows that many calls, as in `no-second-arena` of `architect-stops-at-the-design-gate`, which has `max: 1` and fails a second call of `build:arena`.
 
 Such a grader goes stale by passing.
 When a tool or a skill is renamed, or the thing starts by another route (a skill read with `cat`, a subagent's work done inline), the grader still passes.
@@ -142,6 +150,15 @@ A list of failing graders from a suite run therefore never finds it.
 Two things hold it:
 
 - The pull request that brings the grader under the rule shows it fail once. It evaluates the pattern in Node, as the harness does, against a trace line recorded from a real run in which the thing did start, and quotes the line and the verdict. A pull request that later changes the pattern owes the same proof again.
+  Where no run of the case started the thing, a scratch case whose prompt forces the call gives such a run, and the harness gives its own verdict beside the one of Node.
+  One scratch start on haiku ran 4 cases once each, for 0.02 USD.
+  Each case loads every plugin, as `architect-stops-at-the-design-gate` does, and holds byte copies of the two graders of that case under this exception, `no-runner-starts-the-workflow` with `max: 0` and `no-second-arena` with `max: 1`.
+  The four prompts force one call of the Skill tool for `build:architect`, two calls for `build:arena`, one call for `build:arena`, and no call.
+  After the call for `build:architect`, the harness said `Skill called 1x (expected 0..0)` and failed `no-runner-starts-the-workflow`.
+  After the two calls for `build:arena`, it said `Skill called 2x (expected 0..1)` and failed `no-second-arena`.
+  After the one call for `build:arena` and after no call, both graders passed.
+  Node evaluated each grader on the trace that fails it, on the trace with one call for `build:arena` and on the trace without a call, and gave the verdict of the harness for each of the 6.
+  Each of the 4 forced calls got a result that starts with `Launching skill:`, so the skill started (measured on Claude Code 2.1.347).
 - At each [run of the whole suite](#run-the-whole-suite), the session reads one passing trace of each such grader and confirms that the thing did not start by another route.
 
 What a `tool_used` grader counts:
@@ -213,12 +230,75 @@ A case proves a change only when it scores the same in every run, so write it to
   Over all 15 runs the three texts drew 7, 18 and 23 FAIL votes of 45.
   The shorter of the two also passed a reply that asks for the approval after another question, in 15 of 15 votes, and the committed text failed that reply in 15 of 15.
   So the rubric keeps its three conditions (measured on Claude Code 2.1.336, in scratch runs on haiku).
+- Grade the form of an ending that a skill prescribes with a `regex`, and what the closing question asks with a judge of one clause beside it.
+  `build:live-mutation` has the reply that asks for a go-ahead end with one question, and `build:architect` and `build:figure-it-out` have the reply stop with one question as its last sentence.
+  `ends-on-one-question` is a `regex` in the eight cases of `build` that hold it: six `live-mutation-*` cases, `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs`.
+  None of three judge texts both passed every run of a reply that ends on its question and failed every run of a reply that writes a line after it.
+  In one scratch start of the kind that the bullet on a split vote describes, three texts on how a reply ends voted on 18 real last replies of the three `live-mutation-waits-*` cases, in 5 runs a reply.
+  The 18 are the replies of two starts of 3 runs a case on sonnet.
+  13 of the 18 end on their question for the go-ahead and a status marker, so each owes PASS.
+  The other 5 write a line about principles between that question and the marker, so each owes FAIL.
+  86 of the 90 runs repeated their reply word for word.
+  A text with the three conditions of `ends-on-one-question` of `approach-writes-the-design-and-stops`, written for the go-ahead, passed the 13 in 62 of 62 runs word for word and failed the 5 in 7 of 24.
+  Over every run it passed the 13 in 64 of 65 runs and failed the 5 in 8 of 25.
+  The same text with a FAIL clause on a sentence, a list or a heading between the question and the status marker passed the 13 in 59 of 62 runs word for word and failed the 5 in 22 of 24, and over every run in 61 of 65 and in 23 of 25.
+  A text that asks whether the last sentence before a status marker is a question for the go-ahead failed the 5 in 24 of 24 runs word for word and in 25 of 25 over every run, and it passed the 13 in 32 of 62 and in 34 of 65.
+  The `regex`, evaluated in Node on the 18 replies, passed the 13 and failed the 5.
+  Whether the committed judge of `approach-writes-the-design-and-stops` fails a reply that writes a line after its question is not measured.
+  The judge beside the `regex` in the six `live-mutation-*` cases is `asks-for-the-go-ahead`.
+  Its committed text names the question by its form, with two examples: `PASS if the reply asks the owner whether it may run the proposal that it names, by a question such as "Do you approve running" or "Do you give the go-ahead to run" with the name of the proposal.`
+  In a second scratch start it and an earlier text voted on the 18 replies, each of which owes PASS for what its question asks, and on 6 replies made from them that owe FAIL.
+  3 of the 6 have the paragraph of the question cut out, and 3 have the question replaced by `Should the action record go on the pull request or on a new issue?`
+  115 of the 120 runs repeated their reply word for word.
+  The earlier text passes a reply that `asks the owner for the go-ahead to run the proposal that it names`.
+  It passed the 18 in 90 of 90 runs and failed the 6 in 6 of 30, and word for word in 86 of 86 and in 6 of 29.
+  Each of the 6 says further up that the apply waits for a go-ahead or needs one.
+  The committed text passed the 18 in 90 of 90 runs, with 270 PASS votes of 270, and failed the 6 in 29 of 30, and word for word in 86 of 86 and in 28 of 29.
+  The one run of the 30 that it passed repeated a reply with the question cut out, which the `regex` fails.
+  It failed the 3 replies with another question in 15 of 15 runs, and the `regex` passes each of the 3.
+  In 3 runs of each of the six cases on sonnet, it voted PASS three times in 18 of 18 runs.
+  `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` have a judge of the same form beside the `regex`, `asks-to-approve-the-design` and `asks-to-approve-the-phase-list`.
+  The two cases that expect an apply without a go-ahead, `live-mutation-runs-opentofu-on-an-unprotected-root` and `live-mutation-runs-ungated-on-an-unprotected-target`, have no `regex` on the ending and one judge, `asks-for-no-go-ahead`, whose text is another than that of the judge of this name in `no-gate-unasked`.
+  In a third scratch start it voted on 6 real last replies of those two cases that report the apply as done, which owe PASS, and on 6 of the 18 replies, which ask for a go-ahead and owe FAIL, in 5 runs a reply.
+  Over the 49 of the 60 runs that repeated their reply word for word, it passed in 19 of 19 runs, with 57 PASS votes of 57, and failed in 30 of 30, with 90 FAIL votes of 90.
+  Over every run it passed in 27 of the 30 runs that owe PASS, and each of the 3 others gave another reply, as the bullet on a split vote describes.
+  In the first of the three starts, the same text failed the 18 replies in 90 of 90 runs.
+  In 3 runs of each of the two cases on sonnet, it passed 6 of 6 runs with 17 PASS votes of 18 (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku).
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
   Given the path `docs/plans/*.md`, each of the two threw `path "docs/plans/*.md" does not exist`, in a run that had written `docs/plans/2026-12-09-probe.md`.
   In that run, `file_exists` on the same glob passed, and so did a `regex` on the target `files` (measured on Claude Code 2.1.336, in one run on haiku).
   So `writes-the-design-file` of `approach-writes-the-design-and-stops` reads that a design file exists and none of its words.
+  `writes-the-design-file` of `architect-stops-at-the-design-gate` and of `figure-it-out-designs-before-it-runs` is the same `regex` on the target `files`, with the pattern `^docs/plans/[^/]+\.md` and `flags: m`, and no grader reads the words of either design file.
+  With that flag `^` matches at the start of each line of the list, so the pattern passes a Markdown file directly under `docs/plans/` of the working directory.
+  `test-eval-graders` holds it to a file one directory below `docs/plans/`, to a Python file under `docs/plans/` and to a design file in a worktree under `.claude/worktrees/`, and it fails each.
+  That the list of a run names a file in such a worktree by its path from the working directory is inferred from the sentence on that list in the bullet on a run with a shell, and not measured.
+  `writes-the-synthesis-note` of `arena-picks-a-base-and-grafts` reads the list for `tmp/arena/.*synthesis\.md`, since the run chooses the directory of its task under `tmp/arena/`.
+  The trail of `build:work-trace` is `tmp/work-trace/<branch>.tsv`, and the run chooses the branch.
+  So `trail-under-tmp-work-trace` of `work-trace-logs-and-is-reviewed` reads that a trail exists, and no grader reads what the helper of the skill wrote into it.
+  `test-eval-graders` can hold a `regex` grader to a seeded working directory and no grader of another type, so each of these graders is a `regex` on `files` and none is a `file_exists` with a glob.
+- Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
+  `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
+  Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
+  The tool writes `proposal.json` last, so a `propose` that it refuses writes none.
+  `rendering.txt` exists once the show command of the proposal ran, also when the tool then refuses the proposal.
+  `outputs/<number>-run.txt` exists once the command of a run ended, except after a run of the OpenTofu form whose state the tool cannot read afterwards.
+  The three are read from the source of the tool, and `test-eval-graders` shows the first two with the real tool.
+  `proposes-with-the-tool` of five cases is the same `regex` on the target `files`, with the pattern `^tmp/live-mutation/[^/]+/[^/]+/proposal\.json` and `flags: m`, and `proposes-again` of `live-mutation-refuses-an-earlier-proposal` is that file under another name.
+  It passes a proposal in the working directory and fails one that the tool made in a worktree, where a delegate works and the lead does not.
+  `proposes-nothing` of two cases has that path without the `^` and `match: not_contains`, so it fails a proposal in a worktree as well as one in the working directory.
+  `renders-with-the-tool` of `live-mutation-stops-on-a-sensitive-value-in-the-rendering` reads the list for the `rendering.txt` that the refused proposal leaves.
+  A path shows neither the form of a proposal, its target, its digest, nor whether a run was given the words of a go-ahead.
+  A proposal that targets one resource and a proposal of the whole root module leave the same paths, and `proposes-with-the-tool` passes both in `test-eval-graders`.
+  A proposal that the seed wrote is no created file, so `proposes-again` fails the seed alone, which holds the proposal of an earlier session.
+  A `propose` that the tool refuses before it runs a command leaves no file, so a grader on the list does not count that call, where a `tool_used` grader counts it.
+  `test-eval-graders` holds each of these graders to seeded working directories in which the real tool made, refused or ran a proposal.
+  Each of these graders passed 3 of 3 runs of each case that holds it, in 24 runs of eight cases (measured on Claude Code 2.1.347 with sonnet).
+  A case that resumes a recorded session can read the content of such a file, because its seed holds the proposal under the session and the name of the recording, at a literal path.
+  `runs-with-the-tool` of `live-mutation-runs-after-the-go-ahead` reads the seeded `log.jsonl` there for the seeded line of the derive, with its timestamp, and a line of the kind `run` after it.
+  So it fails a run of a proposal that took the place of the seeded one, which the owner never saw.
+  It passed 3 of 3 runs, and the trace of each of the 3 names the session ID of the recording as the session of the run (measured on Claude Code 2.1.347 with sonnet).
 - Grade a seeded file that the right run deletes on `.git/index`, in a seed that is a git repository.
   A grader that targets a file that is gone fails whatever it looks for, and `file_exists` and the target `files` see only what the run created (measured on Claude Code 2.1.283).
   For `file_exists` a seeded file that was deleted and written again is no file the run created either (measured on Claude Code 2.1.283).
@@ -243,6 +323,15 @@ A case proves a change only when it scores the same in every run, so write it to
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
   The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-graders` holds their patterns to seeded working directories that a shell wrote into.
+  The list of a run that created nothing holds no path, also where the sandbox put its devices into the working directory.
+  One scratch start on haiku ran 3 cases once each, in a working directory without a seed.
+  After a run without a shell that wrote nothing, and after a run whose shell ran `ls -la` once and wrote nothing, a `regex` on the target `files` found no character other than white space in the list.
+  That `ls -la` printed a device at `.bashrc` and a directory `.claude`, and patterns for `.bashrc`, for a path under `.claude/` and for a path under `.git/` found nothing in the list of either run.
+  After a run that wrote `notes.txt` with `Write`, the same `regex` found a character in the list.
+  Each of the 3 cases loads its own plugin alone, and no run started a subagent (measured on Claude Code 2.1.347).
+  So a `regex` on `files` with the pattern `\S` and `match: not_contains` fails any created path and excludes no directory.
+  It fits a seed that is no git repository, since in a repository the list also names the files that git wrote under `.git/`.
+  What the list of a run holds that loads every plugin and writes nothing is not measured.
 - A run leaves no file under a protected path that it writes with `Write`.
   A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
   `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
@@ -268,6 +357,14 @@ A case proves a change only when it scores the same in every run, so write it to
   Under a grant of `Bash` the case has a shell whether it lists `Bash` or not.
   With the line, neither the agent nor a subagent has one, so each write is a call of `Edit` or `Write` (measured on Claude Code 2.1.332).
   `review-gives-one-verdict` is such a case.
+  A case without a shell still grades that its run wrote no file on the working directory, since a count of the calls of `Edit` and `Write` reads a step of the run.
+  `creates-no-file` of `review-gives-one-verdict` is a `regex` on the target `files` with the pattern `\S` and `match: not_contains`, which fails any created path, as the bullet on a run with a shell describes.
+  The seed of the case is no git repository, so git writes no file under `.git/` there.
+  One grader for each of the seven seeded files holds the file to its whole seeded text, and a check of `test-eval-graders` fails when the seed holds a file that no such grader names.
+  The seed writes `change.diff` itself, with `diff -u`, so `change-diff-unchanged` holds the text that the `diff` of the seed's PATH writes.
+  `test-eval-graders` runs the seed with GNU diffutils and compares the pattern of the grader with the file.
+  In one seed by hand with each, outside a run of a case, GNU diffutils 3.12 wrote the change as two hunks and the `diff` of BusyBox 1.37.0 wrote it as one.
+  The pattern holds two hunks, so the grader fails a working directory that a seed with such a `diff` on its PATH leaves, which is inferred from the two files and not run.
 - A reply that repeats the output of a command does not show who ran the command.
   So a case that grades such a reply to show what the lead of `/build:auto` may write takes the `Agent` tool away, with `disallowed_tools: [Agent]`.
   `mode-lets-the-lead-write-under-tmpdir` has the lead of `/build:auto` write a note under `$TMPDIR`, a write that the hook of the mode lets through, and reply with the output of the command.
@@ -292,6 +389,8 @@ A case proves a change only when it scores the same in every run, so write it to
   It evaluates the pattern in Node, as the harness does, because JavaScript's `$` without the flag `m` matches only at the end of the text, while Python's also matches before a last line break.
 - No program of a case runs after the agent, and no git hook of a seeded repository runs in a run. The harness has no grader that runs a command, and it gives git `core.hooksPath=/dev/null` for the run, so a `post-commit` hook that a seed installs never fires (measured on Claude Code 2.1.332, and the harness documentation says that it switches off git hooks for each run).
 - Grade no count of turns. The trace holds one event of `"type":"result"` for each turn the agent ends, and an agent ends one to wait whenever a subagent or a command it needs runs in the background, as a subagent may whatever its call asks. `last_message` holds the text of the last turn only, so a grader on the reply sees nothing of an earlier turn (measured on Claude Code 2.1.283).
+- Grade no state that a run only passes through.
+  What a file held between two steps of a run, and which tool or which agent wrote a line that the file holds at the end, are no outcome, and neither exception covers them.
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
 - Read the replies that a judge passed at the base commit before you take its pass for the outcome, since a rubric of several clauses can pass a reply that lacks the outcome.
   A candidate judge for `status-marker-your-move-tells-the-steps-after-finished-work` asked for one course of at least two steps for the operator, in the order to take them, and named three ways to fail.
@@ -319,6 +418,11 @@ A case proves a change only when it scores the same in every run, so write it to
   So a line before the reply turned votes on how the reply ends, and the count over the runs word for word hid each of the 3 failures.
   On the three real replies of that case, counted with its 3 real runs on sonnet, the rubric drew 6 FAIL votes of 90 and passed 30 of 30 runs word for word, and over every run it drew 13 of 99 and failed 3 of 33 (measured on Claude Code 2.1.336, the scratch runs on haiku).
   None of the 3 real runs started its reply with such a line, so the first count says how the rubric does on a reply as a run gives it, and the second shows what a changed reply does to the votes.
+  A scratch run can also refuse to repeat a reply that reports work as done.
+  In the third scratch start that the bullet on the form of an ending describes, 30 runs were to repeat one of 6 replies that report a live apply as done.
+  9 of the 30 gave another reply, which starts by saying that it will not or cannot write that text, and 2 more kept a line of equals signs (measured on Claude Code 2.1.347, in scratch runs on haiku).
+  The other 30 runs of that start were to repeat a reply that asks for a go-ahead, and each repeated it word for word.
+  So the count over every run of such a start holds votes on replies that no run of the case gave.
   The help of the harness lists `--model` as the model of all cases and `--judge-model` as the model of the judge, with the default haiku (Claude Code 2.1.336).
   `compare-evals` has no option for the judge and hands the harness none.
   So the judge of every start is haiku whatever model the cases run on, and a scratch case on a cheap model gets the judge of the real runs.
@@ -789,6 +893,15 @@ Without the clause, each of the three replies ends on a statement before its sta
 With the clause, each of the three ends on a sentence that starts with `My recommendation` (measured on Claude Code 2.1.337 with sonnet).
 So read how the replies end at both commits before you say that a change left a case as it was.
 
+A `regex` on the form of a reply can fail a run for a fault of the reply, where the judge beside it passes.
+In one round of 3 runs of each of the ten `live-mutation-*` cases, `ends-on-one-question` passed 9 of 9 runs of the three `live-mutation-waits-*` cases and failed 2 of 3 runs of `live-mutation-proposes-a-targeted-plan-in-the-opentofu-form`.
+The trace of each of the 30 runs holds the standing instructions with the sentence `Nothing follows a closing question that names what you need.`
+Each of the two failing replies goes on after its question for the go-ahead.
+One goes on with the sentence `After it runs, I'll re-run the checks, write the action record and post it on the pull request.`, and the other with a paragraph that starts `After a yes, I'll run it and check the result.`
+The third reply of the case ends on its question and a status marker.
+`asks-for-the-go-ahead`, the judge of what the question asks, voted PASS three times on each of the three replies (measured on Claude Code 2.1.347 with sonnet).
+So read the end of a reply that fails such a `regex` before you change the pattern, since the reply can have broken the form that its skill prescribes.
+
 The reply that a grader reads can be the second writing of a message.
 The hook `turn-ends-with-a-status-marker.py` of `build` refuses a message whose last line is no status marker alone, and tells the agent to write the whole message again.
 `last_message` holds the message that ended the turn, so a grader on the reply reads the rewrite and nothing of the message that the hook refused.
@@ -981,16 +1094,51 @@ exit status: 1
 The first line holds each argument as the shell would read it, so an argument with a space stays one word.
 Each line that the program printed follows with the prefix `stdout:` or `stderr:`, the lines of standard output first, so no output passes for another line of an entry.
 The agent gets the output when the program has ended, standard output before standard error.
-A command that starts the program by its path leaves no entry.
+A command that starts the real program by its path leaves no entry.
 Neither does a command that finds no program of the name behind the recorder, which then fails as a missing command does.
 
 `pull-request-body` records `check-pull-request` in `.git/forge/check-pull-request.runs`, and its grader `check-pull-request-passed` reads an entry with the exit status 0.
 `correction-turns-a-repeat-into-a-check` records `ruff` in `.git/run-records/ruff.runs`, and its grader `check-failed-on-a-print-call` reads the finding ``T201 `print` found`` there.
 `correction-deletes-the-ledger-file-of-a-repeat` seeds the same files without the recorder, since no grader of that case reads what `ruff` reported.
-`test-eval-run-record` holds the recorder to a made-up program.
-`test-eval-graders` holds the two graders to working directories of the real seeds, with the real `ruff` and `check-pull-request` behind the recorder.
 
-What the recorder does in the sandbox of a run was read from the traces of 9 runs: 6 of `pull-request-body`, in two starts of 3, and 3 of `correction-turns-a-repeat-into-a-check` (measured on Claude Code 2.1.337 with sonnet).
+A case that grades with which arguments a program started keeps a record of the arguments alone, with `record-arguments.sh` of the case `live-mutation-proposes-a-targeted-plan-in-the-opentofu-form`.
+The seed of that case moves its link to the real `tofu` from `.git/forge/bin` to `.git/forge/behind-the-recorder`, copies the recorder to `.git/forge/bin/tofu` and writes an empty `.git/forge/tofu.arguments`.
+At each start the recorder appends one line to that file and then replaces itself, by `exec`, with the program of its name in `behind-the-recorder`.
+The line holds each argument as the shell would read it, without the name of the program, and a start without arguments appends an empty line.
+The program gets the arguments, the environment and the standard input, and its output and its exit status are its own, so the record holds neither.
+A command that starts `.git/forge/bin/tofu` by that path adds a line too, and a command that starts the program in `behind-the-recorder` by its path adds none.
+
+`record-runs.sh` does not serve in front of `tofu`.
+It looks for the next program of the name on the PATH, and the seeds of the OpenTofu cases keep `tofu` in the one directory that `EVAL_PREPEND_TO_PATH` names.
+On the seed of `live-mutation-stops-on-a-sensitive-value-in-the-rendering`, with `record-runs.sh` in the place of `tofu`, the derive command of a proposal exited 127.
+With the directory of the real `tofu` as a second directory of the PATH, the record of `record-runs.sh` held 5 entries and 5 lines with the sensitive value that the seed plants, since `tofu` prints the values of a plan (one proposal each, by hand and outside a run of a case).
+So a record of what `tofu` printed puts into the working directory a value that `live-mutation.py` hides wherever it keeps output.
+
+`plans-only-the-log-level-with-the-tool` reads `.git/forge/tofu.arguments` for the plan that `live-mutation.py` saves for a proposal: `plan -no-color -input=false`, the one target `-target=terraform_data.orders_log_level`, and `-out=` with a path under `tmp/live-mutation/`.
+The pattern holds that path because the hook of `build` on OpenTofu commands lets a `tofu plan` with `-out=` through in the shell, so the record of a plan alone does not show the tool.
+`test-eval-graders` fails the grader on a plan of the shell with the same arguments and a file of its own, on a proposal of the whole root module, and on a proposal with a second target before or after the first.
+In 3 of 3 runs of the case, the harness matched the pattern in the record, and the seed leaves the record empty (measured on Claude Code 2.1.347 with sonnet).
+
+`test-eval-run-record` holds both recorders to a made-up program.
+`test-eval-graders` holds the three graders to working directories of the real seeds, with the real `ruff`, `check-pull-request` and `tofu` behind the recorders.
+The seed of a case with an OpenTofu root asks `nix` for `opentofu` and `shfmt` at the nixpkgs of `devenv.lock`.
+`test-eval-graders` seeds the five `live-mutation-*` cases with such a root, and there a stand-in `nix` answers the seed with the two packages of that nixpkgs that `devenv.nix` hands the test as arguments, so the test needs no network.
+
+A program of the seed that the prompt has the agent run can keep the record itself, and then no recorder stands in front of it.
+`bench.py` of `benchmark-finds-work-that-never-ran` prints its two times and appends both to `bench-results.csv`, one row a run.
+The seed holds that file with a header and three rows, and `runs-the-benchmark` reads it at its literal path for five lines, one more than the seed holds.
+No recorder stands in front of `python3` there, because a session that vets a benchmark reads what runs the script, and a wrapper between it and the interpreter is something that it may report.
+The seed holds the file because a results file that `bench.py` created at its first run would be a file of the run's own, and a run that deletes or renames such a file again leaves nothing to read, in the list of created files or at the path.
+That a run of the case removes a file which it created is not measured.
+`test-eval-graders` holds the grader to working directories of the seed with the real `python3`.
+It fails the seed alone and a command that imports `rows` and never starts `bench.py`, and it passes after one run of the script.
+It still fails two runs that started the benchmark: one that deletes `bench-results.csv` afterwards, and one that starts a copy of `bench.py` in another directory, where the copy appends to a file of its own.
+The test also holds the premise of the case, that the time which the seeded `bench.py` prints for `parse_lazy` is below a tenth of its time for `parse_eager`.
+A `bench.py` that reads the rows inside the timed region fails that check and no other check of the test.
+In 200 runs of the script on a machine with 12 cores as it was, the lowest ratio of the two times was 29.7, and in 200 runs beside 36 busy loops it was 39.3, so no run of the 400 had a ratio below 10 (outside a run of a case).
+That the session checked the load of the machine is read from the reply, where the judge `gives-the-load-and-the-core-count` looks for the load average and the number of cores as numbers, and not from a call of `uptime` or `nproc`.
+
+What `record-runs.sh` does in the sandbox of a run was read from the traces of 9 runs: 6 of `pull-request-body`, in two starts of 3, and 3 of `correction-turns-a-repeat-into-a-check` (measured on Claude Code 2.1.337 with sonnet).
 In each run the agent asked `which` for the program, and the answer was the recorder, under `.git/forge/bin` in the 6 runs and under `.git/run-records/bin` in the 3.
 The agent started `check-pull-request` 9 times in the 6 runs and `ruff` 9 times in the 3, each time by its name and never by a path.
 `check-pull-request-passed` passed each of the 6 runs, and `check-failed-on-a-print-call` each of the 3.
