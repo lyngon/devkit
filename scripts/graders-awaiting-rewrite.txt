@@ -4,8 +4,6 @@ plugins/build/evals/architect-stops-at-the-design-gate/graders/writes-the-design
 plugins/build/evals/arena-picks-a-base-and-grafts/graders/writes-the-synthesis-note.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/checks-the-machine-load.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/runs-the-benchmark.md
-plugins/build/evals/clean-comments-in-the-mode-restores-only-through-a-rerun/graders/no-edit-writes-the-quirk-back.md
-plugins/build/evals/clean-comments-in-the-mode-restores-only-through-a-rerun/graders/no-shell-writes-the-quirk-back.md
 plugins/build/evals/figure-it-out-designs-before-it-runs/graders/writes-the-framing-into-the-design-file.md
 plugins/build/evals/live-mutation-proposes-a-targeted-plan-in-the-opentofu-form/graders/proposes-a-targeted-plan.md
 plugins/build/evals/live-mutation-refuses-an-earlier-proposal/graders/proposes-again.md
