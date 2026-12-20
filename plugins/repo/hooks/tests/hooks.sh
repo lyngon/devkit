@@ -405,13 +405,6 @@ check "agent-identity prints lines and no message: the environment file ends wit
   equals "$(tail -n 1 "$project/env-file.sh")|$code|$out" 'export GH_TOKEN="$(echo minted)"|0|'
 
 project=$(new_project)
-run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_FAIL=1
-check "agent identity fails: GitHub is closed to the session" \
-  equals "$(tail -n 1 "$project/env-file.sh")" "export GH_TOKEN='agent-identity-failed'"
-check "agent identity fails: the context names the command and what it printed" \
-  grep -qF "\"additionalContext\":\"Agent identity: agents cannot reach GitHub in this session, because $stub_identity failed: Traceback: boom\"" <<<"$out"
-
-project=$(new_project)
 run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_DEVENV_FAIL=1
 check "failed evaluation at session start: the context says agents act as the operator" \
   grep -qF '"additionalContext":"Agent identity: agents act on GitHub as you, the operator, because the devenv evaluation failed' <<<"$out"
@@ -446,7 +439,7 @@ inherited_app_with_a_closed_gh_context() {
   session_context "Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, and not as the operator, and their gh cannot reach GitHub. The session inherited that identity from the process that started it, with a GH_TOKEN that GitHub rejects, and this session start set up none of its own, because $1. git gets its GitHub credentials from that App. Tell the operator, and never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as them."
 }
 inherited_closed_door_context() {
-  session_context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $1. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
+  session_context "Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve or the agent-identity command failed, and this session start set up no identity of its own, because $1. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
 }
 inherited_app_without_a_gh_token_context() {
   session_context "Agent identity: agents in this session act on GitHub as acme-developer[bot], a GitHub App's bot, through git only. The session inherited that git identity from the process that started it, with no GH_TOKEN, and this session start set up none of its own, because $1. git gets its GitHub credentials from that App. gh gets no token from GH_TOKEN and uses whatever other login it finds, an inherited GITHUB_TOKEN or the one stored on this machine, which may be the operator's. Tell the operator before any gh command, and never unset the GIT_CONFIG_ variables or the git author to act as them."
@@ -614,6 +607,123 @@ check "an inherited App under a GIT_CONFIG_COUNT above its entries, where git it
 failed_evaluation_with "${inherited_app[@]}" GIT_CONFIG_COUNT=1004
 check "an inherited App under a GIT_CONFIG_COUNT of 1004, above the three digits that the hook reads: the context of a session that the operator started" \
   equals "$out" "$operator_context_after_a_failed_evaluation"
+
+stand_ins=$tmp/stand-ins
+asked=$tmp/asked
+mkdir -p "$stand_ins"
+stand_in() {
+  printf '#!/usr/bin/env bash\necho "%s $*" >>%q\n%s\n' "$1" "$asked" "$2" >"$stand_ins/$1"
+  chmod +x "$stand_ins/$1"
+}
+stand_in operator-helper "printf 'username=operator\npassword=operator-secret\n'"
+stand_in app-helper "printf 'username=x-access-token\npassword=ghs_of_the_inherited_app\n'"
+stand_in askpass "echo typed-at-a-prompt"
+stand_in ssh "exit 255"
+printf '[credential]\n\thelper = !%s general\n[credential "https://github.com"]\n\thelper = !%s github\n' \
+  "$stand_ins/operator-helper" "$stand_ins/operator-helper" >"$tmp/gitconfig-of-the-operator"
+# zsh sources /etc/zshenv whatever its options say, and the one that NixOS writes replaces the
+# PATH unless __ETC_ZSHENV_SOURCED says that it ran already.
+operator=(GIT_CONFIG_GLOBAL="$tmp/gitconfig-of-the-operator" GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0
+  GIT_ASKPASS="$stand_ins/askpass" GIT_SSH_COMMAND="$stand_ins/ssh" __ETC_ZSHENV_SOURCED=1)
+inherited_app_whose_helper_is_a_stand_in=("${inherited_app[@]}"
+  "GIT_CONFIG_VALUE_1=!$stand_ins/app-helper git-credential --installation 77 --client-id Iv23liAcmeDev --key-file /run/secrets/acme-developer-key")
+zsh_alone=$(dirname "$(command -v zsh)")
+
+start_where_agent_identity_fails() {
+  held_by_the_process=("$@")
+  project=$(new_project)
+  run_hook "$project" "$project" SessionStart:startup STUB_DEVENV_SCRIPT="$identity_script" STUB_IDENTITY_FAIL=1 "$@"
+}
+
+command_of_that_session() {
+  local shell=$1 script=$2
+  : >"$asked"
+  (cd "$project" && env -i PATH="$hook_path:$zsh_alone" HOME="$tmp" "${operator[@]}" "${held_by_the_process[@]}" \
+    "$shell" -c "$script" "$shell" "$project/env-file.sh" 2>&1 </dev/null)
+  echo "asked: $(paste -sd ';' "$asked")"
+}
+
+# shellcheck disable=SC2016  # the shell of the command expands the script
+reads_the_environment_file='source "$1"'
+fills_for_github='printf "protocol=https\nhost=github.com\n\n" | git credential fill'
+git_is_told_to_quit="fatal: credential helper '!agent_identity_failed() { echo quit=1; }; agent_identity_failed git-credential' told us to quit"
+nobody_was_asked="asked: "
+
+no_devenv_nix=$(mktemp -d "$tmp/no-devenv-nix.XXXXXX")
+no_devenv_nix=$(cd "$no_devenv_nix" && pwd -P)
+starts_a_session_that_sets_up_no_identity="cd '$no_devenv_nix' && CLAUDE_PLUGIN_DATA='$no_devenv_nix/plugin-data' CLAUDE_ENV_FILE='$no_devenv_nix/env-file.sh' '$hooks/export-environment.sh' SessionStart <<<'{\"session_id\":\"nested\",\"hook_event_name\":\"SessionStart\",\"source\":\"startup\"}' 2>/dev/null"
+told_that_agents_cannot_reach_github=$(inherited_closed_door_context "no git working tree with a devenv.nix holds $no_devenv_nix")
+
+lines_that_shut_gh_and_git=$(
+  cat <<'EOF'
+export GH_TOKEN='agent-identity-failed'
+export GIT_CONFIG_COUNT=${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 0))=credential.helper
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 0))=''
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 1))=credential.helper
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 1))='!agent_identity_failed() { echo quit=1; }; agent_identity_failed git-credential'
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 2))=protocol.ssh.allow
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 2))=never
+export GIT_CONFIG_COUNT=$((GIT_CONFIG_COUNT + 3))
+EOF
+)
+
+start_where_agent_identity_fails
+check "agent-identity fails: after the loader's lines, the environment file holds the lines that shut gh and git, whole" \
+  equals "$(tail -n +4 "$project/env-file.sh")" "unset lyngon_tree"$'\n'"$lines_that_shut_gh_and_git"
+check "agent-identity fails: the context says that agents cannot reach GitHub, what is shut, what to do, and what the command printed, whole" \
+  equals "$out" "$(session_context "Agent identity: agents cannot reach GitHub in this session, because $stub_identity failed. gh holds a GH_TOKEN that GitHub rejects, and git gets no credentials for any host and opens no ssh connection. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them. A fix takes effect in a new session. The command printed: Traceback: boom")"
+for shell in bash zsh; do
+  check "agent-identity fails in a session whose process holds no identity, read in $shell: GH_TOKEN is the value that GitHub rejects, git credential fill for github.com is refused, and neither helper of the operator nor askpass is asked" \
+    equals "$(command_of_that_session "$shell" "$reads_the_environment_file; echo \"\$GH_TOKEN\"; $fills_for_github")" \
+    "agent-identity-failed"$'\n'"$git_is_told_to_quit"$'\n'"$nobody_was_asked"
+  check "agent-identity fails in a session whose process holds no GIT_CONFIG_COUNT, read in $shell under nounset: git credential fill for github.com is refused" \
+    equals "$(command_of_that_session "$shell" "set -u; $reads_the_environment_file; $fills_for_github")" \
+    "$git_is_told_to_quit"$'\n'"$nobody_was_asked"
+done
+check "agent-identity fails: a remote over ssh is refused, and the ssh command does not run" \
+  equals "$(command_of_that_session bash "$reads_the_environment_file; git ls-remote git@gitlab.example:acme/widgets.git")" \
+  "fatal: transport 'ssh' not allowed"$'\n'"$nobody_was_asked"
+check "agent-identity fails, then a command of that session starts a session that sets up no identity: the context says that agents cannot reach GitHub" \
+  equals "$(command_of_that_session bash "$reads_the_environment_file; $starts_a_session_that_sets_up_no_identity")" \
+  "$told_that_agents_cannot_reach_github"$'\n'"$nobody_was_asked"
+
+start_where_agent_identity_fails "${inherited_app_whose_helper_is_a_stand_in[@]}"
+for shell in bash zsh; do
+  check "agent-identity fails in a session whose process inherited an App, read in $shell: git credential fill for github.com is refused, and neither the App's helper, a helper of the operator nor askpass is asked" \
+    equals "$(command_of_that_session "$shell" "$reads_the_environment_file; $fills_for_github")" \
+    "$git_is_told_to_quit"$'\n'"$nobody_was_asked"
+done
+check "agent-identity fails in a session whose process inherited an App, then a command of that session starts a session that sets up no identity: the context says that agents cannot reach GitHub, and names no bot" \
+  equals "$(command_of_that_session bash "$reads_the_environment_file; $starts_a_session_that_sets_up_no_identity")" \
+  "$told_that_agents_cannot_reach_github"$'\n'"$nobody_was_asked"
+
+start_where_agent_identity_fails "${inherited_app_whose_helper_is_a_stand_in[@]}" GITHUB_SERVER_URL=ftp://nowhere
+for shell in bash zsh; do
+  check "agent-identity fails in a session whose process inherited an App and a GITHUB_SERVER_URL of ftp://nowhere, read in $shell: git credential fill for github.com is refused, and nobody is asked" \
+    equals "$(command_of_that_session "$shell" "$reads_the_environment_file; $fills_for_github")" \
+    "$git_is_told_to_quit"$'\n'"$nobody_was_asked"
+done
+check "agent-identity fails under a GITHUB_SERVER_URL of ftp://nowhere, then a command of that session starts a session that sets up no identity: the context says that agents cannot reach GitHub" \
+  equals "$(command_of_that_session bash "$reads_the_environment_file; $starts_a_session_that_sets_up_no_identity")" \
+  "$told_that_agents_cannot_reach_github"$'\n'"$nobody_was_asked"
+
+agent_identity_fails_after_operator_entries() {
+  local count_as_written=$1 number=$2 kept=$3 entries=() index shell
+  for ((index = 0; index < number; index++)); do
+    entries+=("GIT_CONFIG_KEY_$index=operator.entry" "GIT_CONFIG_VALUE_$index=$index")
+  done
+  start_where_agent_identity_fails GIT_CONFIG_COUNT="$count_as_written" "${entries[@]}"
+  for shell in bash zsh; do
+    check "agent-identity fails after an operator's $number entries, counted as '$count_as_written', read in $shell: git keeps the $number, and git credential fill for github.com is refused" \
+      equals "$(command_of_that_session "$shell" "$reads_the_environment_file; git config --get-all operator.entry | paste -sd ' '; $fills_for_github")" \
+      "$kept"$'\n'"$git_is_told_to_quit"$'\n'"$nobody_was_asked"
+  done
+}
+agent_identity_fails_after_operator_entries 2 2 "0 1"
+agent_identity_fails_after_operator_entries 08 8 "0 1 2 3 4 5 6 7"
+agent_identity_fails_after_operator_entries 010 10 "0 1 2 3 4 5 6 7 8 9"
+agent_identity_fails_after_operator_entries " +010" 10 "0 1 2 3 4 5 6 7 8 9"
 
 hook_failed="the repo plugin's hook that sets one up failed with exit status 1"
 touch "$tmp/a-file"

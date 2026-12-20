@@ -53,16 +53,22 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   The hook then evaluates the tree the session starts in.
   It exports through `direnv export bash` when direnv has allowed `.envrc`, and otherwise from `devenv direnv-export`, keeping only the variables the devenv shell adds or changes.
   When the environment names the baseline's `agent-identity` command, it also appends the lines that make the session's agents act on GitHub as a GitHub App, and passes the command's message to the session as context; the devkit's `devenv/agent-identity.md` explains the rest.
-  A session start can also write no such line: the command printed none, the environment names no command, the evaluation failed, the hook exported no environment, or the hook died.
+  When that command fails, the hook appends lines of its own in their place, which shut `gh` and git for the session's Bash commands.
+  They set a `GH_TOKEN` that GitHub rejects and add three `GIT_CONFIG_` entries after the ones that the shell of a Bash command already holds: a `credential.helper` without a value, which empties git's list of credential helpers for every host, a `credential.helper` that is a shell function and answers quit, and `protocol.ssh.allow` set to `never`.
+  They name no server, because the command that knows which server is GitHub is the one that failed.
+  So in that session git gets no credentials for any host, GitHub or not, and opens no ssh connection.
+  The context says so, and ends with what the command printed.
+  A session start can also write no line about an identity: the command printed none, the environment names no command, the evaluation failed, the hook exported no environment, or the hook died.
   When it exits, the hook then reads two facts about the session's process, apart.
   The first is the git identity that the process inherited.
-  The hook reads it from the shape of the lines that `agent-identity` writes, also when sessions stack them, and not by git's rule for the helper that it asks.
-  Among the `GIT_CONFIG_` entries below `GIT_CONFIG_COUNT`, it reads those whose key is `credential.<server>.helper`, where the server is `GITHUB_SERVER_URL` without its trailing slashes, or `https://github.com`.
-  It takes the first helper after the last empty entry of that key, which is where those lines put theirs, and takes none where no empty entry of that key precedes a helper.
+  The hook reads it from the shape of the lines that `agent-identity` writes and of the lines that the hook itself writes when that command fails, also when sessions stack them, and not by git's rule for the helper that it asks.
+  Among the `GIT_CONFIG_` entries below `GIT_CONFIG_COUNT`, it reads those whose key is `credential.<server>.helper`, where the server is `GITHUB_SERVER_URL` without its trailing slashes, or `https://github.com`, and those whose key is `credential.helper`, under which the hook's own lines put their helper.
+  It takes the first helper after the last empty entry among them, which is where those lines put theirs, and takes none where no empty entry among them precedes a helper.
   git builds its list of helpers from every key that matches the URL, so variables of another shape can make git ask another helper than the one the hook takes.
   The hook reads the count as git does, in base 10 after spaces, a plus sign and zeros, and reads no count of 1000 or more.
   A helper of the form `!<command> git-credential --installation ...`, under a bot (`<slug>[bot]`) as `GIT_AUTHOR_NAME`, is an App's.
   A helper `!<command> git-credential` without options is one that refuses.
+  The helper of the hook's own lines ends in the word `git-credential` too, so the hook reads it as one that refuses.
   The second fact is `GH_TOKEN`.
   It is rejected when it holds one of the two values that the agent identity writes and that GitHub rejects, `agent-identity-unavailable` and `agent-identity-failed`, it is none when it is unset or empty, and it is another value otherwise.
   The process holds such a helper or a rejected value only when a command of another session started the session, since an identity's lines reach Bash commands and never a session's process.
@@ -90,6 +96,7 @@ So a linked worktree is a tree of its own, and a repository without a `devenv.ni
   That a session gets no line when this hook runs into its timeout is inferred from them, not measured.
   In a session that the operator started, a hook that dies gives no context and keeps its exit status.
   The hook therefore knows the shape of the lines that `agent-identity` writes for an acting App and for a closed door, and the devkit's `devenv/tests/agent-identity.sh` runs the command's real lines through the hook.
+  It also knows the shape of its own lines for a failed command, and `hooks/tests/hooks.sh` starts the hook again from a shell that read them.
   A startup or a resume drops the environments of the session's earlier process, because each one builds on the environment of the process that evaluated it.
   A compaction or `/clear` keeps them.
   It also deletes the environments of every session whose last start is more than a week old.

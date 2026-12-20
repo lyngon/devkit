@@ -120,8 +120,22 @@ Each message names its cause, and the fix takes effect in a new session.
 - **The App holds a permission that its manifest template does not grant**: an owner of the App takes the permission back in the App's settings. To grant it on purpose, change the template in the devkit first.
 - **GitHub could not be reached**, or answered with an error: start a new session once GitHub answers.
 - **`XDG_RUNTIME_DIR` is not set**: start Claude Code from a login session, which sets it.
+- **The `agent-identity` command failed**: the message names the command by its path, says that it failed, and ends with what the command printed.
+  The command fails for a `GITHUB_API_URL` or a `GITHUB_SERVER_URL` that is no http or https URL.
+  The `repo` plugin then shuts `gh` and git for the session's commands.
+  `gh` holds a token that GitHub rejects, and git gets no credentials and opens no ssh connection.
+  That holds for every host, not for GitHub alone, because the command that knows which server is GitHub is the one that failed.
+  A git command that asks for credentials or opens an ssh connection then ends with one of these lines:
+
+  ```text
+  fatal: credential helper '!agent_identity_failed() { echo quit=1; }; agent_identity_failed git-credential' told us to quit
+  fatal: transport 'ssh' not allowed
+  ```
+
+  Fix what the command printed, and start a new session.
 - **The session inherited a `GH_TOKEN` that GitHub rejects**: a command of another session started this one while the `gh` of that session could not reach GitHub.
   With a git credential helper that refuses beside the token, agents cannot reach GitHub at all.
+  Where the `agent-identity` command of the first session failed, git also gets no credentials for any other host and opens no ssh connection.
   With an App's credential helper beside it, git still acts as the App's bot, and only `gh` is closed.
   With no git identity beside it, only `gh` is closed, and git uses your own credentials.
   Fix the first session by its own message, start a new one, and start this session again from there.
@@ -133,6 +147,7 @@ Each message names its cause, and the fix takes effect in a new session.
 - A command you run in the session with `!` runs in the session's shell, so it acts as the App.
 - A session that a command of the session starts, such as a headless `claude` that an agent runs, inherits the session's identity, because an agent that an agent started stays an agent.
   Where its own start resolves an App, that App acts.
+  Where the `agent-identity` command fails at its own start, the `repo` plugin shuts `gh` and git for it whatever it inherited, an App's identity included, as [Fix a session that cannot reach GitHub](#fix-a-session-that-cannot-reach-github) describes.
   Where its own start sets up no identity (a row that says "You" above, a repository without `devenv.nix`, a devenv evaluation that fails, a hook of the `repo` plugin that dies), it keeps what it inherited.
   When it loads the `repo` plugin, its "Agent identity:" line then says what it inherited:
 
@@ -146,6 +161,8 @@ Each message names its cause, and the fix takes effect in a new session.
 
   A session that does not load the plugin gets no such line, and its commands act the same.
   Neither does a session whose hook Claude Code ends at its timeout, as far as three sessions on Claude Code 2.1.337 with a stand-in hook showed.
+- In a session whose `agent-identity` command failed, git gets no credentials for any host and opens no ssh connection, and the same holds in a session that a command of it starts.
+  Where the start of that second session resolves an App, the App acts on GitHub, over https also for an ssh remote there, and git still gets no credentials for any other host and opens no ssh connection.
 - In a session that keeps an inherited App, git still gets a new token from the App whenever it needs one.
   `gh` keeps the token that the session inherited, which nothing renews, so `gh` fails once that token expires.
   Without a `GH_TOKEN`, or with an empty one, `gh` uses an inherited `GITHUB_TOKEN` or the login stored on your machine.

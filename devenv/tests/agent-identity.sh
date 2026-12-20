@@ -269,6 +269,27 @@ check "a session that a command under the App's lines starts, without an identit
 check "the hook of that session start ran to its end, as at a real session start, and left the environment file" \
   test -s "$tmp/session-started-under-exports.sh/environment-file.sh"
 
+tree_whose_devenv_names_the_program=$tmp/a-tree-whose-devenv-names-the-program
+session_where_the_program_fails=$tmp/session-where-the-program-fails
+mkdir -p "$tree_whose_devenv_names_the_program/.git" "$tmp/stand-in-devenv"
+touch "$tree_whose_devenv_names_the_program/devenv.nix"
+printf '#!/usr/bin/env bash\necho "export LYNGON_AGENT_IDENTITY=%s"\n' "$wrapper" >"$tmp/stand-in-devenv/devenv"
+chmod +x "$tmp/stand-in-devenv/devenv"
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+session_start_under_a_server_url_that_the_program_refuses='cd "$tree" && PATH="$stand_in_devenv:$PATH" GITHUB_SERVER_URL=ftp://nowhere "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
+check "a session that a command under the App's lines starts under a GITHUB_SERVER_URL of ftp://nowhere, in a tree whose devenv names the program: the program refuses the URL, and the context of the repo plugin's hook ends with what the program printed" \
+  grep -qF 'agent-identity: GITHUB_SERVER_URL is ftp://nowhere, which is no http or https URL"}}' <<<"$(read_back bash "$tmp/exports.sh" "$session_start_under_a_server_url_that_the_program_refuses" \
+    tree="$tree_whose_devenv_names_the_program" stand_in_devenv="$tmp/stand-in-devenv" session_start_hook="$session_start_hook" \
+    CLAUDE_PLUGIN_DATA="$session_where_the_program_fails/plugin-data" CLAUDE_ENV_FILE="$session_where_the_program_fails/environment-file.sh")"
+for shell in bash zsh; do
+  # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+  check "a command of that session, which holds the App's lines and reads the session's environment file in $shell: git credential fill for github.com is refused" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" 'source "$environment_file"; printf "protocol=https\nhost=github.com\n\n" | git credential fill >/dev/null 2>&1 && echo filled || echo refused' \
+      environment_file="$session_where_the_program_fails/environment-file.sh")" "refused"
+done
+check "the lines that the repo plugin's hook writes when the program fails read the held GIT_CONFIG_COUNT in the line in which the program's own lines read it" \
+  equals "$(grep -m 1 -F GIT_CONFIG_ "$session_where_the_program_fails/environment-file.sh")" "$(grep -m 1 -F GIT_CONFIG_ "$tmp/exports.sh")"
+
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 entries_of_githubs_credential_helper='for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
   key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index

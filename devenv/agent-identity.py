@@ -26,7 +26,10 @@ whose owner owns the repository acts, and otherwise the first in the file.
 A token holding a permission that the template does not grant is refused, and so is a key
 file that anyone but its owner can read. Where a declared App cannot serve, the session
 fails closed: GH_TOKEN holds a value that GitHub rejects, git's credential helper answers
-quit, and the message says why and what to do. It never falls back to the operator's token.
+quit, and the message says why and what to do. That shuts git for the GitHub server. Where
+this command itself fails at a session start, the repo plugin's hook shuts gh the same way
+and git for every host and over ssh, since it cannot tell which server is GitHub. Those two
+cases are the whole promise, and a state that someone has to construct is outside it.
 
 The baseline module builds the command agent-identity from this file and passes the
 template, whether the repository turned agent identity on, and the command's own path.

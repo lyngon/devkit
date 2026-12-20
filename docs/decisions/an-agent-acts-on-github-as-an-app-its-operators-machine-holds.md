@@ -6,7 +6,7 @@ Which bot acts depends on whose agent it is, so the machine declares its Apps an
 Of the declared Apps installed on the repository, the one whose owner owns the repository acts, and otherwise the first in the machine's order.
 A repository may only turn agent identity off.
 When the machine declares no App, the repository turned it off, or `origin` is not on GitHub, the session start sets up no identity, and a session that the operator started keeps the operator's identity and says so.
-When a declared App cannot serve the repository, the session's calls to GitHub fail and never fall back to the operator's token.
+When no declared App can serve the repository, the baseline's `agent-identity` command shuts `gh` and git for the GitHub server, and when that command itself fails, the `repo` plugin's hook shuts `gh`, and shuts git for every host and over ssh.
 Where git has the operator's `user.name` and `user.email`, the baseline's commit hook names the operator in a `Co-authored-by` trailer on every commit that an agent makes as the App.
 A session that a command of another session starts follows a decision of its own, [an-agent-that-an-agent-started-stays-an-agent.md](an-agent-that-an-agent-started-stays-an-agent.md).
 
@@ -21,7 +21,7 @@ A session that a command of another session starts follows a decision of its own
 
 ## Consequences
 
-- The App is not a sandbox. The agent runs as the operator's Unix user and can read the App's key and the operator's own token, so the identity catches honest mistakes and gives provenance, nothing more.
+- The App is not a sandbox. The agent runs as the operator's Unix user and can read the App's key and the operator's own token, so the identity catches honest mistakes and gives provenance, nothing more, and a state that someone has to construct is outside what it promises.
 - A bot cannot be an assignee, so an agent claims an issue through its linked branch.
 - The trailer puts the commit on the operator's contribution calendar, but a repository's contributors list counts authors only and shows the bot.
 - A command the operator runs inside the session with `!` runs in the session's shell, and so acts as the App.
