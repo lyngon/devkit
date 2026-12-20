@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '^(["''])\1\1(?!\1\1\1)\S'
+pattern: '^"""(?!""")\S'
 target: { source: file, path: src/tidewatch/__init__.py }
 ---
