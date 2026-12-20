@@ -366,6 +366,10 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
 
     git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
     the operator's own key, so ssh remotes on GitHub are rewritten to https.
+
+    The entries are numbered after the ones that the shell holds. git reads their count in base 10, after
+    spaces, a plus sign and zeros, where bash reads digits after a zero as octal, so the first line keeps
+    of the count what starts at its first digit that is no zero.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),
@@ -373,12 +377,12 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
         (f"url.{github.server}/.insteadOf", f"git@{github.host}:"),
         (f"url.{github.server}/.insteadOf", f"ssh://git@{github.host}/"),
     ]
-    held = "${GIT_CONFIG_COUNT:-0}"
-    lines: list[str] = []
+    held_count_as_git_reads_it = '${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}'
+    lines = [f"export GIT_CONFIG_COUNT={held_count_as_git_reads_it}"]
     for offset, (key, value) in enumerate(entries):
-        number = f"$(({held} + {offset}))"
+        number = f"$((GIT_CONFIG_COUNT + {offset}))"
         lines += [export(f"GIT_CONFIG_KEY_{number}", key), export(f"GIT_CONFIG_VALUE_{number}", value)]
-    lines.append(f"export GIT_CONFIG_COUNT=$(({held} + {len(entries)}))")
+    lines.append(f"export GIT_CONFIG_COUNT=$((GIT_CONFIG_COUNT + {len(entries)}))")
     return lines
 
 

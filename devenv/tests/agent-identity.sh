@@ -123,15 +123,16 @@ export GIT_AUTHOR_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export GIT_COMMITTER_NAME='acme-developer[bot]'
 export GIT_COMMITTER_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export LYNGON_AGENT_OPERATOR='Ada Operator <ada@example.com>'
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 0))=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 0))=''
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 1))=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 2))=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 2))=git@github.com:
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 3))=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 3))=ssh://git@github.com/
-export GIT_CONFIG_COUNT=\$((\${GIT_CONFIG_COUNT:-0} + 4))
+export GIT_CONFIG_COUNT=\${GIT_CONFIG_COUNT+\${GIT_CONFIG_COUNT#\"\${GIT_CONFIG_COUNT%%[1-9]*}\"}}
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 0))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 0))=''
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 1))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 2))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 2))=git@github.com:
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 3))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 3))=ssh://git@github.com/
+export GIT_CONFIG_COUNT=\$((GIT_CONFIG_COUNT + 4))
 GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\"; export GH_TOKEN=\"\${GH_TOKEN:-agent-identity-unavailable}\""
 check "both installed: the App whose owner owns the repository acts, though declared second" \
   equals "$code|$out" "0|$expected_lines"
@@ -230,6 +231,30 @@ for shell in bash zsh; do
   check "read back in $shell with no token cached and the program gone: the program gives no reason, and GH_TOKEN is the value that GitHub rejects" \
     equals "$(reasons_of_the_program_and_token_with_nothing_cached "$shell")" "0|GH_TOKEN=agent-identity-unavailable"
   mv "$wrapper.gone" "$wrapper"
+done
+
+filled_by_the_identity="protocol=https
+host=github.com
+username=x-access-token
+password=ghs_minted_77"
+git_after_operator_entries() {
+  local shell=$1 count_as_written=$2 entries=() index
+  for ((index = 0; index < $3; index++)); do
+    entries+=("GIT_CONFIG_KEY_$index=operator.entry" "GIT_CONFIG_VALUE_$index=$index")
+  done
+  read_back "$shell" "$tmp/exports.sh" 'git config --get-all operator.entry | paste -sd " "
+printf "protocol=https\nhost=github.com\n\n" | git credential fill' GIT_CONFIG_COUNT="$count_as_written" "${entries[@]}"
+}
+for shell in bash zsh; do
+  check "read back in $shell after an operator's eight entries, counted as 08: git keeps the eight, and asks agent-identity for GitHub's credentials" \
+    equals "$(git_after_operator_entries "$shell" 08 8)" "0 1 2 3 4 5 6 7"$'\n'"$filled_by_the_identity"
+  for ten in 010 " +010"; do
+    check "read back in $shell after an operator's ten entries, counted as '$ten', which git reads as ten: git keeps the ten, and asks agent-identity for GitHub's credentials" \
+      equals "$(git_after_operator_entries "$shell" "$ten" 10)" "0 1 2 3 4 5 6 7 8 9"$'\n'"$filled_by_the_identity"
+  done
+  # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+  check "read back in $shell under nounset, with no GIT_CONFIG_COUNT: git asks agent-identity for GitHub's credentials" \
+    equals "$(read_back "$shell" /dev/null 'set -u; source "$lines"; printf "protocol=https\nhost=github.com\n\n" | git credential fill' lines="$tmp/exports.sh")" "$filled_by_the_identity"
 done
 
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
