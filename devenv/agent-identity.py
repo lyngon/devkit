@@ -291,8 +291,9 @@ def acting_app(github: GitHub, declared: ct.Sequence[DeclaredApp], repository: R
         links = " or ".join(f"{app.name} ({github.server}/apps/{app.slug}/installations/new)" for app in apps)
         reason = (
             f"no App this machine declares is installed on {repository}; its owner {repository.owner} "
-            f"can install {links}, or the repository can set lyngon.agentIdentity.enable = false in devenv.nix "
-            "to let agents act as the operator"
+            f"can install {links}, or the repository can set lyngon.agentIdentity.enable = false in devenv.nix, "
+            "and then the agents of a session that the operator starts act as the operator, "
+            "while a session that a command of another session starts keeps the identity of the session that started it"
         )
         raise IdentityError(reason)
     return acting

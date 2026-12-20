@@ -285,8 +285,8 @@ rm "$stub/$lyngon_id/GET |repos|acme|widgets|installation.json" "$stub/$acme_id/
 run -- session --root "$repo"
 check "none installed: GitHub is closed to the session" \
   equals "$(head -n 1 <<<"$out")" "$closed_first_line"
-check "none installed: the message names each App's install link, the owner and the option" \
-  equals "$err" "$(closed_message "no App this machine declares is installed on acme/widgets; its owner acme can install Lyngon Developer (https://github.com/apps/lyngon-developer/installations/new) or Acme Developer (https://github.com/apps/acme-developer/installations/new), or the repository can set lyngon.agentIdentity.enable = false in devenv.nix to let agents act as the operator")"
+check "none installed: the message names each App's install link, the owner, and the option with what it does for a session that the operator starts and for one that a command of another session starts" \
+  equals "$err" "$(closed_message "no App this machine declares is installed on acme/widgets; its owner acme can install Lyngon Developer (https://github.com/apps/lyngon-developer/installations/new) or Acme Developer (https://github.com/apps/acme-developer/installations/new), or the repository can set lyngon.agentIdentity.enable = false in devenv.nix, and then the agents of a session that the operator starts act as the operator, while a session that a command of another session starts keeps the identity of the session that started it")"
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 check "none installed: git gets no credential, and stops asking" \
   equals "$(printf '%s\n' "$out" >"$tmp/closed.sh" && env -i PATH="$PATH" HOME="$tmp/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
