@@ -331,4 +331,5 @@ Write it as it is, with its two comments: they say why the file is not folded in
 
 Every package named in the interview is created with the `add-package` skill of this plugin, one invocation per package, core libraries first.
 It decides the directory from the kind, creates the manifest with the stack's own initializer, writes `devenv.nix`, `README.md` and, for a package the interview gave an intent of its own, `INTENT.md` and its agent file, and registers the package in its workspace and the root `devenv.yaml`.
+For a Python package whose tests the full check runs, it also writes the first test and the docstring of `__init__.py`.
 The root workspace files are written before the first package of each language; their templates are in `add-package`'s `workspaces.md` reference.

@@ -101,6 +101,11 @@ An app that runs locally adds a process:
 processes."{name}".exec = "cd apps/{name} && uv run {name}";
 ```
 
+## The first test of a Python package
+
+A Python package whose `devenv.nix` holds the test task gets its first test, `tests/test_{import_name}.py`, and a one-line docstring at the top of its `__init__.py`.
+Both are in the `init` skill's `devenv.md` reference, under "Python: the first test".
+
 ## Dockerfile
 
 Only for an app whose deployable is an image.

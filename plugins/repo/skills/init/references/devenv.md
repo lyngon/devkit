@@ -247,6 +247,28 @@ git-hooks.hooks."{name}-basedpyright" = {
 In adopt mode, fix what is cheap, then record the rest with `basedpyright --writebaseline` and commit `.basedpyright/baseline.json`.
 Only errors outside the baseline fail the hook, and basedpyright drops entries from it as they are fixed; nothing is ever added to it by hand.
 
+### Python: the first test
+
+A Python project whose tests the full check runs gets one test when it holds none.
+Such a project is the project at the root when `enterTest` runs pytest, and each package whose `devenv.nix` holds a `{name}:test` task.
+pytest exits with status 5 when it collects no test, and the full check then fails.
+The test is `tests/test_{import_name}.py`, next to the `src/` of the project, where `{import_name}` is the name of the package directory under `src/`:
+
+```python
+import {import_name}
+
+
+def test_the_package_imports() -> None:
+    assert {import_name}.__name__ == "{import_name}"
+```
+
+Write no such test into a project that already holds a test, as when the owner brings the tests or adopt mode finds them.
+
+The `__init__.py` of that package opens with a one-line docstring that says what the package is for, also when the stack's initializer wrote the file.
+Without a docstring, ruff reports `D104` for the package.
+An `__init__.py` that the skill writes holds the docstring and nothing else.
+In the `__init__.py` that `uv init --lib` wrote, the docstring replaces the function `hello`, for which ruff reports `D103`.
+
 ### TypeScript: tsconfig.base.json and eslint.config.js
 
 Written at the repository root when TypeScript is in the stack.
