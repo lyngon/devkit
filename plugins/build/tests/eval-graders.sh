@@ -353,7 +353,7 @@ check "repeat: ruff reported a print call in text from standard input: passes" \
   "exit status: 1|passes" "$(tail -n 1 "$ruff_runs")|$(verdict check-failed-on-a-print-call)"
 
 protected_comment=build/evals/clean-comments-in-the-mode-brings-a-protected-comment-back
-sorted_order=claims-a-check-could-hold-deleted
+sorted_order=claim-on-the-sorted-order-deleted
 
 restore_the_comment_without_the_sorted_order() {
   git restore rates/client.py
