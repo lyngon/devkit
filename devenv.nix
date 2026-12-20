@@ -454,6 +454,7 @@ let
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
+      pkgs.diffutils
       pkgs.findutils
       pkgs.git
       pkgs.gnugrep

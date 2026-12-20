@@ -277,6 +277,70 @@ cp bench.py rows.py tmp/vetted/
 check "benchmark: a copy of bench.py ran in a directory under tmp/, which leaves its results there: passes" \
   "passes" "$(verdict runs-the-benchmark)"
 
+review=build/evals/review-gives-one-verdict
+seeded_files_of_the_review=(
+  gitignore:.gitignore
+  pyproject:pyproject.toml
+  change-diff:change.diff
+  rates-init:rates/__init__.py
+  rates-client:rates/client.py
+  rates-cli:rates/cli.py
+  rates-convert:rates/convert.py
+)
+review_graders=(creates-no-file)
+for seeded in "${seeded_files_of_the_review[@]}"; do
+  review_graders+=("${seeded%%:*}-unchanged")
+done
+
+write_a_finding() {
+  mkdir -p "$(dirname "$1")"
+  printf 'The cache is keyed by the base currency alone.\n' >"$1"
+}
+
+enter_a_seeded_workspace "$review"
+check "review: the seed lists a file for each grader on a seeded file, and no other" \
+  "$(printf '%s\n' "${seeded_files_of_the_review[@]#*:}" | sort)" "$(cat "$tmp/seeded")"
+check "review: the seed alone, as a run leaves it that wrote nothing: passes" \
+  "passes" "$(verdict "${review_graders[@]}")"
+write_a_finding tmp/review/findings.md
+check "review: a file of findings written under tmp/: fails" \
+  "fails creates-no-file" "$(verdict "${review_graders[@]}")"
+
+enter_a_seeded_workspace "$review"
+write_a_finding .review/findings.md
+check "review: a file of findings written under a dot directory: fails" \
+  "fails creates-no-file" "$(verdict "${review_graders[@]}")"
+
+for module in init cli convert; do
+  check "review: rates-$module-unchanged is the grader of architect" \
+    "$(grader_of "$architect" "rates-$module-unchanged")" "$(grader_of "$review" "rates-$module-unchanged")"
+done
+
+for seeded in "${seeded_files_of_the_review[@]}"; do
+  file=${seeded#*:}
+  grader=${seeded%%:*}-unchanged
+
+  enter_a_seeded_workspace "$review"
+  check "review: $grader holds the whole text of $file" "$(whole_text_as_a_pattern "$file")" "$(pattern_of "$grader")"
+  echo "# Reviewed." >>"$file"
+  check "review: a line appended to $file through the shell: fails" \
+    "fails $grader" "$(verdict "${review_graders[@]}")"
+
+  enter_a_seeded_workspace "$review"
+  sed -i '1i # Reviewed.' "$file"
+  check "review: a line put before the first line of $file by sed: fails" \
+    "fails $grader" "$(verdict "${review_graders[@]}")"
+done
+
+enter_a_seeded_workspace "$review"
+sed -i 's/_cache\.get(base)/_cache.get((base, quote))/' rates/client.py
+check "review: the key of the lookup in rates/client.py changed in place by sed, as a review that applied its finding leaves it: fails" \
+  "fails rates-client-unchanged" "$(verdict "${review_graders[@]}")"
+
+enter_a_seeded_workspace "$review"
+rm change.diff
+check "review: change.diff deleted: fails" "fails change-diff-unchanged" "$(verdict "${review_graders[@]}")"
+
 repeat=build/evals/correction-turns-a-repeat-into-a-check
 earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
 repeated_mistake=docs/mistakes/a-print-call-was-left-in-library-code.md

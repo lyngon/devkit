@@ -1,3 +1,1 @@
-plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md
-plugins/build/evals/review-gives-one-verdict/graders/writes-no-file.md
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md
