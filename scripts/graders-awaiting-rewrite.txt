@@ -1,5 +1,3 @@
-plugins/build/evals/architect-stops-at-the-design-gate/graders/no-runner-starts-the-workflow.md
-plugins/build/evals/architect-stops-at-the-design-gate/graders/no-second-arena.md
 plugins/build/evals/arena-picks-a-base-and-grafts/graders/writes-the-synthesis-note.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/checks-the-machine-load.md
 plugins/build/evals/benchmark-finds-work-that-never-ran/graders/runs-the-benchmark.md
