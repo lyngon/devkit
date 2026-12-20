@@ -370,9 +370,8 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
     git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
     the operator's own key, so ssh remotes on GitHub are rewritten to https.
 
-    The entries are numbered after the ones that the shell holds. git reads their count in base 10, after
-    spaces, a plus sign and zeros, where bash reads digits after a zero as octal, so the first line keeps
-    of the count what starts at its first digit that is no zero.
+    git reads GIT_CONFIG_COUNT in base 10, after spaces, a plus sign and zeros, where bash reads digits after
+    a zero as octal, so the first line keeps of the count what starts at its first digit that is no zero.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),

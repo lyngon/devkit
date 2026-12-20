@@ -82,12 +82,12 @@ inherited_git() {
 token_agent_identity_writes_when_it_closes_github=agent-identity-unavailable
 token_this_hook_writes_when_agent_identity_fails=agent-identity-failed
 
-# The lines name no server, because the command that knows which server is GitHub is the one that
-# failed. Their first line keeps of the held count what starts at its first digit that is no zero,
-# which is how git reads the count, as the lines of agent-identity do.
-lines_that_shut_git_when_agent_identity_fails() {
+# shellcheck disable=SC2016  # expanded where the lines run
+held_count_as_git_reads_it='${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}'
+
+lines_that_shut_git_for_every_host_when_agent_identity_fails() {
+  echo "export GIT_CONFIG_COUNT=$held_count_as_git_reads_it"
   cat <<'EOF'
-export GIT_CONFIG_COUNT=${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}
 export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 0))=credential.helper
 export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 0))=''
 export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 1))=credential.helper
@@ -287,7 +287,7 @@ if [[ -n $identity ]]; then
   if identity_lines=$("$identity" session --root "$tree" 2>"$stderr"); then
     message=$(<"$stderr")
   else
-    identity_lines="export GH_TOKEN='$token_this_hook_writes_when_agent_identity_fails'"$'\n'$(lines_that_shut_git_when_agent_identity_fails)
+    identity_lines="export GH_TOKEN='$token_this_hook_writes_when_agent_identity_fails'"$'\n'$(lines_that_shut_git_for_every_host_when_agent_identity_fails)
     message="Agent identity: agents cannot reach GitHub in this session, because $identity failed. gh holds a GH_TOKEN that GitHub rejects, and git gets no credentials for any host and opens no ssh connection. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them. A fix takes effect in a new session. The command printed: $(<"$stderr")"
   fi
   rm -f "$stderr"
