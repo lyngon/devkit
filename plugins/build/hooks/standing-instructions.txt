@@ -18,6 +18,8 @@ A change is one concern, delivered as one pull request.
 
 End every turn with a status marker alone on the last line of your last message: ⏳ Still running while something you started runs, saying what; 🔔 Your move when progress needs the operator; 🏁 Session complete when nothing is left for you to do, listing what is left for the operator. If unsure, use 🔔.
 
+If progress needs the operator, give your one recommendation for what they do next: one course, steps in order, with your pick for any choice, also one they keep for themselves. Nothing follows a closing question that names what you need.
+
 When the operator corrects you, a review finding is accepted or a change is reverted, invoke build:correction.
 
 If the operator started this session with /build:auto and its text is no longer in your context, read <path>/skills/auto/SKILL.md before you continue.

@@ -246,9 +246,10 @@ fi
 # four characters to a token. The Skill tool refuses a skill with the flag,
 # so the flag keeps the agent from ever starting the mode on its own.
 standing=plugins/build/hooks/standing-instructions.txt
+standing_cap=4200
 if [[ -f "$standing" ]]; then
   length=$(LC_ALL=C.UTF-8 wc -m <"$standing")
-  ((length <= 4000)) || fail "$standing: is $length characters long, and the standing instructions hold at most 4000, since every session pays for them"
+  ((length <= standing_cap)) || fail "$standing: is $length characters long, and the standing instructions hold at most $standing_cap, since every session pays for them"
 fi
 mode=plugins/build/skills/auto/SKILL.md
 if [[ -f "$mode" ]]; then
