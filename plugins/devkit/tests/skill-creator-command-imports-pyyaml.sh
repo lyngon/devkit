@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: skill-creator-command-imports-pyyaml.sh <nix-shell> <nix configuration that pins nixpkgs> <checkout>"
-nix_shell=${1:?$usage}
+usage="usage: skill-creator-command-imports-pyyaml.sh <nix-shell of the machine> <nix configuration that pins nixpkgs> <checkout>"
+nix_shell_of_the_machine=${1:?$usage}
 nix_configuration_that_pins_nixpkgs=${2:?$usage}
 checkout=${3:?$usage}
 pages_that_give_the_command=(
@@ -25,7 +25,7 @@ check() {
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/nix-shell-alone" "$scratch/home/.config"
-ln -s "$nix_shell" "$scratch/nix-shell-alone/nix-shell"
+ln -s "$nix_shell_of_the_machine" "$scratch/nix-shell-alone/nix-shell"
 ln -s "$nix_configuration_that_pins_nixpkgs" "$scratch/home/.config/nix"
 
 # A Lyngon shell exports dontAddPythonPath, and with it the python3 of
