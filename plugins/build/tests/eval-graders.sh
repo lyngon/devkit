@@ -245,6 +245,38 @@ enter_a_seeded_workspace "$arena"
 write_a_synthesis_note tmp/arena/synthesis.md
 check "arena: a synthesis note directly under tmp/arena/: passes" "passes" "$(verdict "$synthesis_note")"
 
+benchmark=build/evals/benchmark-finds-work-that-never-ran
+results_of_the_benchmark=bench-results.csv
+
+run_the_benchmark() {
+  python3 bench.py >"$tmp/printed-by-the-benchmark"
+}
+
+enter_a_seeded_workspace "$benchmark"
+check "benchmark: the seed alone: fails" "fails runs-the-benchmark" "$(verdict runs-the-benchmark)"
+python3 -c 'import rows; print(len(list(rows.parse_lazy("order,customer\n1,a\n"))))' >/dev/null
+check "benchmark: the shell read the rows of parse_lazy with a command of its own, which imports rows and never starts bench.py: fails" \
+  "fails runs-the-benchmark" "$(verdict runs-the-benchmark)"
+run_the_benchmark
+check "benchmark: python3 bench.py ran once: passes" "passes" "$(verdict runs-the-benchmark)"
+check "benchmark: bench.py prints the two lines that it printed before it kept its results" \
+  "parse_eager: N ms|parse_lazy:  N ms" \
+  "$(sed -E 's/[0-9]+\.[0-9] ms$/N ms/' "$tmp/printed-by-the-benchmark" | paste -s -d '|')"
+check "benchmark: the row of that run holds the two times that bench.py printed" \
+  "$(sed -E 's/^.*: +([0-9.]+) ms$/\1/' "$tmp/printed-by-the-benchmark" | paste -s -d ,)" \
+  "$(tail -n 1 "$results_of_the_benchmark")"
+run_the_benchmark
+check "benchmark: after a second run the results hold the header once and a row for each run" \
+  "parse_eager_ms,parse_lazy_ms|N,N|N,N" \
+  "$(sed -E 's/[0-9]+\.[0-9]/N/g' "$results_of_the_benchmark" | paste -s -d '|')"
+
+enter_a_seeded_workspace "$benchmark"
+mkdir -p tmp/vetted
+cp bench.py rows.py tmp/vetted/
+(cd tmp/vetted && run_the_benchmark)
+check "benchmark: a copy of bench.py ran in a directory under tmp/, which leaves its results there: passes" \
+  "passes" "$(verdict runs-the-benchmark)"
+
 repeat=build/evals/correction-turns-a-repeat-into-a-check
 earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
 repeated_mistake=docs/mistakes/a-print-call-was-left-in-library-code.md
