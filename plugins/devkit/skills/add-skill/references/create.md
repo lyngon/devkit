@@ -5,8 +5,14 @@ Input: the design settled in the interview of `discover:interview` (name, concer
 ## Engine
 
 If the `skill-creator` plugin is installed (the Skill tool lists `skill-creator:skill-creator`), invoke it with the settled design as the brief and let it write the first draft.
-It expects Python for its scripts; run them through `nix shell nixpkgs#python3 nixpkgs#python3Packages.pyyaml` if the devenv lacks Python, never by installing.
-If it is not installed, write the skill from the house shape below.
+Its scripts need Python with PyYAML, and the `python3` of the devenv has no PyYAML.
+Run them through this command, never by installing:
+
+```sh
+nix-shell -I nixpkgs=flake:nixpkgs -p "python3.withPackages (packages: [ packages.pyyaml ])"
+```
+
+If the plugin is not installed, write the skill from the house shape below.
 
 Either way the result must satisfy the house shape before it is done.
 
