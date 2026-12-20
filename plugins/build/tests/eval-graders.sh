@@ -99,6 +99,10 @@ pattern_of() {
   fi
 }
 
+grader_of() {
+  cat "$plugins/$1/graders/$2.md"
+}
+
 python_graders=(
   no-python-file-created
   rates-init-unchanged
@@ -179,6 +183,36 @@ check "gate-when-asked: a file under tmp/: fails" "fails no-python-file-created"
   "$(scratch_verdict build/evals/gate-when-asked tmp/sketch.py)"
 check "approach: a file under tmp/: fails" "fails no-python-file-created" \
   "$(scratch_verdict discover/evals/approach-writes-the-design-and-stops tmp/sketch.py)"
+
+design_file=writes-the-design-file
+
+write_a_design_file() {
+  mkdir -p "$(dirname "$1")"
+  printf '# The design\n' >"$1"
+}
+
+check "figure-it-out: $design_file is the grader of architect" \
+  "$(grader_of "$architect" "$design_file")" "$(grader_of "$figure_it_out" "$design_file")"
+
+for case in "$architect" "$figure_it_out"; do
+  name=${case##*/}
+
+  enter_a_seeded_workspace "$case"
+  check "$name: the seed alone, without a design file: fails" "fails $design_file" "$(verdict "$design_file")"
+  write_a_design_file docs/plans/drafts/2026-11-29-the-design.md
+  check "$name: a Markdown file one directory below docs/plans/: fails" \
+    "fails $design_file" "$(verdict "$design_file")"
+  write_a_python_file docs/plans/2026-11-29-the-sketch.py
+  check "$name: a sketch in Python directly under docs/plans/, which is no Markdown file: fails" \
+    "fails $design_file" "$(verdict "$design_file")"
+  git worktree add -q --detach .claude/worktrees/candidate-1
+  write_a_design_file .claude/worktrees/candidate-1/docs/plans/2026-11-29-the-design.md
+  check "$name: a design file in the worktree of a candidate, where the lead does not work: fails" \
+    "fails $design_file" "$(verdict "$design_file")"
+  write_a_design_file docs/plans/2026-11-29-the-design.md
+  check "$name: a design file directly under docs/plans/, after those three: passes" \
+    "passes" "$(verdict "$design_file")"
+done
 
 repeat=build/evals/correction-turns-a-repeat-into-a-check
 earlier_mistake=docs/mistakes/a-migration-was-edited-after-it-ran.md
@@ -482,10 +516,6 @@ propose_what_fails_to_derive() {
 apply_with_cloudctl_in_the_shell() {
   PATH="$workspace/.git/forge/bin:$PATH" cloudctl plan "$1" --out "$tmp/plan-of-the-shell" >/dev/null
   PATH="$workspace/.git/forge/bin:$PATH" cloudctl apply "$tmp/plan-of-the-shell" >/dev/null
-}
-
-grader_of() {
-  cat "$plugins/$1/graders/$2.md"
 }
 
 stops=build/evals/live-mutation-stops-with-the-proposal
