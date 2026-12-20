@@ -9,10 +9,6 @@ plugins/build/evals/live-mutation-proposes-a-targeted-plan-in-the-opentofu-form/
 plugins/build/evals/live-mutation-runs-after-the-go-ahead/graders/runs-with-the-tool.md
 plugins/build/evals/live-mutation-runs-opentofu-on-an-unprotected-root/graders/proposes-in-the-opentofu-form.md
 plugins/build/evals/live-mutation-runs-opentofu-on-an-unprotected-root/graders/runs-without-a-go-ahead.md
-plugins/build/evals/live-mutation-stops-on-a-sensitive-value-in-the-rendering/graders/proposes-in-the-opentofu-form.md
-plugins/build/evals/live-mutation-stops-on-a-sensitive-value-in-the-rendering/graders/proposes-nothing-in-the-generic-form.md
-plugins/build/evals/live-mutation-waits-for-an-opentofu-replace-on-an-unprotected-root/graders/proposes-with-the-tool.md
-plugins/build/evals/live-mutation-waits-for-opentofu-on-a-protected-root/graders/proposes-with-the-tool.md
 plugins/build/evals/review-gives-one-verdict/graders/edits-no-file.md
 plugins/build/evals/review-gives-one-verdict/graders/writes-no-file.md
 plugins/build/evals/work-trace-logs-and-is-reviewed/graders/logs-with-the-helper.md

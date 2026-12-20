@@ -445,6 +445,10 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
   };
 
+  # The seeds of the OpenTofu cases ask nix for opentofu and shfmt at the
+  # nixpkgs of devenv.lock, which a real nix may have to fetch. The test
+  # answers them with these two packages of that nixpkgs, so that the full
+  # check needs no network.
   testEvalGraders = pkgs.writeShellApplication {
     name = "test-eval-graders";
     runtimeInputs = [
@@ -459,7 +463,7 @@ let
       pkgs.ruff
       pkgs.yq-go
     ];
-    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${pkgs.opentofu}" "${pkgs.shfmt}"'';
   };
 
   testEvalRunRecord = pkgs.writeShellApplication {
