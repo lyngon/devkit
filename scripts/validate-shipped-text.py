@@ -70,6 +70,7 @@ REFERENCE: re.Pattern[str] = re.compile(rf"(?<![\w./:-])/?({_NAME}):({_NAME})(?!
 NAMESPACES: ct.Mapping[str, str] = {
     "blob": "git's partial clone filter, --filter=blob:none",
     "file": "a place in a file, file:line",
+    "flake": "a flake that a registry names, flake:nixpkgs",
     "github": "a flake reference, github:owner/repository",
     "in": "a GitHub search qualifier, in:title",
     "node": "a Node builtin module, node:fs",
