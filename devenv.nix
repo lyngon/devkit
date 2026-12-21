@@ -240,6 +240,18 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/repo/tests/package-test-runs-in-the-full-check-only.sh" "$@" "${config.devenv.root}/devenv.lock"'';
   };
+  testPythonTemplatesPassTheFullCheck = pkgs.writeShellApplication {
+    name = "test-python-templates-pass-the-full-check";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.gawk
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+    ];
+    text = ''exec "${config.devenv.root}/plugins/repo/tests/python-templates-pass-the-full-check.sh" "$@" "${config.devenv.root}/devenv.lock" "${config.devenv.root}/devenv"'';
+  };
   testStructureChecksTheCommit = pkgs.writeShellApplication {
     name = "test-structure-checks-the-commit";
     runtimeInputs = [
@@ -636,6 +648,7 @@ in
     declared_tools_only ${lib.getExe testMcpFileFollowsItsOption} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testFullCheckShowsWhatPassed} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testPackageTestRunsInTheFullCheckOnly} "$(command -v devenv)"
+    declared_tools_only ${lib.getExe testPythonTemplatesPassTheFullCheck} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testStructureChecksTheCommit} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testHooksRunAfterTheShellSetup} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testShellKeepsPythonModulesOffPythonpath} "$(command -v devenv)"

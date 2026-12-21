@@ -73,6 +73,8 @@ Add the `secretspec` section when the repository needs secrets (see below).
   git-hooks.hooks = {
     ruff-format.enable = true;
     ruff.enable = true;
+    # ruff.toml names the rule CPY001, and typos reads its prefix as a misspelling.
+    typos.settings.ignored-words = [ "CPY" ];
   };
 
   packages = [ pkgs.jq ];
@@ -163,12 +165,15 @@ A stack outside this table gets `languages.<name>.enable = true` when devenv has
 Written at the repository root when Python is in the stack.
 It selects every stable rule; each ignore carries its reason.
 `target-version` comes from `requires-python` in the root `pyproject.toml`.
+The file ignores the rule `CPY001`, and the baseline's typos hook reads the prefix `CPY` as a misspelling.
+So the root `devenv.nix` of a repository with this file gives typos that word, as the [template above](#devenvnix) does.
 
 ```toml
 [lint]
 select = ["ALL"]
 ignore = [
   "COM812",  # conflicts with the formatter
+  "CPY001",  # files carry no copyright notice; a LICENSE at the root, when there is one, covers them
   "D105",    # magic methods document themselves
   "D107",    # the class docstring covers __init__
   "D203",    # D211 is kept: no blank line before a class docstring
