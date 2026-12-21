@@ -49,7 +49,9 @@ context() {
 # of another session started this session.
 inherited_git() {
   local server=${GITHUB_SERVER_URL:-https://github.com} count index key value emptied="" asked_first=""
+  local helper_key_agent_identity_writes helper_key_this_hook_writes_when_agent_identity_fails=credential.helper
   while [[ $server == */ ]]; do server=${server%/}; done
+  helper_key_agent_identity_writes=credential.$server.helper
   # bash evaluates a count in arithmetic as an expression: a word there ends the hook, a subscript
   # runs a command, and digits after a zero are octal. git reads the count in base 10, after
   # spaces, a plus sign and zeros.
@@ -57,7 +59,7 @@ inherited_git() {
     count=${BASH_REMATCH[1]}
     for ((index = 0; index < count; index++)); do
       key=GIT_CONFIG_KEY_$index value=GIT_CONFIG_VALUE_$index
-      [[ ${!key-} == "credential.$server.helper" ]] || continue
+      [[ ${!key-} == "$helper_key_agent_identity_writes" || ${!key-} == "$helper_key_this_hook_writes_when_agent_identity_fails" ]] || continue
       # git empties its list of helpers at an entry without a value and takes the first answer of
       # the helpers after it (gitcredentials(7)). Without such an entry, the helpers of the
       # operator's own configuration come first.
@@ -79,6 +81,22 @@ inherited_git() {
 
 token_agent_identity_writes_when_it_closes_github=agent-identity-unavailable
 token_this_hook_writes_when_agent_identity_fails=agent-identity-failed
+
+# shellcheck disable=SC2016  # expanded where the lines run
+held_count_as_git_reads_it='${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}'
+
+lines_that_shut_git_for_every_host_when_agent_identity_fails() {
+  echo "export GIT_CONFIG_COUNT=$held_count_as_git_reads_it"
+  cat <<'EOF'
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 0))=credential.helper
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 0))=''
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 1))=credential.helper
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 1))='!agent_identity_failed() { echo quit=1; }; agent_identity_failed git-credential'
+export GIT_CONFIG_KEY_$((GIT_CONFIG_COUNT + 2))=protocol.ssh.allow
+export GIT_CONFIG_VALUE_$((GIT_CONFIG_COUNT + 2))=never
+export GIT_CONFIG_COUNT=$((GIT_CONFIG_COUNT + 3))
+EOF
+}
 
 inherited_gh() {
   case ${GH_TOKEN-} in
@@ -118,7 +136,7 @@ tell_the_session_who_acts() {
         line="Agent identity: agents in this session act on GitHub as ${git#app }, a GitHub App's bot, through git only. The session inherited that git identity from the process that started it, with no GH_TOKEN, and this session start set up none of its own, because $why_no_identity. git gets its GitHub credentials from that App. gh gets no token from GH_TOKEN and uses whatever other login it finds, an inherited GITHUB_TOKEN or the one stored on this machine, which may be the operator's. Tell the operator before any gh command, and never unset the GIT_CONFIG_ variables or the git author to act as them."
         ;;
       "refused rejected")
-        line="Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
+        line="Agent identity: agents cannot reach GitHub in this session. The session inherited a GH_TOKEN that GitHub rejects and a git credential helper that refuses from the process that started it, where a declared App could not serve or the agent-identity command failed, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them."
         ;;
       "nothing rejected")
         line="Agent identity: gh cannot reach GitHub in this session, and git uses the operator's own credentials. The session inherited a GH_TOKEN that GitHub rejects, and no git identity, from the process that started it, and this session start set up no identity of its own, because $why_no_identity. Tell the operator, and never unset GH_TOKEN to act as them."
@@ -269,8 +287,8 @@ if [[ -n $identity ]]; then
   if identity_lines=$("$identity" session --root "$tree" 2>"$stderr"); then
     message=$(<"$stderr")
   else
-    identity_lines="export GH_TOKEN='$token_this_hook_writes_when_agent_identity_fails'"
-    message="Agent identity: agents cannot reach GitHub in this session, because $identity failed: $(<"$stderr")"
+    identity_lines="export GH_TOKEN='$token_this_hook_writes_when_agent_identity_fails'"$'\n'$(lines_that_shut_git_for_every_host_when_agent_identity_fails)
+    message="Agent identity: agents cannot reach GitHub in this session, because $identity failed. gh holds a GH_TOKEN that GitHub rejects, and git gets no credentials for any host and opens no ssh connection. Tell the operator, and never unset GH_TOKEN or the GIT_CONFIG_ variables to act as them. A fix takes effect in a new session. The command printed: $(<"$stderr")"
   fi
   rm -f "$stderr"
 fi
