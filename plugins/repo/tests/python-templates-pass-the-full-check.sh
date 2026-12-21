@@ -4,6 +4,7 @@ set -euo pipefail
 devenv=$1
 devenv_lock=$2
 baseline_directory=$3
+python_with_pytest=$4
 reference=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/skills/init/references/devenv.md
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -70,11 +71,16 @@ template_under '### Python: ruff.toml' toml >"$repo/ruff.toml"
 
 EOF
   template_under '### devenv.nix' nix | sed -n '/^  git-hooks\.hooks = {$/,/^  };$/p'
-  echo '}'
+  cat <<EOF
+
+  enterTest = "PYTHONPATH=src $python_with_pytest -m pytest";
+}
+EOF
 } >"$repo/devenv.nix"
 
-mkdir -p "$repo/src/fixture"
+mkdir -p "$repo/src/fixture" "$repo/tests"
 echo '"""Stand in for the first module of a repository."""' >"$repo/src/fixture/__init__.py"
+template_under '### Python: the first test' python | sed 's/{import_name}/fixture/g' >"$repo/tests/test_fixture.py"
 git -C "$repo" add --all
 
 status=0
@@ -86,8 +92,10 @@ else
   echo "FAIL: the full check of a repository with the Python templates exits 0: it exited $status"
   failures=$((failures + 1))
 fi
-expect "ruff passed the module under the ruff.toml of the reference" 'ruff\.+Passed'
+expect "ruff passed the module and the first test under the ruff.toml of the reference" 'ruff\.+Passed'
+expect "ruff-format passed the module and the first test of the reference" 'ruff-format\.+Passed'
 expect "typos passed the ruff.toml of the reference" 'typos\.+Passed'
+expect "pytest ran the first test of the reference and nothing else, and the test passed" ' 1 passed'
 
 if ((failures > 0)); then
   echo "the output of the full check:" && echo "  ${output//$'\n'/$'\n'  }"

@@ -25,7 +25,7 @@ The workflow comes with the settings, which enable `all` and each of its members
 ## When not to use
 
 - Adding a single file (a decision record, a hook) to a repository that already follows the baseline. Edit it directly.
-- Anything unrelated to repository structure. The skill does not write application code.
+- Anything unrelated to repository structure. The skill writes no application code beyond the first test of a Python project and the docstring of its package.
 
 ## Workflow
 
@@ -100,6 +100,7 @@ The baseline:
 
 - `devenv.yaml`, `devenv.nix`, `.envrc`, `.vscode/extensions.json`.
 - `ruff.toml` and `[tool.basedpyright]` in the root `pyproject.toml` when Python is in the stack.
+- The first test and the docstring of `__init__.py`, for a Python project at the root whose tests the full check runs.
 - `tsconfig.base.json`, `eslint.config.js`, and their dev dependencies in the root `package.json`, when TypeScript is in the stack.
 - `secretspec.toml` and the `secretspec` section in `devenv.yaml` when the repository needs secrets.
 - Services (`services.*` in devenv) only when the user confirmed each one by name.
@@ -140,7 +141,7 @@ In adopt mode the work is on the branch step 5 created, or on the feature branch
 Commit by concern, in an order in which each commit passes the hooks, and put two concerns in one commit when neither passes alone:
 
 1. `docs: adopt the Lyngon documents`: `INTENT.md`, the agent files, the rule files, `README.md`, `CONCEPTS.md`, the decision records, `docs/`, `.gitignore` and `.claude/settings.json`, together with the removal of an old `CLAUDE.md`, `AGENTS.md` and `docs/adr/`.
-2. `build: import the Lyngon baseline`: the devenv files, the linter configurations and `secretspec.toml`.
+2. `build: import the Lyngon baseline`: the devenv files, the linter configurations, the first test of a Python project and `secretspec.toml`.
 3. `ci: run the full check and the pull request check in CI`: both workflows.
 4. `build: adopt the Lyngon structure`, only when the repository adopts it: the root workspace files; then one `feat(<name>): add <kind> <name>` per package.
 
