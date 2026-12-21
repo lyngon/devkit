@@ -123,16 +123,17 @@ export GIT_AUTHOR_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export GIT_COMMITTER_NAME='acme-developer[bot]'
 export GIT_COMMITTER_EMAIL='4242+acme-developer[bot]@users.noreply.github.com'
 export LYNGON_AGENT_OPERATOR='Ada Operator <ada@example.com>'
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 0))=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 0))=''
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 1))=credential.https://github.com.helper
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 2))=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 2))=git@github.com:
-export GIT_CONFIG_KEY_\$((\${GIT_CONFIG_COUNT:-0} + 3))=url.https://github.com/.insteadOf
-export GIT_CONFIG_VALUE_\$((\${GIT_CONFIG_COUNT:-0} + 3))=ssh://git@github.com/
-export GIT_CONFIG_COUNT=\$((\${GIT_CONFIG_COUNT:-0} + 4))
-export GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\""
+export GIT_CONFIG_COUNT=\${GIT_CONFIG_COUNT+\${GIT_CONFIG_COUNT#\"\${GIT_CONFIG_COUNT%%[1-9]*}\"}}
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 0))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 0))=''
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 1))=credential.https://github.com.helper
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 1))='!$wrapper git-credential --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem'
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 2))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 2))=git@github.com:
+export GIT_CONFIG_KEY_\$((GIT_CONFIG_COUNT + 3))=url.https://github.com/.insteadOf
+export GIT_CONFIG_VALUE_\$((GIT_CONFIG_COUNT + 3))=ssh://git@github.com/
+export GIT_CONFIG_COUNT=\$((GIT_CONFIG_COUNT + 4))
+GH_TOKEN=\"\$($python $here/agent_token.py --installation 77 -- $wrapper token --installation 77 --client-id $acme_id --key-file $tmp/keys/$acme_id.pem)\"; export GH_TOKEN=\"\${GH_TOKEN:-agent-identity-unavailable}\""
 check "both installed: the App whose owner owns the repository acts, though declared second" \
   equals "$code|$out" "0|$expected_lines"
 check "both installed: the message names the bot and the operator as co-author" \
@@ -142,14 +143,22 @@ cat "$tmp/exports.sh" "$tmp/exports.sh" >"$tmp/exports-twice.sh"
 
 # zsh sources /etc/zshenv whatever its options say, and the one that NixOS writes replaces the
 # PATH unless __ETC_ZSHENV_SOURCED says that it ran already.
+# bash runs ~/.bashrc, and a system bashrc where it is built with one, before a command string
+# when its standard input is a network connection (bash(1), INVOCATION).
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 read_back() {
   local shell=$1 lines=$2 script=$3
   shift 3
   env -i PATH="$PATH" HOME="$tmp/home" XDG_RUNTIME_DIR="$session_runtime" GITHUB_API_URL=http://127.0.0.1:9 \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 __ETC_ZSHENV_SOURCED=1 "$@" \
-    "$shell" -c 'source "$1"; cd "$2"; eval "$3"' "$shell" "$lines" "$repo" "$script" 2>&1
+    "$shell" -c 'source "$1"; cd "$2"; eval "$3"' "$shell" "$lines" "$repo" "$script" </dev/null 2>&1
 }
+
+mkdir "$tmp/home-with-a-bashrc"
+echo 'echo "bash read ~/.bashrc"' >"$tmp/home-with-a-bashrc/.bashrc"
+a_connection_to_the_stub=/dev/tcp/127.0.0.1/${api##*:}
+check "read back in bash with a socket as standard input: bash reads no ~/.bashrc, as with any other input" \
+  equals "$(read_back bash /dev/null 'echo "the script ran"' HOME="$tmp/home-with-a-bashrc" <"$a_connection_to_the_stub")" "the script ran"
 
 operator_entries=(GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=core.excludesFile GIT_CONFIG_VALUE_0=/operator/ignore
   GIT_CONFIG_KEY_1=init.defaultBranch GIT_CONFIG_VALUE_1=trunk)
@@ -208,6 +217,46 @@ for shell in bash zsh; do
     "$operator_alone|password=ghs_minted_77"
 done
 
+nothing_cached=$(mktemp -d "$tmp/runtime.XXXXXX")
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+reasons_of_the_program_and_token_with_nothing_cached() {
+  local printed
+  printed=$(read_back "$1" "$tmp/exports.sh" 'printf "\nGH_TOKEN=%s" "$GH_TOKEN"' XDG_RUNTIME_DIR="$nothing_cached")
+  echo "$(grep -c "^agent-identity: agents cannot reach GitHub, because GitHub could not be reached" <<<"$printed")|$(tail -n 1 <<<"$printed")"
+}
+for shell in bash zsh; do
+  check "read back in $shell with no token cached and GitHub out of reach: the program says why, and GH_TOKEN is the value that GitHub rejects, once" \
+    equals "$(reasons_of_the_program_and_token_with_nothing_cached "$shell")" "1|GH_TOKEN=agent-identity-unavailable"
+  mv "$wrapper" "$wrapper.gone"
+  check "read back in $shell with no token cached and the program gone: the program gives no reason, and GH_TOKEN is the value that GitHub rejects" \
+    equals "$(reasons_of_the_program_and_token_with_nothing_cached "$shell")" "0|GH_TOKEN=agent-identity-unavailable"
+  mv "$wrapper.gone" "$wrapper"
+done
+
+filled_by_the_identity="protocol=https
+host=github.com
+username=x-access-token
+password=ghs_minted_77"
+git_after_operator_entries() {
+  local shell=$1 count_as_written=$2 entries=() index
+  for ((index = 0; index < $3; index++)); do
+    entries+=("GIT_CONFIG_KEY_$index=operator.entry" "GIT_CONFIG_VALUE_$index=$index")
+  done
+  read_back "$shell" "$tmp/exports.sh" 'git config --get-all operator.entry | paste -sd " "
+printf "protocol=https\nhost=github.com\n\n" | git credential fill' GIT_CONFIG_COUNT="$count_as_written" "${entries[@]}"
+}
+for shell in bash zsh; do
+  check "read back in $shell after an operator's eight entries, counted as 08: git keeps the eight, and asks agent-identity for GitHub's credentials" \
+    equals "$(git_after_operator_entries "$shell" 08 8)" "0 1 2 3 4 5 6 7"$'\n'"$filled_by_the_identity"
+  for ten in 010 " +010"; do
+    check "read back in $shell after an operator's ten entries, counted as '$ten', which git reads as ten: git keeps the ten, and asks agent-identity for GitHub's credentials" \
+      equals "$(git_after_operator_entries "$shell" "$ten" 10)" "0 1 2 3 4 5 6 7 8 9"$'\n'"$filled_by_the_identity"
+  done
+  # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+  check "read back in $shell under nounset, with no GIT_CONFIG_COUNT: git asks agent-identity for GitHub's credentials" \
+    equals "$(read_back "$shell" /dev/null 'set -u; source "$lines"; printf "protocol=https\nhost=github.com\n\n" | git credential fill' lines="$tmp/exports.sh")" "$filled_by_the_identity"
+done
+
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 session_start_in_a_repository_without_devenv_nix='"$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
 context_of_a_session_started_under() {
@@ -219,6 +268,27 @@ check "a session that a command under the App's lines starts, without an identit
   grep -qF "act on GitHub as acme-developer[bot]" <<<"$(context_of_a_session_started_under "$tmp/exports.sh")"
 check "the hook of that session start ran to its end, as at a real session start, and left the environment file" \
   test -s "$tmp/session-started-under-exports.sh/environment-file.sh"
+
+tree_whose_devenv_names_the_program=$tmp/a-tree-whose-devenv-names-the-program
+session_where_the_program_fails=$tmp/session-where-the-program-fails
+mkdir -p "$tree_whose_devenv_names_the_program/.git" "$tmp/stand-in-devenv"
+touch "$tree_whose_devenv_names_the_program/devenv.nix"
+printf '#!/usr/bin/env bash\necho "export LYNGON_AGENT_IDENTITY=%s"\n' "$wrapper" >"$tmp/stand-in-devenv/devenv"
+chmod +x "$tmp/stand-in-devenv/devenv"
+# shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+session_start_under_a_server_url_that_the_program_refuses='cd "$tree" && PATH="$stand_in_devenv:$PATH" GITHUB_SERVER_URL=ftp://nowhere "$session_start_hook" SessionStart <<<"{\"session_id\":\"nested\"}" 2>/dev/null'
+check "a session that a command under the App's lines starts under a GITHUB_SERVER_URL of ftp://nowhere, in a tree whose devenv names the program: the program refuses the URL, and the context of the repo plugin's hook ends with what the program printed" \
+  grep -qF 'agent-identity: GITHUB_SERVER_URL is ftp://nowhere, which is no http or https URL"}}' <<<"$(read_back bash "$tmp/exports.sh" "$session_start_under_a_server_url_that_the_program_refuses" \
+    tree="$tree_whose_devenv_names_the_program" stand_in_devenv="$tmp/stand-in-devenv" session_start_hook="$session_start_hook" \
+    CLAUDE_PLUGIN_DATA="$session_where_the_program_fails/plugin-data" CLAUDE_ENV_FILE="$session_where_the_program_fails/environment-file.sh")"
+for shell in bash zsh; do
+  # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
+  check "a command of that session, which holds the App's lines and reads the session's environment file in $shell: git credential fill for github.com is refused" \
+    equals "$(read_back "$shell" "$tmp/exports.sh" 'source "$environment_file"; printf "protocol=https\nhost=github.com\n\n" | git credential fill >/dev/null 2>&1 && echo filled || echo refused' \
+      environment_file="$session_where_the_program_fails/environment-file.sh")" "refused"
+done
+check "the lines that the repo plugin's hook writes when the program fails read the held GIT_CONFIG_COUNT in the line in which the program's own lines read it" \
+  equals "$(grep -m 1 -F GIT_CONFIG_ "$session_where_the_program_fails/environment-file.sh")" "$(grep -m 1 -F GIT_CONFIG_ "$tmp/exports.sh")"
 
 # shellcheck disable=SC2016  # the shell that reads the lines back expands the script
 entries_of_githubs_credential_helper='for ((index = 0; index < GIT_CONFIG_COUNT; index++)); do
@@ -277,8 +347,8 @@ rm "$stub/$lyngon_id/GET |repos|acme|widgets|installation.json" "$stub/$acme_id/
 run -- session --root "$repo"
 check "none installed: GitHub is closed to the session" \
   equals "$(head -n 1 <<<"$out")" "$closed_first_line"
-check "none installed: the message names each App's install link, the owner and the option" \
-  equals "$err" "$(closed_message "no App this machine declares is installed on acme/widgets; its owner acme can install Lyngon Developer (https://github.com/apps/lyngon-developer/installations/new) or Acme Developer (https://github.com/apps/acme-developer/installations/new), or the repository can set lyngon.agentIdentity.enable = false in devenv.nix to let agents act as the operator")"
+check "none installed: the message names each App's install link, the owner, and the option with what it does for a session that the operator starts and for one that a command of another session starts" \
+  equals "$err" "$(closed_message "no App this machine declares is installed on acme/widgets; its owner acme can install Lyngon Developer (https://github.com/apps/lyngon-developer/installations/new) or Acme Developer (https://github.com/apps/acme-developer/installations/new), or the repository can set lyngon.agentIdentity.enable = false in devenv.nix, and then the agents of a session that the operator starts act as the operator, while a session that a command of another session starts keeps the identity of the session that started it")"
 # shellcheck disable=SC2016  # the inner shell expands the single-quoted script
 check "none installed: git gets no credential, and stops asking" \
   equals "$(printf '%s\n' "$out" >"$tmp/closed.sh" && env -i PATH="$PATH" HOME="$tmp/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \

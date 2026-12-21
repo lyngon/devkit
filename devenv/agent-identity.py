@@ -26,7 +26,10 @@ whose owner owns the repository acts, and otherwise the first in the file.
 A token holding a permission that the template does not grant is refused, and so is a key
 file that anyone but its owner can read. Where a declared App cannot serve, the session
 fails closed: GH_TOKEN holds a value that GitHub rejects, git's credential helper answers
-quit, and the message says why and what to do. It never falls back to the operator's token.
+quit, and the message says why and what to do. That shuts git for the GitHub server. Where
+this command itself fails at a session start, the repo plugin's hook shuts gh the same way
+and git for every host and over ssh, since it cannot tell which server is GitHub. Those two
+cases are the whole promise, and a state that someone has to construct is outside it.
 
 The baseline module builds the command agent-identity from this file and passes the
 template, whether the repository turned agent identity on, and the command's own path.
@@ -291,8 +294,9 @@ def acting_app(github: GitHub, declared: ct.Sequence[DeclaredApp], repository: R
         links = " or ".join(f"{app.name} ({github.server}/apps/{app.slug}/installations/new)" for app in apps)
         reason = (
             f"no App this machine declares is installed on {repository}; its owner {repository.owner} "
-            f"can install {links}, or the repository can set lyngon.agentIdentity.enable = false in devenv.nix "
-            "to let agents act as the operator"
+            f"can install {links}, or the repository can set lyngon.agentIdentity.enable = false in devenv.nix, "
+            "and then the agents of a session that the operator starts act as the operator, "
+            "while a session that a command of another session starts keeps the identity of the session that started it"
         )
         raise IdentityError(reason)
     return acting
@@ -365,6 +369,9 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
 
     git asks every helper in its list, so the list is emptied first, and a push over ssh would go out with
     the operator's own key, so ssh remotes on GitHub are rewritten to https.
+
+    git reads GIT_CONFIG_COUNT in base 10, after spaces, a plus sign and zeros, where bash reads digits after
+    a zero as octal, so the first line keeps of the count what starts at its first digit that is no zero.
     """
     entries = [
         (f"credential.{github.server}.helper", ""),
@@ -372,12 +379,12 @@ def git_config(github: GitHub, helper: list[str]) -> list[str]:
         (f"url.{github.server}/.insteadOf", f"git@{github.host}:"),
         (f"url.{github.server}/.insteadOf", f"ssh://git@{github.host}/"),
     ]
-    held = "${GIT_CONFIG_COUNT:-0}"
-    lines: list[str] = []
+    held_count_as_git_reads_it = '${GIT_CONFIG_COUNT+${GIT_CONFIG_COUNT#"${GIT_CONFIG_COUNT%%[1-9]*}"}}'
+    lines = [f"export GIT_CONFIG_COUNT={held_count_as_git_reads_it}"]
     for offset, (key, value) in enumerate(entries):
-        number = f"$(({held} + {offset}))"
+        number = f"$((GIT_CONFIG_COUNT + {offset}))"
         lines += [export(f"GIT_CONFIG_KEY_{number}", key), export(f"GIT_CONFIG_VALUE_{number}", value)]
-    lines.append(f"export GIT_CONFIG_COUNT=$(({held} + {len(entries)}))")
+    lines.append(f"export GIT_CONFIG_COUNT=$((GIT_CONFIG_COUNT + {len(entries)}))")
     return lines
 
 
@@ -437,7 +444,7 @@ def session(github: GitHub, settings: Settings, root: pathlib.Path, now: float) 
     lines += git_config(github, [settings.program, "git-credential", *options])
     fast = [sys.executable, str(pathlib.Path(__file__).with_name("agent_token.py"))]
     fast += ["--installation", str(acting.installation_id), "--", settings.program, "token", *options]
-    lines.append(f'export GH_TOKEN="$({shlex.join(fast)})"')
+    lines.append(f'GH_TOKEN="$({shlex.join(fast)})"; export GH_TOKEN="${{GH_TOKEN:-{GITHUB_REJECTS}}}"')
     message = (
         f"Agent identity: agents in this session act on GitHub as {bot}, the App {acting.app.name}, {credit}. "
         "Never unset GH_TOKEN, the GIT_CONFIG_ variables or the git author to act as the operator."
