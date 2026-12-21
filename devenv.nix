@@ -445,11 +445,16 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
   };
 
+  whatTheEvalSeedsGetFromNixWithoutNetwork = {
+    opentofu = pkgs.opentofu;
+    shfmt = pkgs.shfmt;
+  };
   testEvalGraders = pkgs.writeShellApplication {
     name = "test-eval-graders";
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
+      pkgs.diffutils
       pkgs.findutils
       pkgs.git
       pkgs.gnugrep
@@ -459,7 +464,7 @@ let
       pkgs.ruff
       pkgs.yq-go
     ];
-    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@"'';
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
   };
 
   testEvalRunRecord = pkgs.writeShellApplication {
