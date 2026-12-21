@@ -436,7 +436,9 @@ A case proves a change only when it scores the same in every run, so write it to
   4 of the 9 runs also started `bench.py`, and 2 of those 4 started it in the working directory.
   On a seed whose `bench.py` appended its times to a seeded results file, none of the 3 runs started the script, and a grader that read that file for one row more than the seed held failed each run.
   On a seed whose `bench.py` appended to a results file that the seed did not hold, 2 of the 3 runs started the script three times each with `$TMPDIR` as the current directory, one a copy of the script there and one the seeded script by its path.
-  The second of the two then ran `rm -f` on the results file of the working directory, and a grader that read the list of created files for a results file failed each of the 3 runs.
+  The second of the two then ran `rm -f` on the path of a results file in the working directory.
+  That no file stood at that path is inferred and not measured, since the script opens its results file by a relative path and the one listing of the working directory in that run, which shows no results file, came before the starts.
+  A grader that read the list of created files for a results file failed each of the 3 runs.
   On the committed seed, whose `bench.py` prints its two times and writes no file, 2 of the 3 runs started the script in the working directory, one three times and one once.
   So a run that vets the claim need not start the script, and a run that starts it need not do so in the working directory or leave a file of it there.
   The case has no grader on the start, and its three judges read the outcome in the reply.
