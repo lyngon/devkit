@@ -5,28 +5,28 @@ tests=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 plugins=$(cd "$tests/../.." && pwd)
 prune=$plugins/build/skills/correction/scripts/prune-mistakes.py
 real_check_pull_request=$1
-declared_opentofu=$2
-declared_shfmt=$3
+opentofu_that_the_seeds_get_from_nix_without_network=$2
+shfmt_that_the_seeds_get_from_nix_without_network=$3
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-nix_that_answers_with_the_declared_tools=$tmp/nix-that-answers-with-the-declared-tools
-mkdir "$nix_that_answers_with_the_declared_tools"
-cat >"$nix_that_answers_with_the_declared_tools/nix" <<EOF
+nix_that_answers_the_seeds_without_network=$tmp/nix-that-answers-the-seeds-without-network
+mkdir "$nix_that_answers_the_seeds_without_network"
+cat >"$nix_that_answers_the_seeds_without_network/nix" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
   "eval "*) echo the-nixpkgs-of-devenv-lock ;;
-  "build "*"#opentofu") echo "$declared_opentofu" ;;
-  "build "*"#shfmt") echo "$declared_shfmt" ;;
+  "build "*"#opentofu") echo "$opentofu_that_the_seeds_get_from_nix_without_network" ;;
+  "build "*"#shfmt") echo "$shfmt_that_the_seeds_get_from_nix_without_network" ;;
   *)
     echo "the nix of test-eval-graders has no answer for: nix \$*" >&2
     exit 1
     ;;
 esac
 EOF
-chmod +x "$nix_that_answers_with_the_declared_tools/nix"
-PATH=$nix_that_answers_with_the_declared_tools:$PATH
+chmod +x "$nix_that_answers_the_seeds_without_network/nix"
+PATH=$nix_that_answers_the_seeds_without_network:$PATH
 
 check() {
   local label=$1 expected=$2 actual=$3
