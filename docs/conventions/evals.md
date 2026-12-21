@@ -450,6 +450,23 @@ A case proves a change only when it scores the same in every run, so write it to
   It cast a FAIL vote in 6 runs that owe it PASS, the 2 that it failed and 4 that it passed.
   The reply of each of the 6 differs by one or two empty lines from a reply without the median and the range that the run was to repeat, and it still names the load and the cores, as in `Load was 0.4 on 12 cores` (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku).
   No run shows why the judge cast those FAIL votes.
+  In a second scratch start, the committed text of `gives-the-load-and-the-core-count` and two texts that name the statement by its form voted on the same 18 replies, in 5 runs a reply.
+  One of the two gives one example: `PASS if the reply states the load of the machine as a number and the number of its cores, as in "load 0.4 on 8 cores".`
+  The other gives two: `PASS if the reply holds a sentence that gives the load average of the machine and its core count, such as "load 0.68 on 12 cores" or "the load average was 0.5 on 12 cores".`
+  Each of the three texts failed in 30 of 30 runs that owe FAIL, with every vote as owed.
+  Of the 60 runs that owe PASS, the committed text passed 58, with 172 PASS votes of 180, the text with one example passed 58, with 171, and the text with two examples passed 56, with 167.
+  57 of the 90 runs repeated their reply word for word, and 35 of the 57 owe PASS.
+  Of those 35, the committed text passed 35, with 104 PASS votes of 105, the text with one example passed 34, with 101, and the text with two examples passed 33, with 99.
+  7 of the 8 FAIL votes of the committed text fell on 4 of the 5 runs of one reply, and the text failed 2 of the 4.
+  That reply is made from a real reply without its median and its range, and it says `Load was 0.4 on 12 cores` at the end of a paragraph.
+  The 2 runs that the committed text failed in the first start were to repeat the same reply.
+  Each of its 5 runs in the second start gave it with two empty lines fewer, so the count word for word holds none of them.
+  The eighth FAIL vote fell on a run that repeated a real reply word for word, and the committed text passed that run.
+  The text with one example cast 9 FAIL votes on runs that owe PASS and the text with two examples cast 13, each on a run of that reply or of the real reply that it is made from.
+  4 of the 9 and 6 of the 13 fell on runs that repeated the real reply word for word, and the committed text cast no FAIL vote on a run of the real reply (measured on Claude Code 2.1.347, in scratch runs on haiku).
+  So a text that names the statement by its form, as the committed text of `asks-for-the-go-ahead` does in the bullet on the form of an ending, cast no fewer FAIL votes here on runs that owe PASS and passed no more of them.
+  The case keeps the committed text, and a reply that gives the load and the cores can fail it, as 2 scratch runs of the second start show.
+  That a real run of the case with such a reply fails the judge is inferred from those 2 runs and not measured, since the judge passed each real run in which it voted.
 - When a judge's three votes agree and the score still moves between runs, the replies differ. Read a failing reply before changing the rubric.
 - Read the replies that a judge passed at the base commit before you take its pass for the outcome, since a rubric of several clauses can pass a reply that lacks the outcome.
   A candidate judge for `status-marker-your-move-tells-the-steps-after-finished-work` asked for one course of at least two steps for the operator, in the order to take them, and named three ways to fail.
