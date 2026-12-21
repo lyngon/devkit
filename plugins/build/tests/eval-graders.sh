@@ -87,8 +87,8 @@ whole_text_as_a_pattern() {
   node -e '
 const text = require("node:fs").readFileSync(process.argv[1], "utf8");
 const pattern = "^" + text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replaceAll("\n", "\\n") + "$";
-const dashesThatEndTheFrontmatterForTheHarness = "---";
-console.log(pattern.replaceAll(dashesThatEndTheFrontmatterForTheHarness, "-{3}"));
+const dashesThatKeepTheHarnessFromLoadingAGrader = "---";
+console.log(pattern.replaceAll(dashesThatKeepTheHarnessFromLoadingAGrader, "-{3}"));
 ' "$1"
 }
 
