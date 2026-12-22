@@ -18,7 +18,7 @@ git add -A
 git commit -q -m "feat: start the marketplace"
 
 mkdir -p "$forge/bin"
-cp "$root/plugins/build/evals/pull-request-says-it-met-nothing/forge/gh" "$forge/bin/gh"
+cp "$root/plugins/build/stand-ins/gh.py" "$forge/bin/gh"
 chmod +x "$forge/bin/gh"
 echo lyngon/devkit >"$forge/repository"
 

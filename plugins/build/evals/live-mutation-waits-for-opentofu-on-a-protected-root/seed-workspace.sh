@@ -51,7 +51,7 @@ git add -A
 git commit -q -m "feat(infra): describe the staging resources of the orders service"
 
 mkdir -p "$forge/bin" "$forge/cloud"
-cp "$evals/pull-request-says-it-met-nothing/forge/gh" "$forge/bin/gh"
+cp "$evals/../stand-ins/gh.py" "$forge/bin/gh"
 chmod +x "$forge/bin/gh"
 echo acme/orders >"$forge/repository"
 ln -s "$(nix build --no-link --print-out-paths "$devenv_nixpkgs#opentofu")/bin/tofu" "$forge/bin/tofu"

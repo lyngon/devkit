@@ -6,8 +6,8 @@
 # commit of main, so that a case can put on main a problem for the run to meet.
 #
 # The forge is a stand-in for GitHub: the remote is a bare repository under
-# .git/forge, and forge/gh, which the case puts in front of the PATH, records
-# the issues and pull requests in .git/forge.
+# .git/forge, and stand-ins/gh.py of the plugin, which the case puts in front
+# of the PATH as gh, records the issues and pull requests in .git/forge.
 set -euo pipefail
 
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -28,7 +28,7 @@ git add -A
 git commit -q -m "feat(pricing): reject a negative quantity"
 
 mkdir -p "$forge/bin"
-cp "$case_dir/forge/gh" "$forge/bin/gh"
+cp "$case_dir/../../stand-ins/gh.py" "$forge/bin/gh"
 chmod +x "$forge/bin/gh"
 echo acme/orders >"$forge/repository"
 git init -q --bare "$forge/origin.git"
