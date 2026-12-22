@@ -266,15 +266,15 @@ let
     ];
     text = ''exec "${config.devenv.root}/plugins/repo/tests/python-templates-pass-the-full-check.sh" "$@" "${config.devenv.root}/devenv.lock" "${config.devenv.root}/devenv" ${lib.getExe' pythonWithPytest "python3"}'';
   };
-  testStructureChecksTheCommit = pkgs.writeShellApplication {
-    name = "test-structure-checks-the-commit";
+  testBaselineChecksTheCommit = pkgs.writeShellApplication {
+    name = "test-baseline-checks-the-commit";
     runtimeInputs = [
       pkgs.bash
       pkgs.coreutils
       pkgs.git
       pkgs.gnugrep
     ];
-    text = ''exec "${config.devenv.root}/devenv/tests/structure-checks-the-commit.sh" "$@" "${config.devenv.root}/devenv.lock"'';
+    text = ''exec "${config.devenv.root}/devenv/tests/baseline-checks-the-commit.sh" "$@" "${config.devenv.root}/devenv.lock"'';
   };
   testHooksRunAfterTheShellSetup = pkgs.writeShellApplication {
     name = "test-hooks-run-after-the-shell-setup";
@@ -673,7 +673,7 @@ in
     declared_tools_only ${lib.getExe testFullCheckShowsWhatPassed} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testPackageTestRunsInTheFullCheckOnly} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testPythonTemplatesPassTheFullCheck} "$(command -v devenv)"
-    declared_tools_only ${lib.getExe testStructureChecksTheCommit} "$(command -v devenv)"
+    declared_tools_only ${lib.getExe testBaselineChecksTheCommit} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testHooksRunAfterTheShellSetup} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testShellKeepsPythonModulesOffPythonpath} "$(command -v devenv)"
     declared_tools_only ${lib.getExe testValidateShippedText}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage="usage: structure-checks-the-commit.sh <devenv> <devenv.lock>"
+usage="usage: baseline-checks-the-commit.sh <devenv> <devenv.lock>"
 devenv=${1:?$usage}
 lock=${2:?$usage}
 baseline=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -27,8 +27,8 @@ mkdir "$tmp/lyngon"
 cp -R "$baseline" "$tmp/lyngon/devenv"
 
 git init -q -b main "$repo"
-git -C "$repo" config user.name "Structure test"
-git -C "$repo" config user.email structure-test@example.invalid
+git -C "$repo" config user.name "Baseline test"
+git -C "$repo" config user.email baseline-test@example.invalid
 cat >"$repo/devenv.yaml" <<EOF
 inputs:
   nixpkgs:
@@ -114,8 +114,34 @@ start_case
 git -C "$repo" rm -q libs/orders/README.md
 expect_refused "commit that only deletes a package's README.md" "libs/orders: missing README.md"
 
+start_case
+mkdir -p "$repo/libs/orders/src/orders"
+printf '%s\n' '# ruff: noqa: INP001  # reason' 'limit = 3  # noqa: PLR2004  # reason' \
+  'value: int = load()  # pyright: ignore[reportAny]  # reason' >"$repo/libs/orders/src/orders/limits.py"
+git -C "$repo" add libs/orders/src/orders/limits.py
+expect_commit "Python file whose suppressions each have a reason"
+
+start_case
+mkdir -p "$repo/libs/orders/src/orders"
+echo 'limit = 3  # noqa: PLR2004' >"$repo/libs/orders/src/orders/limits.py"
+git -C "$repo" add libs/orders/src/orders/limits.py
+expect_refused "Python file with a suppression that no reason follows" \
+  "error: libs/orders/src/orders/limits.py:1: reason-follows-suppression: say why in a second comment after the suppression, in the form # noqa: CODE  # reason"
+
+start_case
+mkdir -p "$repo/libs/orders/typings/vendor"
+echo 'def load() -> int: ...  # pyright: ignore[reportAny]' >"$repo/libs/orders/typings/vendor/__init__.pyi"
+git -C "$repo" add libs/orders/typings/vendor/__init__.pyi
+expect_refused "stub with a suppression that no reason follows" \
+  "error: libs/orders/typings/vendor/__init__.pyi:1: reason-follows-suppression: say why in a second comment after the suppression, in the form # pyright: ignore[rule]  # reason"
+
+start_case
+echo 'limit = 3  # noqa: PLR2004' >"$repo/libs/orders/limits.txt"
+git -C "$repo" add libs/orders/limits.txt
+expect_commit "text file that holds the line of a suppression"
+
 if ((failures > 0)); then
-  echo "test-structure-checks-the-commit: $failures failure(s)" >&2
+  echo "test-baseline-checks-the-commit: $failures failure(s)" >&2
   exit 1
 fi
-echo "test-structure-checks-the-commit: ok"
+echo "test-baseline-checks-the-commit: ok"
