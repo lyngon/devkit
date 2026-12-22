@@ -1824,12 +1824,7 @@ check "a start with --plugin scratch --case says-gamma*: a result for a case out
 plugins/other/evals/says-delta                      1.00 (1 run)
 plugins/scratch/evals/says-alpha                    1.00 (1 run)
 "
-for selection in "--plugin other" "--case says-alpha" "--case gamma" "--case says-gamma" \
-  "--case says-gamma.with-three-dashes" "--case says-[g]amma-with-three-dashes" \
-  "--case SAYS-GAMMA-WITH-THREE-DASHES" "--plugin other --case says-gamma*"; do
-  read -r -a words <<<"$selection"
-  compare "$repo" --at main "${words[@]}"
-  check "a start with $selection does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" equals "$code $out" "0 at: $(sha "$repo" main) (main)
+not_selected="0 at: $(sha "$repo" main) (main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
 ceiling: 25 USD
@@ -1842,7 +1837,20 @@ plugins/scratch/evals/says-beta   1.00 (1 run)
 the eval run at $short failed to load $three_dashes: $unexpected_eof
 
 cost: $short 0.25 USD"
+for selection in "--plugin other" "--case says-alpha" "--case gamma" "--case says-gamma" \
+  "--case says-gamma.with-three-dashes" "--case says-[g]amma-with-three-dashes" \
+  "--case SAYS-GAMMA-WITH-THREE-DASHES" "--plugin other --case says-gamma*"; do
+  read -r -a words <<<"$selection"
+  compare "$repo" --at main "${words[@]}"
+  check "a start with $selection does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+    equals "$code $out" "$not_selected"
 done
+compare "$repo" --at main --case "says-gamma?-with-three-dashes"
+check "a start with --case says-gamma?-with-three-dashes, a question mark where the name has no character, does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+  equals "$code $out" "$not_selected"
+compare "$repo" --at main --case "says-g?ma-with-three-dashes"
+check "a start with --case says-g?ma-with-three-dashes, a question mark where the name has two characters, does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+  equals "$code $out" "$not_selected"
 
 compare "$repo" loads
 check "a selected case without a result at head: exits 1 and names it" \
