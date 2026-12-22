@@ -523,6 +523,12 @@ let
     text = ''exec "${config.devenv.root}/scripts/tests/checkout-plugins.py" "$@"'';
   };
 
+  homeWhoseStartupFileSpeaks = pkgs.writeTextFile {
+    name = "home-whose-startup-file-speaks";
+    destination = "/.bashrc";
+    text = ''echo "bash read a startup file"'';
+  };
+
   pythonForTypeCheck = pkgs.python3.withPackages (packages: [
     packages.markdown-it-py
     packages.pyjwt
@@ -640,6 +646,19 @@ in
     declared_tools_only() {
       env -i HOME="$HOME" "$@"
     }
+    a_socket_that_needs_no_listener=/dev/udp/127.0.0.1/9
+    printed_by_a_start_under_the_socket=$(
+      HOME=${homeWhoseStartupFileSpeaks} declared_tools_only ${lib.getExe pkgs.bash} \
+        -c 'echo "the command ran"' <"$a_socket_that_needs_no_listener"
+    )
+    if [[ "$printed_by_a_start_under_the_socket" == "the command ran" ]]; then
+      echo "test-declared-tools-only-runs-no-startup-file-under-a-socket: ok"
+    else
+      echo "test-declared-tools-only-runs-no-startup-file-under-a-socket: declared_tools_only was called with a socket as its standard input and with a HOME whose .bashrc echoes a line. The bash that it started was to print the one line of its command string, and printed:"
+      echo "$printed_by_a_start_under_the_socket"
+      echo "bash runs /etc/bashrc and ~/.bashrc before a -c string when its standard input is a network connection and its shell level is below 2. A startup file can replace the PATH that a test declares, so declared_tools_only must give every program a standard input that is no network connection."
+      exit 1
+    fi
     declared_tools_only ${lib.getExe validateMarketplace}
     declared_tools_only ${lib.getExe config.lyngon.onTheIndex} ${lib.getExe validateMarketplace}
     declared_tools_only ${lib.getExe renderPluginList}
