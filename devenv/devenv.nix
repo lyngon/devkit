@@ -142,6 +142,12 @@ let
     text = ''exec python3 ${./validate-documents.py} "$@"'';
   };
 
+  suppressionReasons = pkgs.writeShellApplication {
+    name = "suppression-reasons";
+    runtimeInputs = [ pkgs.python3 ];
+    text = ''exec python3 ${./suppression-reasons.py} "$@"'';
+  };
+
   agentIdentitySource = lib.fileset.toSource {
     root = ./.;
     fileset = lib.fileset.unions [
@@ -437,6 +443,15 @@ in
         # Also on a commit that only deletes files: a deleted agent file is
         # never among the names a hook is handed.
         always_run = lib.mkDefault true;
+      };
+      suppression-reasons = {
+        enable = lib.mkDefault true;
+        name = lib.mkDefault "suppression reasons";
+        entry = lib.mkDefault (lib.getExe suppressionReasons);
+        types_or = lib.mkDefault [
+          "python"
+          "pyi"
+        ];
       };
       validate-structure = {
         enable = lib.mkDefault cfg.structure.enable;
