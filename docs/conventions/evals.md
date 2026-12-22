@@ -698,7 +698,11 @@ In the shell, `ls -l` showed `plugins/devkit/skills/add-skill/SKILL-REVIEW.md` o
 The trace of the run keeps the first 2 KB of what that command printed, which ends inside the checklist.
 The `Read` tool of the same run returned the document from that path.
 A link from a skill to a shared document lies below `skills/`, as that one does.
-Whether `Read` also returns a copy at the root of a plugin, where each `LICENSE-<upstream>` link lies, is not measured.
+Each `LICENSE-<upstream>` link lies at the root of a plugin.
+A second probe case of issue 349 loads every plugin, and one start of that case, with `Bash` granted and 1 run on haiku, showed both reads of the copy in place of one such link (Claude Code 2.1.347).
+In the shell, `ls -l` showed `plugins/build/LICENSE-pstack` of the clone as a regular file of 1067 bytes, the size of `shared/LICENSE-pstack` at that commit, and `head -3` printed its first three lines.
+The `Read` tool of the same run returned the license from that path.
+The reads of the copy of any other `LICENSE-<upstream>` link, and the reads of a license in a case that loads one plugin, are not measured.
 The working tree counts as head, with its uncommitted changes and its untracked files, and without the files that git ignores.
 In a start without `--plugin`, the harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
 The commit of the working tree is made before either run, so an edit made while the suite runs reaches neither.
