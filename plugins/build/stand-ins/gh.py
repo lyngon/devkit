@@ -48,7 +48,7 @@ class CommandError(Exception):
 
 
 class RefusalError(Exception):
-    """The call holds what no command below takes; the message names that part of the call."""
+    """The call names no command or holds what its command does not take; the message names that part of the call."""
 
 
 class RepositoryDocument(t.TypedDict):
@@ -653,7 +653,8 @@ def listing() -> str:
 def title_and_text(title: str | None, body: Body) -> tuple[str, str]:
     """Return the title and the body of a new issue or pull request.
 
-    Raises RefusalError for an empty title, and CommandError when the call lacks the title or the body.
+    Raises RefusalError for an empty title, also when the call lacks the body, and otherwise CommandError
+    when the call lacks the title or the body.
     """
     if title == "":
         raise RefusalError("an empty --title")
