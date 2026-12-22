@@ -219,6 +219,15 @@ A case proves a change only when it scores the same in every run, so write it to
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
   The second case has a judge, with the committed text that the same bullet describes, and `status-marker-waits-for-the-operator` has none.
+- In a case or a probe for an issue, seed the cause that the issue names for the failure.
+  When a run at the text before the change passes where the issue says that a real session failed, read the pass first as a seed without that cause, and only then as a route on which the change alters no outcome.
+  Issue 381 says that a session joined a case onto the Why of a rule file because that Why already held a case of the same shape, and because the Why of other rule files reads as a list of cases.
+  A scratch case seeded one rule file, whose Why held a reason and no case, and its prompt named a repeat of the rule's mistake in pull request 73.
+  At the text of `conventions:documents` without its bullet on the Why, the Why of the reply named pull request 73 in 0 of 3 runs, and the session that made those runs read them as a route on which the bullet alters no outcome.
+  A second scratch case had the same prompt and the same seed script, and its rule file differed only in the Why, which logged pull request 41, as the first of the two causes has it.
+  At the same text the Why of its reply named pull request 73 in 3 of 3 runs, and at the text with the bullet in 0 of 3 (measured on Claude Code 2.1.347 with sonnet).
+  The 6 runs of the second scratch case are the 6 of the bullet on protected paths, and `rule-file-why-holds-no-case-after-a-repeat` of `conventions` seeds that rule file.
+  What a seed with the second cause does is not measured.
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
