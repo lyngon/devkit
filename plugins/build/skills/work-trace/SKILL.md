@@ -1,6 +1,6 @@
 ---
 name: work-trace
-description: "Keep a reviewable decision trail of long, unattended or multi-phase work: a TSV log under tmp/work-trace/ with one row per decision (what, why, evidence, result), written by this skill's helper, checked against the session's transcript at the end and scanned by a reviewer on another model. Named after the branch and never committed; build:pull-request posts it and its Attention section on the pull request. Use for 'show me your work' or 'keep a work trace', for long-running, autonomous or multi-phase work, and for work the owner reviews after stepping away."
+description: "Keep a reviewable decision trail of long, unattended or multi-phase work: a TSV log under tmp/work-trace/ with one row per decision (what, why, evidence, result), written by this skill's helper, checked against the session's transcript and scanned by a reviewer on another model. Named after the branch and never committed; build:pull-request posts it and its Attention section on the pull request. Use for 'show me your work' or 'keep a work trace', for long-running, autonomous or multi-phase work, and for work the owner reviews after stepping away."
 argument-hint: "[the task whose decisions to log]"
 ---
 
@@ -79,7 +79,9 @@ ${CLAUDE_SKILL_DIR}/scripts/trace.py table <logfile>
 
 ## Audit the log against the transcript
 
-At the end of the run, before handing back, check the log told the truth.
+Before handing back, check the log told the truth.
+Where the run hands its change over as a pull request, this audit and then the review below come before `build:pull-request` pushes, because a flag of the review can change the branch or the body of the pull request.
+By then the Attention section of that review is in its file beside the log.
 Read this run's transcript, the file `${CLAUDE_SESSION_ID}.jsonl` under `projects/` in the Claude configuration directory, which is `~/.claude` unless `CLAUDE_CONFIG_DIR` names another.
 Find it by that name and open no other file there.
 The others are other sessions, unrelated private conversations.
