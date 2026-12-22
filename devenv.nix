@@ -342,6 +342,22 @@ let
     runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
     text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
+  # Runs the test above, so it has that test's tools and locale archive: a
+  # hooks test that no longer refuses then gets as far as the checks that
+  # change the repository above them.
+  testHooksTestChangesNoRepositoryAboveIt = pkgs.writeShellApplication {
+    name = "test-hooks-test-changes-no-repository-above-it";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.jq
+      pkgs.zsh
+    ];
+    runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
+    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks-test-changes-no-repository-above-it.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
   testOneSessionPerTree = pkgs.writeShellApplication {
     name = "test-one-session-per-tree";
     runtimeInputs = [
@@ -659,6 +675,7 @@ in
     declared_tools_only ${lib.getExe testValidateShippedText}
     declared_tools_only ${lib.getExe testValidateGraders}
     declared_tools_only ${lib.getExe testRepoHooks}
+    declared_tools_only ${lib.getExe testHooksTestChangesNoRepositoryAboveIt}
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
     declared_tools_only ${lib.getExe testDevkitHooks}
