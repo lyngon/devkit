@@ -342,6 +342,15 @@ let
     runtimeEnv.LOCALE_ARCHIVE = "${pkgs.glibcLocalesUtf8}/lib/locale/locale-archive";
     text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
+  testHooksTestChangesNoRepositoryAboveIt = pkgs.writeShellApplication {
+    name = "test-hooks-test-changes-no-repository-above-it";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+    ];
+    text = ''exec "${config.devenv.root}/plugins/repo/hooks/tests/hooks-test-changes-no-repository-above-it.sh" ${lib.getExe testRepoHooks}'';
+  };
   testOneSessionPerTree = pkgs.writeShellApplication {
     name = "test-one-session-per-tree";
     runtimeInputs = [
@@ -659,6 +668,7 @@ in
     declared_tools_only ${lib.getExe testValidateShippedText}
     declared_tools_only ${lib.getExe testValidateGraders}
     declared_tools_only ${lib.getExe testRepoHooks}
+    declared_tools_only ${lib.getExe testHooksTestChangesNoRepositoryAboveIt}
     declared_tools_only ${lib.getExe testOneSessionPerTree}
     declared_tools_only ${lib.getExe testScriptToolsOnHookPath}
     declared_tools_only ${lib.getExe testDevkitHooks}
