@@ -10,13 +10,9 @@ failures=0
 rule=a-grader-reads-what-the-run-left
 a_case=plugins/one/evals/a-case
 planted=$a_case/graders/planted.md
-list=scripts/graders-awaiting-rewrite.txt
 
 tree_without_a_case() {
-  local root
-  root=$(mktemp -d "$tmp/tree.XXXXXX")
-  mkdir -p "$root/${list%/*}"
-  echo "$root"
+  mktemp -d "$tmp/tree.XXXXXX"
 }
 
 make_a_case() {
@@ -47,11 +43,6 @@ tree_with_frontmatter() {
 give_body() {
   local root=$1 body=$2
   printf '%s\n' "$body" >>"$root/$planted"
-}
-
-put_on_the_list() {
-  local root=$1 path=$2
-  echo "$path" >>"$root/$list"
 }
 
 run_validator() {
@@ -234,39 +225,6 @@ root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
 make_a_case "$root" "$imagined_case" prompt.md
 plant_a_grader "$root" "$imagined_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
 expect_ok "a refused grader in the eval case of an imagined plugin, under the workspace/ of a case" "$root"
-
-root=$(tree_with_frontmatter "${reads_the_order_of_calls[@]}")
-put_on_the_list "$root" "$planted"
-expect_ok "a listed grader that the rule refuses" "$root"
-
-root=$(tree_without_a_case)
-make_a_case "$root" "$nested_case" prompt.md
-plant_a_grader "$root" "$nested_case/graders/planted.md" "${reads_the_order_of_calls[@]}"
-put_on_the_list "$root" "$nested_case/graders/planted.md"
-expect_ok "a listed grader of a nested case that the rule refuses" "$root"
-
-root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-put_on_the_list "$root" "$planted"
-expect_refused "a listed grader that conforms" "$root" "it conforms and $list still lists it; remove its line from the list"
-
-root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-gone=$a_case/graders/gone.md
-put_on_the_list "$root" "$gone"
-expect_one_error "a listed path whose grader is gone" "$root" "$gone" "$list lists it and no grader has that path; remove its line from the list"
-
-root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-gone=$nested_case/graders/gone.md
-put_on_the_list "$root" "$gone"
-expect_one_error "a listed path in a nested case whose grader is gone" "$root" "$gone" "$list lists it and no grader has that path; remove its line from the list"
-
-root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-mkdir -p "$root/$(dirname "$list")"
-printf '\xff\xfe\n' >"$root/$list"
-expect_one_error "a list that is no UTF-8 text" "$root" "$list" "it is no UTF-8 text; make it a UTF-8 text file with one grader path per line"
-
-root=$(tree_with_frontmatter "type: file_exists" "path: README.md")
-mkdir -p "$root/$list"
-expect_one_error "a directory with the name of the list" "$root" "$list" "it is no file that can be read (Is a directory); make it a UTF-8 text file with one grader path per line"
 
 if ((failures > 0)); then
   echo "test-validate-graders: $failures failure(s)" >&2

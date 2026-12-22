@@ -104,16 +104,6 @@ grader_that_reads_calls() {
   printf -- '---\ntype: tool_order\nbefore: { tool: Write }\nafter: { tool: Agent }\n---\n' >"$repo/$grader"
 }
 
-stage_a_grader_awaiting_rewrite() {
-  local repo=$1 grader=$2 list=scripts/graders-awaiting-rewrite.txt
-  local prompt_of_its_case=${grader%/graders/*}/prompt.md
-  mkdir -p "$repo/${grader%/*}" "$repo/${list%/*}"
-  printf -- '---\nplugins: ["../../.."]\n---\n\nSay hello.\n' >"$repo/$prompt_of_its_case"
-  printf -- '---\ntype: tool_order\nbefore: { tool: Write }\nafter: { tool: Agent }\n---\n' >"$repo/$grader"
-  echo "$grader" >>"$repo/$list"
-  git -C "$repo" add "$prompt_of_its_case" "$grader" "$list"
-}
-
 # --- Assertions --------------------------------------------------------------
 
 # expect_commit <label> <repo>: the hooks pass a commit of what is staged.
@@ -200,14 +190,6 @@ ln -s ../../../../shared/GONE.md "$repo/plugins/one/skills/main/GONE.md"
 git -C "$repo" add plugins/one/skills/main/GONE.md
 expect_refused "commit that only stages a link that leads nowhere" "$repo" \
   "plugins/one/skills/main/GONE.md: symlink does not resolve to a file"
-
-repo=$(marketplace)
-grader=plugins/one/evals/a-case/graders/reads-the-order-of-calls.md
-stage_a_grader_awaiting_rewrite "$repo" "$grader"
-expect_commit "commit of a grader that reads calls, with its line on the list of graders awaiting a rewrite" "$repo"
-git -C "$repo" rm -q "$grader"
-expect_refused "commit that only deletes a grader that the list of graders awaiting a rewrite still names" "$repo" \
-  "$grader: scripts/graders-awaiting-rewrite.txt lists it and no grader has that path"
 
 a_case=plugins/one/evals/a-case
 type_not_named="its type is \`\"tool_order\"\`, which the rule does not name"
