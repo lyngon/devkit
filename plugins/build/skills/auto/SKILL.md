@@ -92,6 +92,9 @@ Agreement between the two is high signal.
 
 You own every delegate's work.
 Review its diff and write your own summary; never pass on what it said.
+The report of a `build:implementer` delegate ends with a numbered list of the points that it raises.
+As the lead, give each number your call when you read the report, in your own words, also when the call is that nothing follows.
+Where your session keeps a work trace, each number gets a row of it, and the row names the report and the number.
 
 Give new work to a fresh subagent, with consolidated scope: the original brief, every later directive, and the prior agent's report and branch.
 That holds for a fix round, a follow-up, a retry and the next item of a queue.
@@ -119,7 +122,7 @@ Write that text clean as you draft it, because a cleanup pass after drafting doe
 - **No colon as a connector in the middle of a sentence.** A colon before a list is fine.
 - **Impact first.** Name who the work is for (an end user, a colleague who imports the library) and what changes for them before any detail of the implementation. Then say what the next engineer who owns this code inherits. If you cannot say what either would notice, the work or the explanation is off.
 
-A brief and a delegate's report owe none of these four, and take whatever form carries their content best.
+A brief and a delegate's report owe none of these four, and take whatever form carries their content best, except that the report of a `build:implementer` delegate ends with its numbered list of points.
 
 No is an acceptable answer.
 Asked whether to do something, invited to add scope or shown an approach, reply with your real judgment.

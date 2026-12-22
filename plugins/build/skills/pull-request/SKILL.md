@@ -12,7 +12,8 @@ The title becomes the subject of that commit and the body its message, so both d
 ## What must hold
 
 - `build:clean-comments` ran over the diff of the change, and what it changed is committed.
-- The full check, `devenv test`, passed on the head you pushed. Commits made after a green run, those of `build:clean-comments` included, need a new run before the push.
+- When `tmp/work-trace/` holds the branch's work trace, the audit and the review of the trail that `build:work-trace` asks for ran before the push that opens the pull request. The Attention section beside the log shows it.
+- The full check, `devenv test`, passed on the head you pushed. Commits made after a green run need a new run before the push, those of `build:clean-comments` and those that the review of the work trace led to included. Every other run whose result the body gives for the pushed head was made on that head too, after the last commit.
 - The title is `<type>(<scope>): <subject>` in Conventional Commits form, short and imperative, with no trailing period. The scope is the area the change touches. Name a real symbol when one carries the change. A breaking change has `!` before the colon.
 - The body has exactly the seven headings below, in this order, and no other second-level heading.
 - `check-pull-request` accepts the title and the body. It prints nothing when both pass, warns above the target length and fails above the limit, and its message names the numbers and the ways out.
@@ -79,6 +80,8 @@ When `pending` also names a proposal that it cannot read, post the records it li
 ## The work trace
 
 The branch's work trace is `tmp/work-trace/<branch>.tsv`, where `<branch>` is the name of the branch with each `/` replaced by `-`, and its Attention section is `tmp/work-trace/<branch>.md` beside it, both written by `build:work-trace`.
+A log with its Attention section beside it counts as reviewed for this skill, which asks for no second review.
+For a log without one the review has not run, so before you push, run the audit and the review that `build:work-trace` asks for.
 When the log exists, post one comment on the pull request once it is open: the trail as the table that the helper of `build:work-trace` prints, then the Attention section.
 Verified points at that comment.
 After a later push that adds rows, post the trail again in a new comment and point Verified at it.

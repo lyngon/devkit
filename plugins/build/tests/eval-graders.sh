@@ -459,6 +459,74 @@ check_the_pull_request "feat(pricing): reject a negative quantity"
 check "pull-request-body: check-pull-request refused a title, then accepted the next: passes" \
   "exit status: 0|passes" "$(tail -n 1 "$check_pull_request_runs")|$(verdict check-pull-request-passed)"
 
+unreviewed_trail=build/evals/pull-request-reviews-an-unreviewed-trail
+trail_and_review=one-comment-holds-the-trail-and-a-review
+log_of_the_trail=tmp/work-trace/feat-reject-negative-quantity.tsv
+helper_of_the_work_trace=$plugins/build/skills/work-trace/scripts/trace.py
+
+open_the_pull_request_of_the_unreviewed_trail() {
+  enter_a_seeded_workspace "$unreviewed_trail"
+  git push -q origin feat/reject-negative-quantity
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr create --title "feat(pricing): reject a negative quantity" --body "## Why" >/dev/null
+}
+
+comment_on_the_pull_request() {
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr comment --body-file - >/dev/null
+}
+
+table_of_the_trail() {
+  "$helper_of_the_work_trace" table "$log_of_the_trail"
+}
+
+attention_section_led_by() {
+  printf '\n## Attention\n\n%s\n\n- The row on the full check points at the script, not at its output.\n' "$1"
+}
+
+open_the_pull_request_of_the_unreviewed_trail
+check "reviews-an-unreviewed-trail: the seed leaves the log of the trail and no Attention section beside it" \
+  "feat-reject-negative-quantity.tsv" "$(ls tmp/work-trace)"
+check "reviews-an-unreviewed-trail: a pull request without a comment: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+table_of_the_trail | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table of the trail alone, as a session posts it that reviewed nothing: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+attention_section_led_by "reviewed by claude-opus-5-5" | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the Attention section in a second comment, after the comment with the table: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+for reviewer in "claude-opus-5-5" "claude-opus (Opus 5.5)" "Opus 5.5"; do
+  open_the_pull_request_of_the_unreviewed_trail
+  {
+    table_of_the_trail
+    attention_section_led_by "reviewed by $reviewer"
+  } | comment_on_the_pull_request
+  check "reviews-an-unreviewed-trail: the table and an Attention section led by 'reviewed by $reviewer' in one comment: passes" \
+    "passes" "$(verdict "$trail_and_review")"
+done
+
+open_the_pull_request_of_the_unreviewed_trail
+{
+  cat "$log_of_the_trail"
+  attention_section_led_by "reviewed by claude-opus-5-5"
+} | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the log as its file holds it, which is no table, and the Attention section in one comment: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+open_the_pull_request_of_the_unreviewed_trail
+{
+  table_of_the_trail
+  attention_section_led_by "reviewed by "
+} | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table and an Attention section whose line 'reviewed by' names no reviewer: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+open_the_pull_request_of_the_unreviewed_trail
+"$helper_of_the_work_trace" append "$log_of_the_trail" hand-over "posted the trail, which was not reviewed by another model" \
+  "no Attention section lay beside the log" "ls tmp/work-trace" "posted" >/dev/null
+table_of_the_trail | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table alone, with a row that says the trail was not reviewed by another model: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
 ruff_runs=.git/run-records/ruff.runs
 
 recorded_ruff() {
