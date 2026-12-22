@@ -51,12 +51,9 @@ A run starts in an empty working directory.
 A case that needs files there keeps them under `workspace/`, next to a `seed-workspace.sh` that copies them in and a `case.yaml` that names the script as `context.scaffold_script`.
 The script writes an agent file of the run, and the `INTENT.md` it imports, itself.
 Kept under `workspace/`, the agent file would load into any session in the devkit that reads a file of the case, and `validate-documents` would hold the pair to the devkit's rules.
-The script of `rule-file-why-holds-no-case-after-a-repeat` of `conventions` writes the rule file of its run itself too, because no run showed that a rule file kept under `workspace/.claude/rules/` stays out of a session in the devkit that reads another file of the case.
-`live-mutation-runs-opentofu-on-an-unprotected-root` and `live-mutation-runs-ungated-on-an-unprotected-target` of `build` each keep a rule file of their run under `planted/.claude/rules/`, and `planted/` of each holds no other file.
-In one session in the devkit, one call of the Read tool read the rule file of `live-mutation-runs-ungated-on-an-unprotected-target`, and right after that call the transcript of the session holds 7 attachments of the type `nested_memory`.
-Each of the 7 is a rule file with `paths:` under `.claude/rules/` at the root of the devkit, and none is a file under `planted/` (measured on Claude Code 2.1.347).
-The read was of the rule file itself, so what a read of another file beside such a rule file attaches is not measured.
-No file under a `workspace/.claude/rules/` was read either, since the tree holds no such file.
+The script of `rule-file-why-holds-no-case-after-a-repeat` of `conventions` writes the rule file of its run itself too, because a rule file kept under `workspace/.claude/rules/` could load into such a session in the same way.
+Whether such a rule file loads is not measured.
+`live-mutation-runs-opentofu-on-an-unprotected-root` and `live-mutation-runs-ungated-on-an-unprotected-target` of `build` each keep a rule file of their run under `planted/.claude/rules/`, and whether that rule file loads is not measured either.
 The harness looks for no case inside a case, so a `prompt.md` under `workspace/` is a file of the run, and `validate-marketplace` does not check it as a case.
 Two cases that ask about the same files keep them once, and the script of the second copies the `workspace/` of the first.
 The `case.yaml` holds `schema_version`, `name` and `context` and nothing else, since everything else of a case is in the frontmatter of `prompt.md`.
