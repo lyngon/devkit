@@ -47,9 +47,9 @@ ${CLAUDE_SKILL_DIR}/scripts/trace.py append <logfile> <phase> <decision> <why> <
 
 It stamps `ts`, writes the header on first use, turns tabs and line breaks inside a cell into spaces, and puts a single quote before any cell starting with `=`, `+`, `-`, or `@`, so that a spreadsheet never runs a cell as a formula.
 
-Log decision points and milestones, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a check fixed.
+Log decision points and milestones, not every action: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a check fixed, a call on a numbered point of a delegate's report.
 For loop runs, one row per iteration.
-Skip the trivial and self-evident.
+Skip the trivial and self-evident, but never a numbered point of a delegate's report.
 
 A run is one session, including its later turns and any compaction of it.
 A pickup, a replacement agent, or a new session starts a new run.
