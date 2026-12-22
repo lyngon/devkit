@@ -8,6 +8,7 @@ fi
 script_tools=$1
 hooks_test=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/hooks.sh
 tmp=$(mktemp -d)
+tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
