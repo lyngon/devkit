@@ -8,6 +8,16 @@ script_tools=$1
 hooks=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+
+working_tree_above=$(cd "$tmp" && pwd -P)
+while [[ -n $working_tree_above && ! -e $working_tree_above/.git ]]; do
+  working_tree_above=${working_tree_above%/*}
+done
+if [[ -n $working_tree_above ]]; then
+  echo "repo hooks tests: the temporary directory $tmp lies in the working tree $working_tree_above, in whose repository the hooks under test would fetch, delete branches and write info/exclude; run the test with a TMPDIR outside every repository" >&2
+  exit 1
+fi
+
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 failures=0
