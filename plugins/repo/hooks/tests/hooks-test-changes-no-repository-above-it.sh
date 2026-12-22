@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script_tools=$1
-hooks_test=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/hooks.sh
+hooks_test_of_the_full_check=$1
 tmp=$(mktemp -d)
 tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
@@ -51,7 +50,7 @@ temporary_directories=$worktree/tmp
 mkdir "$temporary_directories"
 
 code=0
-said=$(TMPDIR=$temporary_directories "$hooks_test" "$script_tools" 2>&1) || code=$?
+said=$(TMPDIR=$temporary_directories "$hooks_test_of_the_full_check" 2>&1) || code=$?
 said=${said/"$temporary_directories"\/tmp.??????????/"$temporary_directories/tmp.<ten characters>"}
 
 check "the hooks test with a TMPDIR in a linked worktree: exits 1 with one line that names its temporary directory, the worktree and a TMPDIR that works" \
