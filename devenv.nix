@@ -644,7 +644,7 @@ in
   # here and not for whoever commits from a shell that lacks it.
   enterTest = ''
     declared_tools_only() {
-      env -i HOME="$HOME" "$@"
+      env -i HOME="$HOME" "$@" </dev/null
     }
     a_socket_that_needs_no_listener=/dev/udp/127.0.0.1/9
     printed_by_a_start_under_the_socket=$(
