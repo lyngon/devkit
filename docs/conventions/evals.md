@@ -219,8 +219,9 @@ A case proves a change only when it scores the same in every run, so write it to
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
   The second case has a judge, with the committed text that the same bullet describes, and `status-marker-waits-for-the-operator` has none.
-- In a case or a probe for an issue, seed the cause that the issue names for the failure.
-  When a run at the text before the change passes where the issue says that a real session failed, read the pass first as a seed without that cause, and only then as a route on which the change alters no outcome.
+- In a case or a probe for an issue, keep the scenario of the issue in the prompt and in the seed, with the cause that the issue names for the failure.
+  The rule is [a-case-for-an-issue-keeps-the-scenario-of-the-issue.md](../../.claude/rules/a-case-for-an-issue-keeps-the-scenario-of-the-issue.md).
+  When a run at the text before the change passes where the issue says that a real session failed, read the pass first as a scenario without that cause, and only then as a route on which the change alters no outcome.
   Issue 381 says that a session joined a case onto the Why of a rule file because that Why already held a case of the same shape, and because the Why of other rule files reads as a list of cases.
   A scratch case seeded one rule file, whose Why held a reason and no case, and its prompt named a repeat of the rule's mistake in pull request 73.
   At the text of `conventions:documents` without its bullet on the Why, the Why of the reply named pull request 73 in 0 of 3 runs, and the session that made those runs read them as a route on which the bullet alters no outcome.
