@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if (($# != 1)); then
-  echo "usage: hooks-test-changes-no-repository-above-it.sh <the PATH that holds the script tools>" >&2
-  exit 2
-fi
 script_tools=$1
 hooks_test=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/hooks.sh
 tmp=$(mktemp -d)
