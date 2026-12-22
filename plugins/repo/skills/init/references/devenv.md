@@ -85,7 +85,7 @@ Add the `secretspec` section when the repository needs secrets (see below).
 }
 ```
 
-The baseline's hooks are: nixfmt, shellcheck, markdownlint (one sentence per line, no length limit), prose-lint, ripsecrets, typos, end-of-file-fixer, trim-trailing-whitespace, check-merge-conflicts, actionlint, yamllint (relaxed), validate-documents (where the steering documents live, and what shape they and the files of the mistake ledger have), and validate-structure (the dependency rules, member lists and package file set from `STRUCTURE.md`).
+The baseline's hooks are: nixfmt, shellcheck, markdownlint (one sentence per line, no length limit), prose-lint, ripsecrets, typos, end-of-file-fixer, trim-trailing-whitespace, check-merge-conflicts, actionlint, yamllint (relaxed), validate-documents (where the steering documents live, and what shape they and the files of the mistake ledger have), suppression-reasons (the reason in a second comment after each `# noqa`, `# ruff: noqa` and `# pyright: ignore` of a Python file or a stub), and validate-structure (the dependency rules, member lists and package file set from `STRUCTURE.md`).
 No hook checks a commit message: a pull request lands as one commit with its title and its body as the message, and the baseline's command `check-pull-request` checks those two, in the devenv shell and in the pull request workflow.
 The options `lyngon.pullRequest.body.targetLines` and `lyngon.pullRequest.body.headroomLines` set how long a body may be, 40 and 20 content lines by default.
 The option `lyngon.mistakes.maxAgeDays` sets how long a file of the mistake ledger, `docs/mistakes/`, is kept, 365 days by default.
@@ -149,7 +149,7 @@ Hook names are exact `git-hooks.hooks.<name>` names from git-hooks.nix.
 
 | Stack | `languages.*` | Formatter hooks | Linter hooks | Commented out | `.gitignore` |
 | --- | --- | --- | --- | --- | --- |
-| Python (uv) | `python = { enable = true; venv.enable = true; uv.enable = true; uv.sync.enable = true; uv.sync.allPackages = true; }` | `ruff-format` | `ruff`, `{name}-basedpyright` (custom, below) | | `__pycache__/`, `*.py[cod]`, `.venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `dist/`, `*.egg-info/` |
+| Python (uv) | `python = { enable = true; venv.enable = true; uv.enable = true; uv.sync.enable = true; uv.sync.allPackages = true; }` | `ruff-format` | `ruff`, `{name}-basedpyright` (custom, below), `suppression-reasons` (baseline) | | `__pycache__/`, `*.py[cod]`, `.venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `dist/`, `*.egg-info/` |
 | TypeScript (pnpm) | `javascript = { enable = true; pnpm.enable = true; pnpm.install.enable = true; }; typescript.enable = true;` | `prettier` | `{name}-tsc`, `{name}-eslint` (custom, below) | | `node_modules/`, `dist/`, `.pnpm-store/`, `*.tsbuildinfo`, `coverage/` |
 | Rust | `rust.enable = true;` (channel `nixpkgs`; use `channel = "stable"` with the `rust-overlay` input only when a newer toolchain is required) | `rustfmt` | | `clippy` (compiles the crate on every commit) | `target/` |
 | Go | `go.enable = true;` | `gofmt` | `golangci-lint` | | `/bin/`, `*.test`, `coverage.out` |
