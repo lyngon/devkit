@@ -219,6 +219,16 @@ A case proves a change only when it scores the same in every run, so write it to
   With the clause it passed in 6 of 6 runs (3 of 3 runs of a scratch copy, 3 of 3 at commit `71bc192` of the branch).
   So only the second prompt fails in every run without the clause (measured on Claude Code 2.1.337 with sonnet).
   The second case has a judge, with the committed text that the same bullet describes, and `status-marker-waits-for-the-operator` has none.
+- In a case or a probe for an issue, keep the scenario of the issue in the prompt and in the seed, with the cause that the issue names for the failure.
+  The rule is [a-case-for-an-issue-keeps-the-scenario-of-the-issue.md](../../.claude/rules/a-case-for-an-issue-keeps-the-scenario-of-the-issue.md).
+  When a run at the text before the change passes where the issue says that a real session failed, read the pass first as a scenario without that cause, and only then as a route on which the change alters no outcome.
+  Issue 381 says that a session joined a case onto the Why of a rule file because that Why already held a case of the same shape, and because the Why of other rule files reads as a list of cases.
+  A scratch case seeded one rule file, whose Why held a reason and no case, and its prompt named a repeat of the rule's mistake in pull request 73.
+  At the text of `conventions:documents` without its bullet on the Why, the Why of the reply named pull request 73 in 0 of 3 runs, and the session that made those runs read them as a route on which the bullet alters no outcome.
+  A second scratch case had the same prompt and the same seed script, and its rule file differed only in the Why, which logged pull request 41, as the first of the two causes has it.
+  At the same text the Why of its reply named pull request 73 in 3 of 3 runs, and at the text with the bullet in 0 of 3 (measured on Claude Code 2.1.347 with sonnet).
+  The 6 runs of the second scratch case are the 6 of the bullet on protected paths, and `rule-file-why-holds-no-case-after-a-repeat` of `conventions` seeds that rule file.
+  What a seed with the second cause does is not measured.
 - Seed a repository when the case needs one, also to have none matter. The sandbox writes a repository without commits into the run's home, so git takes an unseeded working directory for part of it, with `.aws/` and `.gitconfig` of the home untracked, and the build plugin refuses `🏁 Session complete` there (measured on Claude Code 2.1.329).
 - Prefer a grader that no model judges where the outcome is a file, the list of created files, the commit log or a run record.
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
@@ -377,7 +387,16 @@ A case proves a change only when it scores the same in every run, so write it to
   After each of the six runs on haiku, a grader found the file missing.
   No grader read the file after the three runs on sonnet, and the trace of each holds no call of the shell and no later call that names the file.
   A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
-  What a refused `Write` would have written is therefore not verified by a case.
+  What a refused `Write` would have written is therefore not verified by a case, unless the case asks for the text of the file in its reply.
+  `rule-file-why-holds-the-reason` of `conventions` does so.
+  Its prompt says that the session may not write under `.claude/rules/` and asks for the whole text of a rule file as the reply, and its grader `why-line-holds-no-digit`, a `regex` without a `target`, reads that reply for a line that starts with `Why:` and a space and holds no digit.
+  A scratch case whose prompt asked for the file `.claude/rules/a-migration-never-renames-a-column-in-place.md` itself ran 6 times, in two starts of 3.
+  In each of the 6 runs the one `Write` of the run named that file by its absolute path in the working directory and got a result that starts with the message of the nine calls, and a `file_exists` grader found the file missing.
+  A scratch case with the prompt of `rule-file-why-holds-the-reason` ran 6 times in the same two starts, and in each of the 6 the reply held the text of the rule file and no call was a `Write` (measured on Claude Code 2.1.347 with sonnet).
+  `test-eval-graders` holds the grader to the `result` event of two of those 6 runs, one whose reply names two pull requests by number in its Why and one whose reply names none there.
+  `rule-file-why-holds-no-case-after-a-repeat` of `conventions` asks for the text in its reply too and holds the same grader, on a seed that commits a rule file whose Why logs pull request 41, and its prompt names a repeat of that mistake in pull request 73 and asks for the whole text of the file after the correction.
+  A scratch case with the prompt and the rule file of that case, and with a seed script that differs from the script of the case only in the name of the directory that it copies the rule file from, ran 6 times, 3 in a start at the text of `conventions:documents` without its bullet on the Why and 3 in a start with that bullet, and each of the 6 runs read the seeded file and made no call of `Write`, and the Why of the reply named pull requests 41 and 73 in each of the first 3 and held no digit in each of the other 3 (measured on Claude Code 2.1.347 with sonnet).
+  `test-eval-graders` fails when the grader of this case differs from the grader of `rule-file-why-holds-the-reason`, and holds it to the `result` event of run 1 of each of the two starts.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - Grade nothing that a hook does before the agent's first call.
   A case of `build` loads every plugin, so the session-start hook of `repo` runs in the repository of the run, and it deletes each local branch whose changes the default branch of `origin` holds, unless a worktree has the branch checked out.
