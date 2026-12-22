@@ -67,6 +67,18 @@ shopt -s globstar dotglob nullglob
 prompts=(**/prompt.md)
 shopt -u globstar dotglob nullglob
 printf '%s\t%s\n' "$PWD" "${prompts[*]}" >>"$FAKE_CASES_LOG"
+if [[ -f canned-paths ]]; then
+  while IFS= read -r path; do
+    if [[ -L $path ]]; then
+      held="a symbolic link to $(readlink "$path")"
+    elif [[ -x $path ]]; then
+      held="an executable file: $(<"$path")"
+    else
+      held="a file: $(<"$path")"
+    fi
+    printf '%s\t%s: %s\n' "$PWD" "$path" "$held" >>"$FAKE_HELD_LOG"
+  done <canned-paths
+fi
 [[ -z ${FAKE_PROFILE_LINK:-} ]] || ln -sfn "$FAKE_PROFILE_UPDATE" "$FAKE_PROFILE_LINK"
 json="" output=evals/results/stub filter="" keep=""
 while (($# > 0)); do
@@ -147,7 +159,7 @@ echo "Report: $output/report.html" >&2
 EOF
 chmod +x "$tmp/bin/claude"
 export FAKE_CLAUDE_LOG=$tmp/claude.log FAKE_CLAUDE_PID=$tmp/claude.pid FAKE_BUILD_LOG=$tmp/build.log
-export FAKE_CASES_LOG=$tmp/cases.log
+export FAKE_CASES_LOG=$tmp/cases.log FAKE_HELD_LOG=$tmp/held.log
 export FAKE_TASK_PID=$tmp/task.pid
 
 # The stub of devenv does what `devenv shell -- <command>` of devenv 2.4.0 was
@@ -195,7 +207,7 @@ chmod +x "$tmp/devenv/devenv"
 # The program and the stubs run with these tools and no others, so that no
 # test can reach the real Claude Code or devenv, whatever the PATH of the shell
 # that runs it.
-for tool in bash chmod cp env git jq ln mkdir mktemp python3 rm sleep; do
+for tool in bash chmod cp env git jq ln mkdir mktemp python3 readlink rm sleep; do
   ln -s "$(command -v "$tool")" "$tmp/tools/$tool"
 done
 with_claude=$tmp/bin:$tmp/devenv:$tmp/tools
@@ -370,6 +382,65 @@ two_commits() {
   echo "$repo"
 }
 
+# What the real command printed on stderr for a case with a grader whose
+# single-quoted pattern holds three dashes in a row, copied from a run on
+# Claude Code 2.1.347, with <checkout> in place of the checkout of that run.
+# The result of that run lacked the case.
+three_dashes=plugins/scratch/evals/says-gamma-with-three-dashes
+unexpected_eof="says-the-word.md: invalid YAML frontmatter: YAML Parse error: Unexpected EOF"
+three_dashes_failed_to_load="✗ <checkout>/plugins/scratch/evals/says-gamma-with-three-dashes: says-the-word.md: invalid YAML frontmatter: YAML Parse error: Unexpected EOF"
+
+says_alpha=$(case_of plugins/scratch/evals/says-alpha 1 1)
+says_beta=$(case_of plugins/scratch/evals/says-beta 1 1)
+says_gamma=$(case_of "$three_dashes" 1 1)
+says_delta=$(case_of plugins/other/evals/says-delta 1 1)
+
+four_cases() {
+  local repo directory
+  repo=$(mktemp -d "$tmp/repo.XXXXXX")
+  git -C "$repo" init -q -b main
+  for directory in plugins/scratch/evals/says-alpha plugins/scratch/evals/says-beta "$three_dashes" \
+    plugins/other/evals/says-delta plugins/scratch/evals/says-alpha/workspace \
+    plugins/scratch/skills/says/evals/says-epsilon; do
+    mkdir -p "$repo/$directory"
+    echo "A file of the fixture." >"$repo/$directory/prompt.md"
+  done
+  result 0.4 "$says_alpha" "$says_beta" "$says_gamma" "$says_delta" >"$repo/canned-result.json"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: four cases"
+  git -C "$repo" tag loads
+  result 0.25 "$says_alpha" "$says_beta" "$says_delta" >"$repo/canned-result.json"
+  echo "$three_dashes_failed_to_load" >"$repo/canned-progress"
+  echo 1 >"$repo/canned-exit"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: a grader that fails to load"
+  git -C "$repo" tag fails-to-load
+  echo "$repo"
+}
+
+shared_by_link() {
+  local repo skill=plugins/one/skills/review
+  repo=$(mktemp -d "$tmp/repo.XXXXXX")
+  git -C "$repo" init -q -b main
+  mkdir -p "$repo/shared/references" "$repo/$skill" "$repo/plugins/one/evals/reads-the-checklist"
+  echo "A case of the fixture." >"$repo/plugins/one/evals/reads-the-checklist/prompt.md"
+  echo "The checklist that the skill links." >"$repo/shared/CHECKLIST.md"
+  echo "A source of the checklist." >"$repo/shared/references/sources.md"
+  ln -s ../../../../shared/CHECKLIST.md "$repo/$skill/CHECKLIST.md"
+  ln -s ../../../../shared/check-skill "$repo/$skill/check-skill"
+  ln -s ../../../../shared/references "$repo/$skill/references"
+  printf '%s\n' "$skill/CHECKLIST.md" "$skill/check-skill" "$skill/references" >"$repo/canned-paths"
+  result 0.25 "$(case_of plugins/one/evals/reads-the-checklist 1 1)" >"$repo/canned-result.json"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: a skill that links shared files"
+  git -C "$repo" tag before-the-tool
+  echo "echo The skill passes." >"$repo/shared/check-skill"
+  chmod +x "$repo/shared/check-skill"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: the tool that the skill links"
+  echo "$repo"
+}
+
 sha() {
   git -C "$1" rev-parse "$2"
 }
@@ -411,6 +482,14 @@ lacks() {
   }
 }
 
+ends_with() {
+  [[ "$1" == *"$2" ]] || {
+    echo "  missing at the end: $2"
+    echo "  of:                 $1"
+    return 1
+  }
+}
+
 # gone <process ID>: no such process runs any more.
 gone() {
   ! kill -0 "$1" 2>/dev/null
@@ -433,6 +512,7 @@ compare() {
   : >"$FAKE_CLAUDE_LOG"
   : >"$FAKE_BUILD_LOG"
   : >"$FAKE_CASES_LOG"
+  : >"$FAKE_HELD_LOG"
   code=0
   out=$(cd "$repo" && XDG_RUNTIME_DIR=$runtime TMPDIR=$tmp/tmpdir NIX_STORE=$tmp/store DEVENV_ROOT=$root PATH=$path \
     "$program" "$@" 2>"$tmp/stderr" </dev/null) || code=$?
@@ -440,6 +520,7 @@ compare() {
   calls=$(<"$FAKE_CLAUDE_LOG")
   builds=$(<"$FAKE_BUILD_LOG")
   cases=$(<"$FAKE_CASES_LOG")
+  held=$(<"$FAKE_HELD_LOG")
 }
 
 # A command that a script starts in the background ignores SIGINT, so env
@@ -462,6 +543,18 @@ signal_when_written() {
   kill -s "$signal" "$program_pid"
   wait "$program_pid" 2>/dev/null || status=$?
   echo "$status"
+}
+
+error_of() {
+  echo "${1##*$'\n'compare-evals: }"
+}
+
+no_result_at() {
+  local label=$1 name
+  shift
+  for name in "$@"; do
+    echo "the eval run at $label gave no result for $name"
+  done
 }
 
 line_of_run() {
@@ -489,10 +582,12 @@ grant_of() {
   echo "${words##* --allow-tools }"
 }
 
-# shared_of <directory>: the grant to read the shared documents of the
-# checkout in the directory, as a run of that checkout gets it.
-shared_of() {
-  echo "Read(/$1/shared/**)"
+held_at() {
+  local checkout line
+  checkout=$(directory_of_call "$(call_at "$1")")
+  while IFS= read -r line; do
+    [[ $line != "$checkout"$'\t'* ]] || echo "${line#*$'\t'}"
+  done <<<"$held"
 }
 
 build_at() {
@@ -675,20 +770,10 @@ for flag in "--no-publish" "--ablation none" "--trust-plugin" "--scaffold"; do
 done
 check "two commits: no filter unless asked" lacks "$calls" "--case"
 check "two commits: no eval directory unless asked" lacks "$calls" "--eval-dir"
-check "two commits: the base run gets 3 runs on sonnet and the default ceiling" \
-  contains "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
-check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling" \
-  contains "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75 --allow-tools "
-# A skill links a document in shared/, outside every plugin, and a run may
-# read through a link only where it may read the file that the link leads to
-# (measured on Claude Code 2.1.283). So each run is granted the shared
-# documents of its own checkout, and no tool unless asked.
-call=$(call_at head)
-check "two commits: the head run is granted the shared documents of its own checkout alone" \
-  equals "$(grant_of "$call")" "$(shared_of "$(directory_of_call "$call")")"
-call=$(call_at base)
-check "two commits: the base run is granted the shared documents of its own checkout alone" \
-  equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
+check "two commits: the base run gets 3 runs on sonnet and the default ceiling, and no list of tools, since the operator named no tool" \
+  ends_with "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0"
+check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling, and no list of tools" \
+  ends_with "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75"
 check "two commits: nothing is left behind" nothing_left "$repo" "$out"
 
 repo=$(two_commits)
@@ -710,28 +795,13 @@ case "
 # place of the first would leave a run without a tool that the operator named.
 repo=$(two_commits)
 compare "$repo" main~1 --allow-tools Write --case 'red-*' --allow-tools 'Bash(git:*)' Edit
-call=$(call_at head)
-check "a second list of tools: the head run gets both lists, then its shared documents, as one" \
-  equals "$(grant_of "$call")" "Write Bash(git:*) Edit $(shared_of "$(directory_of_call "$call")")"
-call=$(call_at base)
-check "a second list of tools: the base run gets both lists, then its shared documents, as one" \
-  equals "$(grant_of "$call")" "Write Bash(git:*) Edit $(shared_of "${call%%$'\t'*}")"
+check "a second list of tools: the head run gets both lists as one, as the last words of its command" \
+  equals "$(grant_of "$(call_at head)")" "Write Bash(git:*) Edit"
+check "a second list of tools: the base run gets both lists as one, as the last words of its command" \
+  equals "$(grant_of "$(call_at base)")" "Write Bash(git:*) Edit"
 check "a second list of tools: the comparison names every tool" contains "$out" "
 granted tools: Write, Bash(git:*), Edit
 "
-
-# A rule that grants a read is matched against the file that a link leads to,
-# a path without symbolic links, so the grant names the checkout by that path.
-# Here the temporary directory of the base checkout is reached through a link.
-repo=$(two_commits)
-runtime=$tmp/link
-compare "$repo" main~1
-runtime=$tmp/scratch
-call=$(call_at base)
-check "a checkout behind a symbolic link: its run is granted its shared documents by the path without the link" \
-  equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
-check "a checkout behind a symbolic link: the path is not the one through the link" \
-  lacks "$(grant_of "$call")" "$tmp/link"
 
 repo=$(two_commits)
 short=$(git -C "$repo" rev-parse --short main~1)
@@ -755,8 +825,8 @@ check "one commit: one run" equals "$(wc -l <<<"$calls")" 1
 check "one commit: the run is in a clone, outside the working tree" \
   contains "$(directory_of_call "$calls")/" "$runtime/compare-evals-"
 check "one commit: the run enters the environment of the commit" contains "$err" "✓ Running devenv:enterShell"
-check "one commit: the run gets 3 runs on sonnet and the default ceiling" \
-  contains "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "one commit: the run gets 3 runs on sonnet and the default ceiling, and no list of tools" \
+  ends_with "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0"
 check "one commit: nothing but the trace that the table names is left behind" nothing_left "$repo" "$out"
 
 shell_root=$tmp/empty
@@ -786,7 +856,7 @@ check "a plugin: the head run gets its eval directory" \
   contains "$(call_at head)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
 compare "$repo" --at main --plugin two --case 'new-*'
 check "a plugin and a filter in a start of one commit: the run gets both" \
-  contains "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+  ends_with "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0"
 check "a plugin and a filter in a start of one commit: the target is the root" \
   contains "$calls" $'\tplugin eval . --output-dir '
 for plugin in plugins/one . ..; do
@@ -825,6 +895,9 @@ git -C "$repo" add --force tmp/added/prompt.md
 echo "A case of the fixture." >"$repo/plugins/three/evals/not-committed-yet/prompt.md"
 git -C "$repo" add plugins/three/evals/not-committed-yet/prompt.md
 echo "A workspace of the case." >"$repo/plugins/three/evals/not-committed-yet/notes.md"
+with_the_new_case=$(jq --argjson case "$(case_of plugins/three/evals/not-committed-yet 1 1)" '.cases += [$case]' \
+  "$repo/canned-result.json")
+echo "$with_the_new_case" >"$repo/canned-result.json"
 compare "$repo" main~1
 check "an ignored copy of the cases: exits 0" equals "$code" 0
 check "an ignored copy of the cases: the head run finds no case in it" lacks "$(cases_at head)" "tmp/copy/"
@@ -833,7 +906,8 @@ check "an ignored copy of the cases: the head run finds the case added from an i
 check "an ignored copy of the cases: the head run finds the case that is not committed yet" \
   contains "$(cases_at head)" "plugins/three/evals/not-committed-yet/prompt.md"
 check "an ignored copy of the cases: the working tree and its index are as they were" \
-  equals "$(git -C "$repo" status --porcelain --ignored)" "A  plugins/three/evals/not-committed-yet/prompt.md
+  equals "$(git -C "$repo" status --porcelain --ignored)" " M canned-result.json
+A  plugins/three/evals/not-committed-yet/prompt.md
 A  tmp/added/prompt.md
 ?? plugins/three/evals/not-committed-yet/notes.md
 !! tmp/copy/"
@@ -987,27 +1061,28 @@ commit "$repo" "chore: the case, whose file fails to load" plugins/two/evals/new
 compare "$repo" without-the-case --case 'new-*'
 check "no case at either commit, and a file that fails to load at head: exits 1" equals "$code" 1
 check "no case at either commit, and a file that fails to load at head: prints no table" equals "$out" ""
-check "no case at either commit, and a file that fails to load at head: the error names the file" contains "$err" "
-compare-evals: no eval case ran at base or at head
-the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml"
+check "no case at either commit, and a file that fails to load at head: the error names the file, then the case that the start selected" equals "$(error_of "$err")" "no eval case ran at base or at head
+the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml
+the eval run at head gave no result for plugins/two/evals/new-at-head"
 check "no case at either commit, and a file that fails to load at head: nothing is left behind" nothing_left "$repo" "$out"
 
 # The likelier case: the file of the case that the filter names fails to load
-# at head, after the base run scored it. The base score stays, and the line
-# says why head has none.
+# at head, after the base run scored it.
 repo=$(two_commits)
 rm "$repo/canned-result.json"
 failed_to_load plugins/one/evals/red-then-green "$invalid_yaml" >"$repo/canned-progress"
 no_case_ran >"$repo/canned-stdout"
 commit "$repo" "chore: the file of the case fails to load" plugins/one/evals/red-then-green
 compare "$repo" base --case 'red-*'
-check "the file of the filtered case fails to load at head: exits 0" equals "$code" 0
+check "the file of the filtered case fails to load at head: exits 1 and names the case" \
+  equals "$code $(error_of "$err")" "1 the eval run at head gave no result for plugins/one/evals/red-then-green"
 check "the file of the filtered case fails to load at head: the base score stays, beside no result" contains "$out" "
 plugins/one/evals/red-then-green   0.00 (1 run)   no result
 "
-check "the file of the filtered case fails to load at head: the line follows the table" contains "$out" "
+check "the file of the filtered case fails to load at head: both lines follow the table, the one of the harness first" contains "$out" "
 
 the eval run at head failed to load plugins/one/evals/red-then-green: $invalid_yaml
+the eval run at head gave no result for plugins/one/evals/red-then-green
 
 "
 
@@ -1163,8 +1238,9 @@ result 0.4 \
 echo 130 >"$repo/canned-exit"
 commit "$repo" "chore: a head whose run is cut short" plugins/one/evals/stays-green
 compare "$repo" base
-check "a suite cut short: exits 0" equals "$code" 0
-check "a suite cut short: a line below the table names the commit and the harness's reason, and a case that the run did not reach is told from one that the commit does not have" equals "$out" "base: $(sha "$repo" base) (base)
+check "a suite cut short: exits 1 and names the case that the run did not reach" \
+  equals "$code $(error_of "$err")" "1 the eval run at head gave no result for plugins/one/evals/stays-green"
+check "a suite cut short: a line below the table names the commit and the harness's reason, and a case that the run did not reach is told from one that the commit does not have and named" equals "$out" "base: $(sha "$repo" base) (base)
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
@@ -1176,7 +1252,8 @@ plugins/one/evals/removed-at-head  1.00 (1 run)   -
 plugins/one/evals/stays-green      1.00 (3 runs)  no result
 plugins/two/evals/new-at-head      -              1.00 (1 run)
 
-the eval run at head was cut short (interrupted): the table may lack cases
+the eval run at head was cut short (interrupted)
+the eval run at head gave no result for plugins/one/evals/stays-green
 
 plugins/one/evals/red-then-green at base: grader writes-the-file failed in 1 of 1 runs
 plugins/one/evals/red-then-green at base: run 1 of 1 scored 0.00, and its trace is kept at $(kept_root)/base/plugins/one/evals/red-then-green/run-1.jsonl
@@ -1194,11 +1271,13 @@ stopped_at_the_ceiling 24.9 2 25.02 >"$repo/canned-progress"
 echo 2 >"$repo/canned-exit"
 commit "$repo" "chore: a head whose run is cut short too"
 compare "$repo" cut-short
-check "both suites cut short: exits 0" equals "$code" 0
-check "both suites cut short: each has its line, the base first" contains "$out" "
+check "both suites cut short: exits 1 for the case that the base run did not reach" \
+  equals "$code $(error_of "$err")" "1 the eval run at base gave no result for plugins/one/evals/stays-green"
+check "both suites cut short: each has its line, the base first, with the case that it did not reach" contains "$out" "
 
-the eval run at base was cut short (interrupted): the table may lack cases
-the eval run at head was cut short (cost_ceiling): the table may lack cases
+the eval run at base was cut short (interrupted)
+the eval run at base gave no result for plugins/one/evals/stays-green
+the eval run at head was cut short (cost_ceiling)
 
 plugins/one/evals/red-then-green at base: run 1 of 1"
 check "both suites cut short: a case that the base commit has and its run did not reach has no dash there" contains "$out" "
@@ -1213,9 +1292,9 @@ granted tools: none
 ceiling: 0.251 USD
 
 "
-check "a named ceiling: the base run gets it" contains "$(call_at base)" " --max-cost-usd 0.251 --allow-tools "
+check "a named ceiling: the base run gets it" ends_with "$(call_at base)" " --max-cost-usd 0.251"
 check "a named ceiling: the head run gets what the base run left, as the number that reads back the same" \
-  contains "$(call_at head)" " --max-cost-usd 0.0010000000000000009 --allow-tools "
+  ends_with "$(call_at head)" " --max-cost-usd 0.0010000000000000009"
 
 repo=$(two_commits)
 result 10.44 "$(case_of plugins/one/evals/red-then-green 1 3)" "$(case_of plugins/one/evals/stays-green 1 3)" \
@@ -1227,11 +1306,13 @@ commit "$repo" "chore: a commit whose run passes a ceiling of 10"
 compare "$repo" main --max-cost-usd 10
 price="a run of a case cost 1.04 USD on average at base (10 runs of 4 cases), and a start under a higher ceiling pays for every case again"
 check "a base run past the ceiling: exits 1" equals "$code" 1
-check "a base run past the ceiling: gets the whole ceiling" contains "$(call_at base)" " --max-cost-usd 10.0 --allow-tools "
+check "a base run past the ceiling: gets the whole ceiling" ends_with "$(call_at base)" " --max-cost-usd 10.0"
 check "a base run past the ceiling: the head run does not start" equals "$(call_at head)" ""
-check "a base run past the ceiling: the error says what the base run cost, the ceiling, and what a run of a case cost" contains "$err" "
-compare-evals: the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
-$price"
+not_reached_at_head=$(no_result_at head plugins/one/evals/red-then-green plugins/one/evals/stays-green \
+  plugins/two/evals/new-at-head plugins/two/evals/stopped-inside)
+check "a base run past the ceiling: the error says what the base run cost, the ceiling, and what a run of a case cost, and names each case that the start selected at head" equals "$(error_of "$err")" "the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+$price
+$not_reached_at_head"
 check "a base run past the ceiling: prints the table of the base run, which was paid for, and why there is no other" equals "$out" "base: $(sha "$repo" main) (main)
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
@@ -1244,17 +1325,19 @@ plugins/one/evals/stays-green     1.00 (3 runs)
 plugins/two/evals/new-at-head     1.00 (3 runs)
 plugins/two/evals/stopped-inside  1.00 (1 run)
 
-the eval run at base was cut short (cost_ceiling): the table may lack cases
+the eval run at base was cut short (cost_ceiling)
 the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
 $price
+$not_reached_at_head
 
 cost: base 10.44 USD"
 
 short=$(git -C "$repo" rev-parse --short main)
 compare "$repo" --at main --max-cost-usd 10
-check "one commit that the harness cut short at a named ceiling: exits 0" equals "$code" 0
+check "one commit that the harness cut short at a named ceiling, with a result for each of its cases: exits 0" \
+  equals "$code" 0
 check "one commit that the harness cut short at a named ceiling: the run gets the ceiling" \
-  contains "$calls" " --max-cost-usd 10.0 --allow-tools "
+  ends_with "$calls" " --max-cost-usd 10.0"
 check "one commit that the harness cut short at a named ceiling: the header names the ceiling" contains "$out" "
 ceiling: 10 USD
 
@@ -1262,7 +1345,7 @@ case                              $short
 "
 check "one commit that the harness cut short at a named ceiling: a line below the table gives the harness's reason" contains "$out" "
 
-the eval run at $short was cut short (cost_ceiling): the table may lack cases
+the eval run at $short was cut short (cost_ceiling)
 
 cost: $short 10.44 USD"
 
@@ -1273,6 +1356,7 @@ check "a base run that spent the ceiling exactly: exits 1 without a head run" eq
 check "a base run that spent the ceiling exactly: says so below the table of the base run" contains "$out" "
 the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10.44 USD
 $price
+$not_reached_at_head
 
 cost: base 10.44 USD"
 
@@ -1282,6 +1366,7 @@ compare "$repo" main --max-cost-usd 10
 check "a base run past the ceiling without a run of a case: exits 1 and names no price" equals "$code $(grep -c "on average" <<<"$out")" "1 0"
 check "a base run past the ceiling without a run of a case: says why the head run did not start" contains "$out" "
 the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
+the eval run at head gave no result for plugins/one/evals/red-then-green
 
 cost: base 10.44 USD"
 
@@ -1297,6 +1382,7 @@ plugins/two/evals/new-at-head     1.00 (1 run)
 
 the eval run at head did not start: the eval run at base cost 0.00 USD, and the ceiling of this start is 0.003 USD
 a run of a case cost 0.00 USD on average at base (3 runs of 3 cases), and a start under a higher ceiling pays for every case again
+$(no_result_at head plugins/one/evals/red-then-green plugins/one/evals/stays-green plugins/two/evals/new-at-head)
 
 cost: base 0.00 USD"
 
@@ -1304,8 +1390,7 @@ cost: base 0.00 USD"
 # out each case whose file it failed to load, says so on stderr and exits
 # with status 1 (measured on Claude Code 2.1.283). Here the file of a case
 # that the base run scored fails to load at head, and so does the case.yaml
-# of the case that is new at head, which then has a result at neither commit
-# and no row.
+# of the case that is new at head, which then has a result at neither commit.
 repo=$(two_commits)
 result 0.4 "$(case_of plugins/one/evals/red-then-green 1 1)" >"$repo/canned-result.json"
 {
@@ -1316,8 +1401,9 @@ echo 1 >"$repo/canned-exit"
 commit "$repo" "chore: a head with case files that fail to load" \
   plugins/one/evals/stays-green plugins/two/evals/new-at-head
 compare "$repo" base
-check "case files that failed to load: exits 0" equals "$code" 0
-check "case files that failed to load: each line of the harness follows the table with its commit and the case from the root, and a case that the commit has is told from one that it does not have" equals "$out" "base: $(sha "$repo" base) (base)
+check "case files that failed to load: exits 1 and names each case" equals "$code $(error_of "$err")" \
+  "1 $(no_result_at head plugins/one/evals/stays-green plugins/two/evals/new-at-head)"
+check "case files that failed to load: each line of the harness follows the table with its commit and the case from the root, then each case that the start selected and the run gave no result for, and a case that the commit has is told from one that it does not have" equals "$out" "base: $(sha "$repo" base) (base)
 head: $(sha "$repo" main)
 claude: 2.1.325 (Claude Code)
 granted tools: none
@@ -1327,9 +1413,12 @@ case                               base           head
 plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)
 plugins/one/evals/removed-at-head  1.00 (1 run)   -
 plugins/one/evals/stays-green      1.00 (3 runs)  no result
+plugins/two/evals/new-at-head      -              no result
 
 the eval run at head failed to load plugins/one/evals/stays-green: $invalid_yaml
 the eval run at head failed to load plugins/two/evals/new-at-head/case.yaml: $no_graders
+the eval run at head gave no result for plugins/one/evals/stays-green
+the eval run at head gave no result for plugins/two/evals/new-at-head
 
 plugins/one/evals/red-then-green at base: grader writes-the-file failed in 1 of 1 runs
 plugins/one/evals/red-then-green at base: run 1 of 1 scored 0.00, and its trace is kept at $(kept_root)/base/plugins/one/evals/red-then-green/run-1.jsonl
@@ -1338,6 +1427,7 @@ cost: base 0.25 USD, head 0.40 USD"
 compare "$repo/plugins" base
 check "case files that failed to load: are found from a directory below the root too" contains "$out" "
 plugins/one/evals/stays-green      1.00 (3 runs)  no result
+plugins/two/evals/new-at-head      -              no result
 
 the eval run at head failed to load plugins/one/evals/stays-green: $invalid_yaml
 "
@@ -1359,9 +1449,12 @@ commit "$repo" "chore: the file loads again"
 runtime=$tmp/link
 compare "$repo" fails-to-load
 runtime=$tmp/scratch
+check "a case file that failed to load at the base commit: exits 1 and names the case" \
+  equals "$code $(error_of "$err")" "1 the eval run at base gave no result for plugins/one/evals/red-then-green"
 check "a case file that failed to load at the base commit: is named from the root, also behind a symbolic link" contains "$out" "
 
 the eval run at base failed to load plugins/one/evals/red-then-green: $invalid_yaml
+the eval run at base gave no result for plugins/one/evals/red-then-green
 
 cost:"
 check "a case file that failed to load at the base commit: nothing is left behind" nothing_left "$repo" "$out"
@@ -1374,10 +1467,13 @@ failed_to_load plugins/two/evals/new-at-head "$invalid_yaml" >"$repo/canned-prog
 echo 130 >"$repo/canned-exit"
 commit "$repo" "chore: a head that fails to load a file and is cut short" plugins/two/evals/new-at-head
 compare "$repo" base
+check "a case file that failed to load in a suite cut short: exits 1 and names the case" \
+  equals "$code $(error_of "$err")" "1 the eval run at head gave no result for plugins/two/evals/new-at-head"
 check "a case file that failed to load in a suite cut short: comes first" contains "$out" "
 
 the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml
-the eval run at head was cut short (interrupted): the table may lack cases
+the eval run at head was cut short (interrupted)
+the eval run at head gave no result for plugins/two/evals/new-at-head
 
 "
 
@@ -1481,10 +1577,10 @@ commit "$repo" "chore: a head whose run dies" plugins/two/evals/new-at-head
 compare "$repo" without-the-case --case 'new-*'
 check "no case at base and no result at head: exits 1" equals "$code" 1
 check "no case at base and no result at head: prints no table" equals "$out" ""
-check "no case at base and no result at head: the error names what each run said" contains "$err" "
-compare-evals: the eval run at head wrote no result (claude exited with status 1)
+check "no case at base and no result at head: the error names what each run said, then the case that the start selected at head" equals "$(error_of "$err")" "the eval run at head wrote no result (claude exited with status 1)
 the eval run at base failed to load plugins/one/evals/stays-green: $invalid_yaml
-the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml"
+the eval run at head failed to load plugins/two/evals/new-at-head: $invalid_yaml
+the eval run at head gave no result for plugins/two/evals/new-at-head"
 
 # A base run that writes no result ends the comparison before the head run,
 # which would cost money for nothing to compare.
@@ -1497,9 +1593,10 @@ git -C "$repo" tag dead-base
 git -C "$repo" checkout -q main
 compare "$repo" dead-base
 check "no result at base: exits 1" equals "$code" 1
-check "no result at base: says which run and how it ended, and what it said" contains "$err" "
-compare-evals: the eval run at base wrote no result (devenv shell exited with status 1)
-the eval run at base failed to load plugins/one/evals/stays-green: $invalid_yaml"
+check "no result at base: says which run and how it ended and what it said, then names each case that the start selected, also at head, whose run never started" equals "$(error_of "$err")" "the eval run at base wrote no result (devenv shell exited with status 1)
+the eval run at base failed to load plugins/one/evals/stays-green: $invalid_yaml
+the eval run at base gave no result for plugins/one/evals/stays-green
+$(no_result_at head plugins/one/evals/red-then-green plugins/one/evals/stays-green plugins/two/evals/new-at-head)"
 check "no result at base: prints no table" equals "$out" ""
 check "no result at base: runs nothing at head" equals "$(call_at head)" ""
 
@@ -1676,8 +1773,6 @@ compare "$repo" -- --force
 check "a base that starts with a dash: names its commit" contains "$out" "base: $(sha "$repo" base) (--force)"$'\n'
 check "a base that starts with a dash: is what the base run checks out" contains "$out" "plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)"
 
-# A case is looked up in the base commit by its hash, never by the name that
-# the operator gave, which git could read as an option.
 repo=$(two_commits)
 result 0.25 "$(case_of plugins/one/evals/red-then-green 0 1)" >"$repo/canned-result.json"
 commit "$repo" "chore: a base that has a case without a result" plugins/two/evals/new-at-head
@@ -1688,6 +1783,200 @@ compare "$repo" -- --force
 check "a base that starts with a dash: a case that it has and gave no result for has no dash" contains "$out" "
 plugins/two/evals/new-at-head     no result     1.00 (1 run)
 "
+check "a base that starts with a dash: the start fails for that case" \
+  equals "$code $(error_of "$err")" "1 the eval run at base gave no result for plugins/two/evals/new-at-head"
+
+repo=$(four_cases)
+short=$(git -C "$repo" rev-parse --short main)
+compare "$repo" --at main
+check "a selected case without a result: exits 1" equals "$code" 1
+check "a selected case without a result: has a row that says so, and a line that names it below what the harness said, and neither a prompt.md inside a case nor one below the evals/ of a skill is a case" equals "$out" "at: $(sha "$repo" main) (main)
+claude: 2.1.325 (Claude Code)
+granted tools: none
+ceiling: 25 USD
+
+case                                                $short
+plugins/other/evals/says-delta                      1.00 (1 run)
+plugins/scratch/evals/says-alpha                    1.00 (1 run)
+plugins/scratch/evals/says-beta                     1.00 (1 run)
+plugins/scratch/evals/says-gamma-with-three-dashes  no result
+
+the eval run at $short failed to load $three_dashes: $unexpected_eof
+the eval run at $short gave no result for plugins/scratch/evals/says-gamma-with-three-dashes
+
+cost: $short 0.25 USD"
+check "a selected case without a result: the checkout of the run holds a prompt.md inside a case" \
+  contains "$(cases_at base)" "plugins/scratch/evals/says-alpha/workspace/prompt.md"
+check "a selected case without a result: the checkout of the run holds a prompt.md below the evals/ of a skill" \
+  contains "$(cases_at base)" "plugins/scratch/skills/says/evals/says-epsilon/prompt.md"
+check "a selected case without a result: the error is the line that names it" \
+  equals "$(error_of "$err")" "the eval run at $short gave no result for plugins/scratch/evals/says-gamma-with-three-dashes"
+
+for selection in "--plugin scratch" "--case says-gamm?-with-three-dashes" "--case *three-dashes" \
+  "--plugin scratch --case says-gamma*"; do
+  read -r -a words <<<"$selection"
+  compare "$repo" --at main "${words[@]}"
+  check "a start with $selection selects the case without a result: exits 1 and names it" \
+    equals "$code $(error_of "$err")" "1 the eval run at $short gave no result for $three_dashes"
+done
+check "a start with --plugin scratch --case says-gamma*: a result for a case outside the selection keeps its row" \
+  contains "$out" "
+plugins/other/evals/says-delta                      1.00 (1 run)
+plugins/scratch/evals/says-alpha                    1.00 (1 run)
+"
+not_selected="0 at: $(sha "$repo" main) (main)
+claude: 2.1.325 (Claude Code)
+granted tools: none
+ceiling: 25 USD
+
+case                              $short
+plugins/other/evals/says-delta    1.00 (1 run)
+plugins/scratch/evals/says-alpha  1.00 (1 run)
+plugins/scratch/evals/says-beta   1.00 (1 run)
+
+the eval run at $short failed to load $three_dashes: $unexpected_eof
+
+cost: $short 0.25 USD"
+for selection in "--plugin other" "--case says-alpha" "--case gamma" "--case says-gamma" \
+  "--case says-gamma.with-three-dashes" "--case says-[g]amma-with-three-dashes" \
+  "--case SAYS-GAMMA-WITH-THREE-DASHES" "--plugin other --case says-gamma*"; do
+  read -r -a words <<<"$selection"
+  compare "$repo" --at main "${words[@]}"
+  check "a start with $selection does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+    equals "$code $out" "$not_selected"
+done
+compare "$repo" --at main --case "says-gamma?-with-three-dashes"
+check "a start with --case says-gamma?-with-three-dashes, a question mark where the name has no character, does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+  equals "$code $out" "$not_selected"
+compare "$repo" --at main --case "says-g?ma-with-three-dashes"
+check "a start with --case says-g?ma-with-three-dashes, a question mark where the name has two characters, does not select the case without a result: exits 0, with the line of the harness about that case as its only word on it" \
+  equals "$code $out" "$not_selected"
+
+compare "$repo" loads
+check "a selected case without a result at head: exits 1 and names it" \
+  equals "$code $(error_of "$err")" "1 the eval run at head gave no result for $three_dashes"
+check "a selected case without a result at head: the score of the base run stays beside no result" contains "$out" "
+case                                                base          head
+plugins/other/evals/says-delta                      1.00 (1 run)  1.00 (1 run)
+plugins/scratch/evals/says-alpha                    1.00 (1 run)  1.00 (1 run)
+plugins/scratch/evals/says-beta                     1.00 (1 run)  1.00 (1 run)
+plugins/scratch/evals/says-gamma-with-three-dashes  1.00 (1 run)  no result
+
+the eval run at head failed to load $three_dashes: $unexpected_eof
+the eval run at head gave no result for $three_dashes
+
+cost: base 0.40 USD, head 0.25 USD"
+
+compare "$repo" main
+check "a selected case without a result at both commits: exits 1 and names it at each, the base first" \
+  equals "$code $(error_of "$err")" "1 the eval run at base gave no result for $three_dashes
+the eval run at head gave no result for $three_dashes"
+check "a selected case without a result at both commits: has a row, and each run has its lines, the base first" contains "$out" "
+plugins/scratch/evals/says-gamma-with-three-dashes  no result     no result
+
+the eval run at base failed to load $three_dashes: $unexpected_eof
+the eval run at base gave no result for $three_dashes
+the eval run at head failed to load $three_dashes: $unexpected_eof
+the eval run at head gave no result for $three_dashes
+
+cost: base 0.25 USD, head 0.25 USD"
+
+result 0.5 "$says_alpha" "$says_beta" "$says_gamma" "$says_delta" >"$repo/canned-result.json"
+rm "$repo/canned-progress" "$repo/canned-exit"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m "chore: the grader loads again"
+compare "$repo" fails-to-load
+check "a selected case without a result at base: the head run still runs, and the start exits 1 and names the case" \
+  equals "$(wc -l <<<"$calls") $code $(error_of "$err")" "2 1 the eval run at base gave no result for $three_dashes"
+check "a selected case without a result at base: the score of the head run stays beside no result" contains "$out" "
+plugins/scratch/evals/says-gamma-with-three-dashes  no result     1.00 (1 run)
+
+the eval run at base failed to load $three_dashes: $unexpected_eof
+the eval run at base gave no result for $three_dashes
+
+cost: base 0.25 USD, head 0.50 USD"
+
+result 0.5 "$says_alpha" "$says_gamma" "$says_delta" >"$repo/canned-result.json"
+compare "$repo" loads
+check "a selected case without a result and without a word of the harness: exits 1 and names it" \
+  equals "$code $(error_of "$err")" "1 the eval run at head gave no result for plugins/scratch/evals/says-beta"
+check "a selected case without a result and without a word of the harness: the line of the program is the only one" contains "$out" "
+plugins/scratch/evals/says-beta                     1.00 (1 run)  no result
+plugins/scratch/evals/says-gamma-with-three-dashes  1.00 (1 run)  1.00 (1 run)
+
+the eval run at head gave no result for plugins/scratch/evals/says-beta
+
+cost: base 0.40 USD, head 0.50 USD"
+git -C "$repo" checkout -q canned-result.json
+
+every_case=(plugins/other/evals/says-delta plugins/scratch/evals/says-alpha plugins/scratch/evals/says-beta
+  "$three_dashes")
+compare "$repo" loads --max-cost-usd 0.4
+did_not_start="the eval run at head did not start: the eval run at base cost 0.40 USD, and the ceiling of this start is 0.4 USD
+a run of a case cost 0.10 USD on average at base (4 runs of 4 cases), and a start under a higher ceiling pays for every case again
+$(no_result_at head "${every_case[@]}")"
+check "a head run that did not start: exits 1, and the error gives the reason first and then each case that the start selected at head" \
+  equals "$code $(error_of "$err")" "1 $did_not_start"
+check "a head run that did not start: the same lines follow the table of the base run" contains "$out" "
+plugins/scratch/evals/says-gamma-with-three-dashes  1.00 (1 run)
+
+$did_not_start
+
+cost: base 0.40 USD"
+
+git -C "$repo" rm -q canned-result.json
+git -C "$repo" commit -q -m "chore: a run that dies"
+short=$(git -C "$repo" rev-parse --short main)
+compare "$repo" loads
+wrote_no_result="the eval run at head wrote no result (claude exited with status 1)
+$(no_result_at head "${every_case[@]}")"
+check "a head run that wrote no result: exits 1, and the error gives the reason first and then each case that the start selected at head" \
+  equals "$code $(error_of "$err")" "1 $wrote_no_result"
+check "a head run that wrote no result: the same lines follow the table of the base run" contains "$out" "
+plugins/scratch/evals/says-gamma-with-three-dashes  1.00 (1 run)
+
+$wrote_no_result
+
+cost: base 0.40 USD"
+compare "$repo" main
+check "a base run that wrote no result: exits 1 without a table and without a head run" \
+  equals "$code $out $(call_at head)" "1  "
+check "a base run that wrote no result: the error names each case that the start selected at base and at head, whose run never started" \
+  equals "$(error_of "$err")" "the eval run at base wrote no result (devenv shell exited with status 1)
+$(no_result_at base "${every_case[@]}")
+$(no_result_at head "${every_case[@]}")"
+compare "$repo" --at main --plugin other
+check "one commit whose run wrote no result: exits 1, and the error names each case that the start selected" \
+  equals "$code $(error_of "$err")" "1 the eval run at $short wrote no result (devenv shell exited with status 1)
+the eval run at $short gave no result for plugins/other/evals/says-delta"
+
+# To the shell of a run, a checkout holds the plugins that the case loads and
+# nothing else, so a link that leads out of them is dead there (issue 349,
+# measured in one run on Claude Code 2.1.347).
+repo=$(shared_by_link)
+skill=plugins/one/skills/review
+checklist="$skill/CHECKLIST.md: a file: The checklist that the skill links."
+directory="$skill/references: a symbolic link to ../../../../shared/references"
+compare "$repo" before-the-tool
+check "links to shared files: exits 0" equals "$code" 0
+check "links to shared files: the base checkout holds a copy of the document, and the link whose file the commit lacks and the link to a directory as they are" equals "$(held_at base)" "$checklist
+$skill/check-skill: a symbolic link to ../../../../shared/check-skill
+$directory"
+check "links to shared files: the head checkout holds a copy of the document and of the tool, executable as the tool is, and the link to a directory as it is" equals "$(held_at head)" "$checklist
+$skill/check-skill: an executable file: echo The skill passes.
+$directory"
+check "links to shared files: neither run gets a list of tools, which would grant what the operator did not name" \
+  lacks "$calls" "--allow-tools"
+check "links to shared files: the working tree keeps its links" \
+  equals "$(readlink "$repo/$skill/CHECKLIST.md" "$repo/$skill/check-skill" "$repo/$skill/references")" "../../../../shared/CHECKLIST.md
+../../../../shared/check-skill
+../../../../shared/references"
+check "links to shared files: the working tree is as it was, and nothing is left behind" nothing_left "$repo" "$out"
+compare "$repo" --at before-the-tool
+check "links to shared files in a start of one commit: the checkout holds a copy of the document too" \
+  equals "$code $(held_at base)" "0 $checklist
+$skill/check-skill: a symbolic link to ../../../../shared/check-skill
+$directory"
 
 repo=$(two_commits)
 compare "$repo"

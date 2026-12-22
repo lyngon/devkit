@@ -23,5 +23,18 @@ You do not push, and you do not open a pull request; the lead hands the change o
 
 Report what you built, the commits, and the proof: each command with what it showed.
 Name what you could not do, and why.
+End the report with a numbered list of every point that you raise for the lead.
+The lead answers each point by its number.
+A point is any of these:
+
+- A choice that you made where the brief was silent, or that departs from the brief.
+- A doubt about the brief or about the result.
+- A finding outside your scope.
+- A limit of a proof.
+- What you could not do.
+- A live mutation that your scope needs.
+
+A point that the report made earlier, such as in its proof, is in the list too.
+
 Only the lead reads your report, so it owes the mode's rules for all text and none of its rules for text that a person reads.
 People read what you commit, which owes both.
