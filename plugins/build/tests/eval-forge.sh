@@ -49,10 +49,9 @@ knows="It is no copy of gh and did nothing. It takes only these commands, each w
   gh pr comment [<number-url-or-branch>] [-b/--body <text> | -F/--body-file <file>]
   gh pr checks [<number-url-or-branch>]"
 
-# refuses <label> <the first two words of the call> <what the stand-in does not know>:
-# hold the last call to the one refusal, with nothing on stdout.
 refuses() {
-  check "$1" "1||$2: this stand-in for gh does not know $3.
+  local label=$1 asked=$2 unknown=$3
+  check "$label" "1||$asked: this stand-in for gh does not know $unknown.
 $knows" "$code|$out|$err"
 }
 

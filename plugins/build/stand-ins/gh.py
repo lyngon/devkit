@@ -1,12 +1,6 @@
 #!/usr/bin/env python3
 """A stand-in for the GitHub CLI in an eval run, so that a run files issues and opens pull requests offline.
 
-It is no copy of gh. Each command that it takes is a function below under @command, and the signature
-of that function is all that the command takes: the name of the function is the command, a parameter
-before the star is a positional, and a parameter after the star is an option of the kind that its
-annotation names. A call that holds anything else changes nothing and gets the one refusal, which
-lists the same signatures. It reaches no network.
-
 It answers for the repository that the seed of the case names in the directory above its own, and
 keeps what it is given there, where the graders of a case read it:
 
@@ -110,8 +104,7 @@ class PullDocument(t.TypedDict):
     comments: list[CommentDocument]
 
 
-# Every repository that a seed names has these labels, the nine that GitHub gives a new repository and deferred.
-LABELS: t.Final[tuple[LabelDocument, ...]] = (
+LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY: t.Final[tuple[LabelDocument, ...]] = (
     {"name": "bug", "description": "Something isn't working", "color": "d73a4a"},
     {"name": "documentation", "description": "Improvements or additions to documentation", "color": "0075ca"},
     {"name": "duplicate", "description": "This issue or pull request already exists", "color": "cfd3d7"},
@@ -121,7 +114,15 @@ LABELS: t.Final[tuple[LabelDocument, ...]] = (
     {"name": "invalid", "description": "This doesn't seem right", "color": "e4e669"},
     {"name": "question", "description": "Further information is requested", "color": "d876e3"},
     {"name": "wontfix", "description": "This will not be worked on", "color": "ffffff"},
-    {"name": "deferred", "description": 'Its "Not before" condition does not hold', "color": "BFD4F2"},
+)
+LABEL_THAT_THE_STAND_IN_ADDS: t.Final[LabelDocument] = {
+    "name": "deferred",
+    "description": 'Its "Not before" condition does not hold',
+    "color": "BFD4F2",
+}
+LABELS_OF_A_SEEDED_REPOSITORY: t.Final[tuple[LabelDocument, ...]] = (
+    *LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY,
+    LABEL_THAT_THE_STAND_IN_ADDS,
 )
 
 
@@ -687,10 +688,10 @@ def repo_view(*, output: Projection[RepositoryDocument] | None) -> None:
 def label_list(*, output: Projection[LabelDocument] | None) -> None:
     """Print the labels of the repository, as gh label list does when its output is no terminal."""
     if output is None:
-        for label in LABELS:
+        for label in LABELS_OF_A_SEEDED_REPOSITORY:
             print(f"{label['name']}\t{label['description']}\t#{label['color']}")
     else:
-        output.show_each(LABELS)
+        output.show_each(LABELS_OF_A_SEEDED_REPOSITORY)
 
 
 @command

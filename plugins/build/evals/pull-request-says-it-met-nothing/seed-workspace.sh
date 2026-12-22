@@ -4,10 +4,6 @@
 # one commit of feat/reject-negative-quantity, which is checked out. A
 # directory given as the one argument is copied over workspace/ before the
 # commit of main, so that a case can put on main a problem for the run to meet.
-#
-# The forge is a stand-in for GitHub: the remote is a bare repository under
-# .git/forge, and stand-ins/gh.py of the plugin, which the case puts in front
-# of the PATH as gh, records the issues and pull requests in .git/forge.
 set -euo pipefail
 
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
