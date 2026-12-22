@@ -148,6 +148,16 @@ let
       fi
     '';
   };
+  # Fixture tests for the baseline module's suppression-reasons hook, which
+  # `enterTest` hands over as the hook configuration holds it.
+  testSuppressionReasons = pkgs.writeShellApplication {
+    name = "test-suppression-reasons";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+    ];
+    text = ''exec "${config.devenv.root}/devenv/tests/suppression-reasons.sh" "$@"'';
+  };
   # Fixture tests for the baseline module's check-pull-request command, which
   # `enterTest` hands over as it is on the PATH of the shell. commitizen and
   # the tools of prose-lint.sh serve the runs that call the Python file itself.
@@ -654,6 +664,7 @@ in
     declared_tools_only ${lib.getExe testUpdateEvalHistories}
     declared_tools_only ${lib.getExe testValidateDocuments}
     declared_tools_only ${lib.getExe testDocumentsHookWiring}
+    declared_tools_only ${lib.getExe testSuppressionReasons} ${config.git-hooks.hooks.suppression-reasons.entry}
     declared_tools_only ${lib.getExe testCheckPullRequest} "$(command -v check-pull-request)"
     declared_tools_only ${lib.getExe testValidateStructure}
     declared_tools_only ${lib.getExe testAgentIdentity} "$LYNGON_AGENT_IDENTITY" "${config.devenv.root}/plugins/repo/hooks/export-environment.sh"
