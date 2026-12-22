@@ -377,7 +377,13 @@ A case proves a change only when it scores the same in every run, so write it to
   After each of the six runs on haiku, a grader found the file missing.
   No grader read the file after the three runs on sonnet, and the trace of each holds no call of the shell and no later call that names the file.
   A run that is granted Bash wrote `.claude/CLAUDE.md` and `.envrc` through the shell, and the sandbox refused the other two of the four, so a case whose agent writes them so measures another run than the one an owner starts.
-  What a refused `Write` would have written is therefore not verified by a case.
+  What a refused `Write` would have written is therefore not verified by a case, unless the case asks for the text of the file in its reply.
+  `rule-file-why-holds-the-reason` of `conventions` does so.
+  Its prompt says that the session may not write under `.claude/rules/` and asks for the whole text of a rule file as the reply, and its grader `why-line-holds-no-digit`, a `regex` without a `target`, reads that reply for a line that starts with `Why:` and a space and holds no digit.
+  A scratch case whose prompt asked for the file `.claude/rules/a-migration-never-renames-a-column-in-place.md` itself ran 6 times, in two starts of 3.
+  In each of the 6 runs the one `Write` of the run named that file by its absolute path in the working directory and got a result that starts with the message of the nine calls, and a `file_exists` grader found the file missing.
+  A scratch case with the prompt of `rule-file-why-holds-the-reason` ran 6 times in the same two starts, and in each of the 6 the reply held the text of the rule file and no call was a `Write` (measured on Claude Code 2.1.347 with sonnet).
+  `test-eval-graders` holds the grader to the `result` event of two of those 6 runs, one whose reply names two pull requests by number in its Why and one whose reply names none there.
 - Give a claim a case of its own when a second route reaches the same end. A ledger file past the limit is deleted by the prune script as well as by the rule for a repeat, so the case of that rule seeds a file within the limit.
 - Grade nothing that a hook does before the agent's first call.
   A case of `build` loads every plugin, so the session-start hook of `repo` runs in the repository of the run, and it deletes each local branch whose changes the default branch of `origin` holds, unless a worktree has the branch checked out.

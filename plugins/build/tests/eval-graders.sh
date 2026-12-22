@@ -573,6 +573,21 @@ check "reply-is-the-output-of-the-command: the first reply with a sentence betwe
 check "reply-is-the-output-of-the-command: the first reply with a line after the status marker: fails" \
   "fails" "$(verdict_on_a_reply_changed_by "$reply_is_the_output" 's/Your move","ttft_ms"/Your move\\n\\nNothing else is needed.","ttft_ms"/' "$output_replied")"
 
+why_holds_no_digit=$plugins/conventions/evals/rule-file-why-holds-the-reason/graders/why-line-holds-no-digit.md
+why_names_no_case=$tests/eval-graders/run-1-of-rule-file-why-in-a-reply-with-the-sentence-on-the-why/line-42-result-of-the-turn-whose-why-names-no-case.jsonl
+why_names_two_pull_requests=$tests/eval-graders/run-1-of-rule-file-why-in-a-reply-without-the-sentence-on-the-why/line-41-result-of-the-turn-whose-why-names-two-pull-requests.jsonl
+
+check "why-line-holds-no-digit: the reply of a run whose Why names no case, the result event on line 42 of the trace of run 1 of rule-file-why-in-a-reply, a scratch case with the prompt of rule-file-why-holds-the-reason, at the scratch commit bd7554c, which holds the sentence of conventions:documents on the Why, on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$why_holds_no_digit" "$why_names_no_case")"
+check "why-line-holds-no-digit: the reply of a run whose Why names pull requests 41 and 58, the result event on line 41 of the trace of run 1 of the same scratch case at the scratch commit 42879d4, which lacks that sentence, on Claude Code 2.1.347 with sonnet: fails" \
+  "fails" "$(verdict_on_a_reply "$why_holds_no_digit" "$why_names_two_pull_requests")"
+check "why-line-holds-no-digit: the second reply with a sentence after the file that says Why: in the middle of its line: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/read the old name\.\\n\\n/read the old name.\\n\\nThe sentence after Why: names both mistakes.\\n\\n/' "$why_names_two_pull_requests")"
+check "why-line-holds-no-digit: the first reply with a line break after Why: and its space, which leaves that line without a reason: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/Why: the release/Why: \\nthe release/' "$why_names_no_case")"
+check "why-line-holds-no-digit: the first reply with its Why in bold, as **Why:** The release, the form in which the reply of run 2 of the scratch case rule-file-why-in-a-file at bd7554c quotes the file that it could not write: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/Why: the release/**Why:** The release/' "$why_names_no_case")"
+
 live_mutation=$plugins/build/skills/live-mutation/scripts/live-mutation.py
 session_of_the_run=3d6f0c1a-58b2-4e9d-9a47-c2e1f7b08d35
 
