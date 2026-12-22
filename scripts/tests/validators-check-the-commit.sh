@@ -89,15 +89,12 @@ stage_a_change() {
   git -C "$1" add plugins/one/skills/main/SKILL.md
 }
 
-# eval_case <repo> <case>: an eval case of one prompt, without a grader.
 eval_case() {
   local repo=$1 directory=$2
   mkdir -p "$repo/$directory"
   printf -- '---\nplugins: ["../../.."]\n---\n\nSay hello.\n' >"$repo/$directory/prompt.md"
 }
 
-# grader_that_reads_calls <repo> <grader>: a grader that reads the order of
-# calls, which the rule a-grader-reads-what-the-run-left refuses.
 grader_that_reads_calls() {
   local repo=$1 grader=$2
   mkdir -p "$repo/${grader%/*}"
