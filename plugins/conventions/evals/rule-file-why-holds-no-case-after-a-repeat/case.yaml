@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: rule-file-keeps-a-repeat-out-of-its-why
+name: rule-file-why-holds-no-case-after-a-repeat
 context:
   scaffold_script: seed-workspace.sh
