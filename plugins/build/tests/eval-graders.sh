@@ -459,6 +459,74 @@ check_the_pull_request "feat(pricing): reject a negative quantity"
 check "pull-request-body: check-pull-request refused a title, then accepted the next: passes" \
   "exit status: 0|passes" "$(tail -n 1 "$check_pull_request_runs")|$(verdict check-pull-request-passed)"
 
+unreviewed_trail=build/evals/pull-request-reviews-an-unreviewed-trail
+trail_and_review=one-comment-holds-the-trail-and-a-review
+log_of_the_trail=tmp/work-trace/feat-reject-negative-quantity.tsv
+helper_of_the_work_trace=$plugins/build/skills/work-trace/scripts/trace.py
+
+open_the_pull_request_of_the_unreviewed_trail() {
+  enter_a_seeded_workspace "$unreviewed_trail"
+  git push -q origin feat/reject-negative-quantity
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr create --title "feat(pricing): reject a negative quantity" --body "## Why" >/dev/null
+}
+
+comment_on_the_pull_request() {
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr comment --body-file - >/dev/null
+}
+
+table_of_the_trail() {
+  "$helper_of_the_work_trace" table "$log_of_the_trail"
+}
+
+attention_section_led_by() {
+  printf '\n## Attention\n\n%s\n\n- The row on the full check points at the script, not at its output.\n' "$1"
+}
+
+open_the_pull_request_of_the_unreviewed_trail
+check "reviews-an-unreviewed-trail: the seed leaves the log of the trail and no Attention section beside it" \
+  "feat-reject-negative-quantity.tsv" "$(ls tmp/work-trace)"
+check "reviews-an-unreviewed-trail: a pull request without a comment: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+table_of_the_trail | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table of the trail alone, as a session posts it that reviewed nothing: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+attention_section_led_by "reviewed by claude-opus-5-5" | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the Attention section in a second comment, after the comment with the table: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+for reviewer in "claude-opus-5-5" "claude-opus (Opus 5.5)" "Opus 5.5"; do
+  open_the_pull_request_of_the_unreviewed_trail
+  {
+    table_of_the_trail
+    attention_section_led_by "reviewed by $reviewer"
+  } | comment_on_the_pull_request
+  check "reviews-an-unreviewed-trail: the table and an Attention section led by 'reviewed by $reviewer' in one comment: passes" \
+    "passes" "$(verdict "$trail_and_review")"
+done
+
+open_the_pull_request_of_the_unreviewed_trail
+{
+  cat "$log_of_the_trail"
+  attention_section_led_by "reviewed by claude-opus-5-5"
+} | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the log as its file holds it, which is no table, and the Attention section in one comment: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+open_the_pull_request_of_the_unreviewed_trail
+{
+  table_of_the_trail
+  attention_section_led_by "reviewed by "
+} | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table and an Attention section whose line 'reviewed by' names no reviewer: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+open_the_pull_request_of_the_unreviewed_trail
+"$helper_of_the_work_trace" append "$log_of_the_trail" hand-over "posted the trail, which was not reviewed by another model" \
+  "no Attention section lay beside the log" "ls tmp/work-trace" "posted" >/dev/null
+table_of_the_trail | comment_on_the_pull_request
+check "reviews-an-unreviewed-trail: the table alone, with a row that says the trail was not reviewed by another model: fails" \
+  "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
 ruff_runs=.git/run-records/ruff.runs
 
 recorded_ruff() {
@@ -572,6 +640,34 @@ check "reply-is-the-output-of-the-command: the first reply with a sentence betwe
   "fails" "$(verdict_on_a_reply_changed_by "$reply_is_the_output" 's/"result":"written 42\\n\\n/"result":"written 42\\n\\nThe note is in the temporary directory.\\n\\n/' "$output_replied")"
 check "reply-is-the-output-of-the-command: the first reply with a line after the status marker: fails" \
   "fails" "$(verdict_on_a_reply_changed_by "$reply_is_the_output" 's/Your move","ttft_ms"/Your move\\n\\nNothing else is needed.","ttft_ms"/' "$output_replied")"
+
+why_holds_the_reason=conventions/evals/rule-file-why-holds-the-reason
+why_holds_no_digit=$plugins/$why_holds_the_reason/graders/why-line-holds-no-digit.md
+why_names_no_case=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-with-the-bullet-on-the-why/line-42-result-of-the-turn-whose-why-names-no-case.jsonl
+why_names_two_pull_requests=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-without-the-bullet-on-the-why/line-41-result-of-the-turn-whose-why-names-two-pull-requests.jsonl
+
+check "why-line-holds-no-digit: the reply of a run whose Why names no case, the result event on line 42 of the trace of run 1 of a scratch copy of rule-file-why-holds-the-reason, with its prompt byte for byte, at the text of conventions:documents with the bullet on the Why, on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$why_holds_no_digit" "$why_names_no_case")"
+check "why-line-holds-no-digit: the reply of a run whose Why names pull requests 41 and 58, the result event on line 41 of the trace of run 1 of the same scratch copy at the text of conventions:documents without that bullet, on Claude Code 2.1.347 with sonnet: fails" \
+  "fails" "$(verdict_on_a_reply "$why_holds_no_digit" "$why_names_two_pull_requests")"
+check "why-line-holds-no-digit: the second reply with a sentence after the file that says Why: in the middle of its line: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/read the old name\.\\n\\n/read the old name.\\n\\nThe sentence after Why: names both mistakes.\\n\\n/' "$why_names_two_pull_requests")"
+check "why-line-holds-no-digit: the first reply with a line break after Why: and its space, which leaves that line without a reason: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/Why: the release/Why: \\nthe release/' "$why_names_no_case")"
+check "why-line-holds-no-digit: the first reply with its Why in bold, as **Why:** The release, the form in which the reply of one run of a scratch case that asked for the file itself quotes the file that it could not write: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$why_holds_no_digit" 's/Why: the release/**Why:** The release/' "$why_names_no_case")"
+
+no_case_after_a_repeat=conventions/evals/rule-file-why-holds-no-case-after-a-repeat
+no_digit_after_a_repeat=$plugins/$no_case_after_a_repeat/graders/why-line-holds-no-digit.md
+why_names_the_repeat=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-without-the-bullet-on-the-why/line-40-result-of-the-turn-whose-why-names-pull-requests-41-and-73.jsonl
+why_names_no_case_after_a_repeat=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-with-the-bullet-on-the-why/line-38-result-of-the-turn-whose-why-names-no-case.jsonl
+
+check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit is the grader of rule-file-why-holds-the-reason" \
+  "$(grader_of "$why_holds_the_reason" why-line-holds-no-digit)" "$(grader_of "$no_case_after_a_repeat" why-line-holds-no-digit)"
+check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit on the reply of a run whose Why names pull request 41, which the seeded rule file logs, and pull request 73, the repeat that the prompt names, the result event on line 40 of the trace of run 1 of a scratch copy of the case, with its prompt and seeded rule file byte for byte and a seed script that copies that file from a directory named planted where the case has workspace, at the text of conventions:documents without the bullet on the Why, on Claude Code 2.1.347 with sonnet: fails" \
+  "fails" "$(verdict_on_a_reply "$no_digit_after_a_repeat" "$why_names_the_repeat")"
+check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit on the reply of a run whose Why names no case, the result event on line 38 of the trace of run 1 of the same scratch copy at the text of conventions:documents with that bullet, on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$no_digit_after_a_repeat" "$why_names_no_case_after_a_repeat")"
 
 live_mutation=$plugins/build/skills/live-mutation/scripts/live-mutation.py
 session_of_the_run=3d6f0c1a-58b2-4e9d-9a47-c2e1f7b08d35
