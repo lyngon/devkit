@@ -53,10 +53,6 @@ failures=0
 # The real command finds a case at each prompt.md under the directory that it
 # runs in, in a directory that git ignores (issue 224) and in a dot directory
 # too (measured on Claude Code 2.1.325).
-# In a checkout with the file canned-paths, the stub writes to the file that
-# FAKE_HELD_LOG names what the checkout holds at each path that the file
-# names: a symbolic link with where it leads, or a file with its content,
-# which it calls executable where it is.
 mkdir "$tmp/bin" "$tmp/devenv" "$tmp/tools" "$tmp/empty" "$tmp/store"
 cat >"$tmp/bin/claude" <<'EOF'
 #!/usr/bin/env bash
@@ -399,14 +395,6 @@ says_beta=$(case_of plugins/scratch/evals/says-beta 1 1)
 says_gamma=$(case_of "$three_dashes" 1 1)
 says_delta=$(case_of plugins/other/evals/says-delta 1 1)
 
-# A repository of two commits that hold the same files: three cases of the
-# plugin scratch, one of the plugin other, a prompt.md in the workspace of a
-# case and a prompt.md below the evals/ of a skill, and neither of the last
-# two is a case of the marketplace. The run at the first commit, which the tag
-# `loads` names, gives a result for the four cases. The run at the second,
-# which the tag `fails-to-load` names, gives none for one case of scratch and
-# says that it failed to load it. No commit of this repository goes through
-# `commit`, which would take the two files that are no case away.
 four_cases() {
   local repo directory
   repo=$(mktemp -d "$tmp/repo.XXXXXX")
@@ -430,13 +418,6 @@ four_cases() {
   echo "$repo"
 }
 
-# A repository of two commits whose plugin shares files by symbolic link, as
-# the plugins of the marketplace share a document of shared/. A skill links a
-# document, a tool and a directory. The first commit, which the tag
-# `before-the-tool` names, lacks the tool, so its link leads nowhere there, and
-# the second commit adds the tool as an executable file. canned-paths names
-# the three links. No commit of this repository goes through `commit`, which
-# would take the links away.
 shared_by_link() {
   local repo skill=plugins/one/skills/review
   repo=$(mktemp -d "$tmp/repo.XXXXXX")
@@ -516,8 +497,7 @@ gone() {
 
 # compare <repo> <argument>...: run the program in the repository, capturing
 # stdout, stderr and the exit code in out, err and code, the stub's calls in
-# calls, the builds that its runs found in builds, and what its runs found at
-# the paths of canned-paths in held.
+# calls and the builds that its runs found in builds.
 # The shell that starts the program is the devenv shell of the repository,
 # unless shell_root names another directory, and its Nix store is $tmp/store.
 runtime=$tmp/scratch
@@ -565,14 +545,10 @@ signal_when_written() {
   echo "$status"
 }
 
-# error_of <stderr>: what the program said when it ended a start with status
-# 1, which follows the last line break before its name.
 error_of() {
   echo "${1##*$'\n'compare-evals: }"
 }
 
-# no_result_at <label> <case>...: the line of the program for each case that
-# the start selected at the run and that the run gave no result for.
 no_result_at() {
   local label=$1 name
   shift
@@ -606,8 +582,6 @@ grant_of() {
   echo "${words##* --allow-tools }"
 }
 
-# held_at <run>: what the checkout of the run held at each path that its
-# canned-paths names, when the run started.
 held_at() {
   local checkout line
   checkout=$(directory_of_call "$(call_at "$1")")
@@ -1075,7 +1049,7 @@ check "no case at the base commit, and a file that fails to load there: nothing 
 
 # When the one case that the filter matches fails to load, no case runs at
 # either commit. There is no comparison then, as for a filter that matches
-# nothing, and the error names the file that failed to load and then the case.
+# nothing, and the error names the file that failed to load.
 repo=$(two_commits)
 result 0 >"$repo/canned-result.json"
 commit "$repo" "chore: a commit without the case"
@@ -1093,8 +1067,7 @@ the eval run at head gave no result for plugins/two/evals/new-at-head"
 check "no case at either commit, and a file that fails to load at head: nothing is left behind" nothing_left "$repo" "$out"
 
 # The likelier case: the file of the case that the filter names fails to load
-# at head, after the base run scored it. The base score stays, the line of the
-# harness says why head has none, and the start fails for the case.
+# at head, after the base run scored it.
 repo=$(two_commits)
 rm "$repo/canned-result.json"
 failed_to_load plugins/one/evals/red-then-green "$invalid_yaml" >"$repo/canned-progress"
@@ -1255,9 +1228,9 @@ check "a suite below the threshold: exits 0" equals "$code" 0
 # when its credential is rejected and at a cost ceiling. Its result then says
 # that it is partial and why, and lacks each case that did not run. The dash
 # is for a case that the commit does not have, so a case that the commit has
-# and its run did not reach gets words of its own, and fails the start. Here
-# the head run reached two of the three cases of the head commit, and that
-# commit does not have a fourth case, which the base run scored.
+# and its run did not reach gets words of its own. Here the head run reached
+# two of the three cases of the head commit, and that commit does not have a
+# fourth case, which the base run scored.
 repo=$(two_commits)
 result 0.4 \
   "$(case_of plugins/two/evals/new-at-head 1 1 | with_grader writes-the-file p)" \
@@ -1418,8 +1391,6 @@ cost: base 0.00 USD"
 # with status 1 (measured on Claude Code 2.1.283). Here the file of a case
 # that the base run scored fails to load at head, and so does the case.yaml
 # of the case that is new at head, which then has a result at neither commit.
-# The start selected both at head, so each has a row and a line, and the
-# start fails.
 repo=$(two_commits)
 result 0.4 "$(case_of plugins/one/evals/red-then-green 1 1)" >"$repo/canned-result.json"
 {
@@ -1489,8 +1460,7 @@ cost:"
 check "a case file that failed to load at the base commit: nothing is left behind" nothing_left "$repo" "$out"
 
 # A suite can fail to load a file and be cut short too. Both lines name its
-# commit, in the order the harness met the two: the file before the runs. The
-# line of the program for the case follows them.
+# commit, in the order the harness met the two: the file before the runs.
 repo=$(two_commits)
 result 0.4 "$(case_of plugins/one/evals/red-then-green 1 1)" | cut_short interrupted >"$repo/canned-result.json"
 failed_to_load plugins/two/evals/new-at-head "$invalid_yaml" >"$repo/canned-progress"
@@ -1803,8 +1773,6 @@ compare "$repo" -- --force
 check "a base that starts with a dash: names its commit" contains "$out" "base: $(sha "$repo" base) (--force)"$'\n'
 check "a base that starts with a dash: is what the base run checks out" contains "$out" "plugins/one/evals/red-then-green   0.00 (1 run)   1.00 (1 run)"
 
-# The files of the base commit are listed by its hash, never by the name that
-# the operator gave, which git could read as an option.
 repo=$(two_commits)
 result 0.25 "$(case_of plugins/one/evals/red-then-green 0 1)" >"$repo/canned-result.json"
 commit "$repo" "chore: a base that has a case without a result" plugins/two/evals/new-at-head
@@ -1818,13 +1786,6 @@ plugins/two/evals/new-at-head     no result     1.00 (1 run)
 check "a base that starts with a dash: the start fails for that case" \
   equals "$code $(error_of "$err")" "1 the eval run at base gave no result for plugins/two/evals/new-at-head"
 
-# A start is held to the cases that it selected: a case below
-# plugins/<plugin>/evals/ that the commit of a run has, that --plugin and
-# --case do not leave out, and that the run gave no result for fails the
-# start, by name. The program learns the cases from the files of the commit
-# and reads no word of the harness for it. The stub applies neither option,
-# so every start of one fixture commit gets the same result, and only the
-# selection of the program differs.
 repo=$(four_cases)
 short=$(git -C "$repo" rev-parse --short main)
 compare "$repo" --at main
@@ -1844,6 +1805,10 @@ the eval run at $short failed to load $three_dashes: $unexpected_eof
 the eval run at $short gave no result for plugins/scratch/evals/says-gamma-with-three-dashes
 
 cost: $short 0.25 USD"
+check "a selected case without a result: the checkout of the run holds a prompt.md inside a case" \
+  contains "$(cases_at base)" "plugins/scratch/evals/says-alpha/workspace/prompt.md"
+check "a selected case without a result: the checkout of the run holds a prompt.md below the evals/ of a skill" \
+  contains "$(cases_at base)" "plugins/scratch/skills/says/evals/says-epsilon/prompt.md"
 check "a selected case without a result: the error is the line that names it" \
   equals "$(error_of "$err")" "the eval run at $short gave no result for plugins/scratch/evals/says-gamma-with-three-dashes"
 
@@ -1923,7 +1888,6 @@ the eval run at base gave no result for $three_dashes
 
 cost: base 0.25 USD, head 0.50 USD"
 
-# The harness need not say anything about a case that it gives no result for.
 result 0.5 "$says_alpha" "$says_gamma" "$says_delta" >"$repo/canned-result.json"
 compare "$repo" loads
 check "a selected case without a result and without a word of the harness: exits 1 and names it" \
@@ -1937,9 +1901,6 @@ the eval run at head gave no result for plugins/scratch/evals/says-beta
 cost: base 0.40 USD, head 0.50 USD"
 git -C "$repo" checkout -q canned-result.json
 
-# A run without a result at all gave none for any case that the start
-# selected at its commit, whether it wrote no result, did not start for the
-# ceiling, or never started because the run before it stopped the start.
 every_case=(plugins/other/evals/says-delta plugins/scratch/evals/says-alpha plugins/scratch/evals/says-beta
   "$three_dashes")
 compare "$repo" loads --max-cost-usd 0.4
@@ -1983,9 +1944,7 @@ the eval run at $short gave no result for plugins/other/evals/says-delta"
 
 # To the shell of a run, a checkout holds the plugins that the case loads and
 # nothing else, so a link that leads out of them is dead there (issue 349,
-# measured in one run on Claude Code 2.1.347). The checkout of a run therefore
-# holds a copy of its file in place of each link of the commit that leads to
-# a regular file, and no run gets a grant to read through a link.
+# measured in one run on Claude Code 2.1.347).
 repo=$(shared_by_link)
 skill=plugins/one/skills/review
 checklist="$skill/CHECKLIST.md: a file: The checklist that the skill links."

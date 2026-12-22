@@ -130,8 +130,7 @@ DEFAULT_CEILING: Ceiling = Ceiling(25.0)
 DEFAULT_RUNS: str = "3"
 DEFAULT_MODEL: str = "sonnet"
 
-SYMBOLIC_LINK: str = "120000"
-"""The mode that the index of git gives a symbolic link."""
+GIT_MODE_OF_A_SYMBOLIC_LINK: str = "120000"
 
 WORKING_TREE_COMMITTER: dict[str, str] = {
     "GIT_AUTHOR_NAME": "compare-evals",
@@ -185,7 +184,6 @@ def eval_directory(plugin: str) -> str:
 
 
 CASE_DIRECTORY: re.Pattern[str] = re.compile(f"{eval_directory('[^/]+')}/.+")
-"""The directory of a case of any plugin, at any depth below the eval directory of the plugin."""
 
 CASE_FILE: str = "prompt.md"
 
@@ -195,8 +193,7 @@ WILDCARDS: ct.Mapping[str, str] = {"*": ".*", "?": "."}
 The harness matches such a pattern against the whole name of a case, with `*`
 for any run of characters and `?` for one, by case, and every other
 character stands for itself, a bracket and a brace too (measured on Claude
-Code 2.1.347 with 21 patterns). So fnmatch, which reads `[ab]` as a set, does
-not serve.
+Code 2.1.347 with 21 patterns).
 """
 
 
@@ -208,12 +205,7 @@ def name_matches(pattern: str, name: str) -> bool:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Selector:
-    """Which cases the operator asked for: those of one plugin, those whose name matches a pattern, both or all.
-
-    The words that hand the choice to the harness and the program's own
-    answer both come from these two fields, so the two cannot name different
-    cases.
-    """
+    """Which cases the operator asked for: those of one plugin, those whose name matches a pattern, both or all."""
 
     plugin: str | None
     pattern: str | None
@@ -225,14 +217,7 @@ class Selector:
         return (*plugin, *pattern)
 
     def selects(self, case: str) -> bool:
-        """Whether the operator asked for the case in the directory, a path from the root.
-
-        The name of a case is the last component of its directory. The
-        harness takes a `name` in the frontmatter of the prompt before that
-        (measured on Claude Code 2.1.347), so under `--case` a case with
-        such a name is selected here by another name than the harness runs
-        it under.
-        """
+        """Whether the operator asked for the case in the directory, a path from the root."""
         in_plugin = self.plugin is None or case.startswith(f"{eval_directory(self.plugin)}/")
         named = self.pattern is None or name_matches(self.pattern, case.rsplit("/", 1)[-1])
         return in_plugin and named
@@ -245,29 +230,31 @@ class Suite:
     `held` is every directory that holds a CASE_FILE, which is every
     directory that a result of the harness can name. `selected` is the cases
     among them that the start selected, which the run at the commit owes a
-    result for. Only `suite_of` makes one.
+    result for.
     """
 
     held: frozenset[str]
     selected: frozenset[str]
 
+    @classmethod
+    def of_files(cls, files: ct.Iterable[str], selector: Selector) -> t.Self:
+        """Return the suite of a commit from the paths of its files, each from the root.
 
-def suite_of(files: ct.Iterable[str], selector: Selector) -> Suite:
-    """Return the suite of a commit from the paths of its files, each from the root.
-
-    A case is what `validate-marketplace` and `validate-graders` take as
-    one: a directory that matches CASE_DIRECTORY and holds a CASE_FILE, and
-    no directory inside a case is a case, such as a workspace that holds a
-    file of that name.
-    """
-    held = frozenset(directory for directory, _, name in (file.rpartition("/") for file in files) if name == CASE_FILE)
-    below_evals = {directory for directory in held if CASE_DIRECTORY.fullmatch(directory)}
-    cases = {
-        directory
-        for directory in below_evals
-        if below_evals.isdisjoint(str(above) for above in pathlib.PurePosixPath(directory).parents)
-    }
-    return Suite(held, frozenset(case for case in cases if selector.selects(case)))
+        A case is what `validate-marketplace` and `validate-graders` take as
+        one in a tree that `validate-marketplace` passes: a directory that
+        matches CASE_DIRECTORY and holds a CASE_FILE, and no directory inside
+        a case is a case, such as a workspace that holds a file of that name.
+        """
+        held = frozenset(
+            directory for directory, _, name in (file.rpartition("/") for file in files) if name == CASE_FILE
+        )
+        below_evals = {directory for directory in held if CASE_DIRECTORY.fullmatch(directory)}
+        cases = {
+            directory
+            for directory in below_evals
+            if below_evals.isdisjoint(str(above) for above in pathlib.PurePosixPath(directory).parents)
+        }
+        return cls(held, frozenset(case for case in cases if selector.selects(case)))
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -351,10 +338,7 @@ class Column:
 
     A result does not say why it lacks a case. A suite that was cut short
     leaves out each case that it did not reach, and a suite leaves out each
-    case whose file it failed to load. So the column is held to the selection
-    and to no word of the harness. The selection is a floor under the result
-    and no filter on it: a result for a case outside the selection keeps its
-    row.
+    case whose file it failed to load.
     """
 
     label: str
@@ -578,7 +562,7 @@ def links_to_files(checkout: pathlib.Path) -> list[pathlib.Path]:
     links = (
         checkout / path
         for fields, _, path in (entry.partition("\t") for entry in entries)
-        if fields.split(" ")[0] == SYMBOLIC_LINK
+        if fields.split(" ")[0] == GIT_MODE_OF_A_SYMBOLIC_LINK
     )
     return [link for link in links if link.is_file()]
 
@@ -1079,9 +1063,7 @@ def about_suite(label: str, said: Said, cut_short_reason: str | None = None) -> 
 
     That is each case file that it failed to load, each entry of
     `--allow-tools` that it refused to grant, and the reason it was cut
-    short. The first and the last say why a case has no result, in the
-    harness's words, and a refused grant leaves a run without a tool that
-    the header names.
+    short.
     """
     run = f"the eval run at {label}"
     lines = [f"{run} failed to load {failure}" for failure in said.load_failures]
@@ -1200,7 +1182,7 @@ def suite_runs(
     named = commit if options.revision == commit else f"{commit} ({options.revision})"
 
     def run_of(label: str, header: str, holds: str, launcher: Launcher) -> SuiteRun:
-        suite = suite_of(files_of(root, holds), options.selector)
+        suite = Suite.of_files(files_of(root, holds), options.selector)
         return SuiteRun(label, header, suite, clone_of(root, holds, scratch / label), launcher)
 
     if not options.compares:
