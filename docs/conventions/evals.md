@@ -123,12 +123,6 @@ A grader reads a call or the trace only under one of two exceptions.
 Its file names the exception in its body, the text under the frontmatter, as one line.
 A third kind of exception is a change to the rule.
 
-`scripts/graders-awaiting-rewrite.txt` is empty, and every grader of the tree conforms.
-`validate-graders` reads the file as a list of grader paths, one a line.
-It lets a listed grader pass that reads a call or the trace without the name of an exception, and fails a listed path whose grader conforms or is gone.
-No line is added to the file.
-A new grader conforms from its first commit, and a reviewer sees an added line in the diff.
-
 ### The exception `nothing-started`
 
 The outcome is that something never started, such as a skill or a subagent.
@@ -637,7 +631,7 @@ The two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceili
 Without `--plugin` and `--case` a comparison runs the whole suite at both commits.
 Only an owner starts a run of the whole suite, as [Run the whole suite](#run-the-whole-suite) describes, and a comparison of it does not fit the default ceiling.
 The tree held 69 cases on 2026-12-08, which is 207 runs at one commit.
-The design of issue 301 gives 0.11 to 0.33 USD a run on sonnet for eight measured cases, 0.60 for `review-gives-one-verdict` and 2.50 for `architect-stops-at-the-design-gate`.
+The design of issue 301, which is the file `docs/plans/2026-12-02-evals-grade-outcomes.md` at commit `3463845`, gives 0.11 to 0.33 USD a run on sonnet for eight measured cases, 0.60 for `review-gives-one-verdict` and 2.50 for `architect-stops-at-the-design-gate`.
 With that range for each of the other 67 cases, the base run alone would cost about 31 to 76 USD, so the ceiling of 25 USD would stop it and the head run would not start.
 The amount and the stop are inferred from those prices and not measured.
 
