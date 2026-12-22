@@ -12,13 +12,16 @@ A commit is checked out into a clone in a temporary directory, which
 borrows the objects of this repository, and so is a commit of the working
 tree: its tracked files as they are, and the untracked ones that git does not
 ignore. The commit of the working tree is made before either run, so an edit
-made while the suite runs reaches neither. Every run is `claude plugin eval .`
-from the root of its checkout: a model call on the account of whoever runs
-this, with the report kept off claude.ai, no baseline arm, DEFAULT_RUNS runs
-of each case on DEFAULT_MODEL unless the start names others, and a grant to
-read the shared documents of that checkout. Every run starts the same file of
-Claude Code, and the header names its version. The run at a commit that the
-start names starts with `devenv shell`, so it gets the commands of that
+made while the suite runs reaches neither. In a clone, a copy of its file
+stands in place of each symbolic link of the commit that leads to a regular
+file, since the shell of a run cannot read through a link that leads out of
+the plugins that its case loads, as the link from a skill to a document in
+`shared/` does. Every run is `claude plugin eval .` from the root of its
+checkout: a model call on the account of whoever runs this, with the report
+kept off claude.ai, no baseline arm, and DEFAULT_RUNS runs of each case on
+DEFAULT_MODEL unless the start names others. Every run starts the same file
+of Claude Code, and the header names its version. The run at a commit that
+the start names starts with `devenv shell`, so it gets the commands of that
 commit's environment, and the run of the working tree keeps the devenv shell
 that this program starts from, which only a comparison needs. A case that
 seeds its working directory does so with a script of its own, which runs as
@@ -126,6 +129,9 @@ or a negative number, with status 1 and no result (measured on Claude Code
 DEFAULT_CEILING: Ceiling = Ceiling(25.0)
 DEFAULT_RUNS: str = "3"
 DEFAULT_MODEL: str = "sonnet"
+
+SYMBOLIC_LINK: str = "120000"
+"""The mode that the index of git gives a symbolic link."""
 
 WORKING_TREE_COMMITTER: dict[str, str] = {
     "GIT_AUTHOR_NAME": "compare-evals",
@@ -566,11 +572,32 @@ def working_tree_commit(root: pathlib.Path, scratch: pathlib.Path) -> str:
     return made.stdout.strip()
 
 
+def links_to_files(checkout: pathlib.Path) -> list[pathlib.Path]:
+    """Return each symbolic link of the checkout's commit that leads to a regular file, by its path in the checkout."""
+    entries = git(checkout, "ls-files", "--stage", "-z").stdout.split("\0")
+    links = (
+        checkout / path
+        for fields, _, path in (entry.partition("\t") for entry in entries)
+        if fields.split(" ")[0] == SYMBOLIC_LINK
+    )
+    return [link for link in links if link.is_file()]
+
+
 def clone_of(root: pathlib.Path, commit: str, path: pathlib.Path) -> pathlib.Path:
     """Check out the commit at the path, in a repository of its own, and return the path.
 
     The repository borrows the objects of the root's, and goes with the
     directory that holds it.
+
+    The checkout holds a copy of its file, with the content and the mode of
+    the file, in place of each symbolic link of the commit that leads to a
+    regular file. To the shell of a run, a checkout holds the plugins that
+    the case loads and nothing else, so in a checkout that keeps its links,
+    `cat` on the link from a skill to a document in `shared/` says `No such
+    file or directory` (issue 349, measured in one run on Claude Code
+    2.1.347). A link that leads to no regular file, such as one whose file
+    the commit lacks or one to a directory, stays the link that the commit
+    holds.
 
     Entering the environment of the commit writes its git hook shims into the
     hooks of the repository that holds the checkout. Before 7e4605f the
@@ -588,6 +615,10 @@ def clone_of(root: pathlib.Path, commit: str, path: pathlib.Path) -> pathlib.Pat
     checked = git(path, "checkout", "--quiet", "--detach", commit) if cloned.returncode == 0 else cloned
     if checked.returncode != 0:
         raise StartError(f"cannot check out {commit}: {checked.stderr.strip()}")
+    for link in links_to_files(path):
+        file = link.resolve()
+        link.unlink()
+        _ = shutil.copy(file, link)
     return path
 
 
@@ -603,19 +634,6 @@ def without_nix_shell(environment: ct.Mapping[str, str]) -> dict[str, str]:
     store = environment.get("NIX_STORE", "/nix/store").rstrip("/") + "/"
     kept = [entry for entry in environment.get("PATH", "").split(os.pathsep) if not entry.startswith(store)]
     return {**environment, "PATH": os.pathsep.join(kept)}
-
-
-def shared_documents(checkout: pathlib.Path) -> str:
-    """Return the grant that lets a run of the checkout read its shared documents.
-
-    A skill links a document in `shared/`, which lies outside every plugin,
-    and a run may read through a link only where it may read the file that
-    the link leads to. Without the grant the harness refuses every read of
-    such a document (measured on Claude Code 2.1.283). The rule names the
-    directory by its absolute path, which `//` opens, and without symbolic
-    links, since it must match the path that a link resolves to.
-    """
-    return f"Read(/{checkout.resolve()}/shared/**)"
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -717,9 +735,9 @@ def check_room_for_sandbox(scratch: pathlib.Path) -> None:
 def run_suite(run: SuiteRun, scratch: pathlib.Path, options: Options, may_spend: Ceiling) -> Result:
     """Run the suite of a checkout under a ceiling and read its result.
 
-    The run gets the selection, the options and the tools that the operator
-    asked for, and the shared documents of the checkout. The list of tools
-    comes last, since it takes every word that follows it.
+    The run gets the selection and the options that the operator asked for,
+    and `--allow-tools` only when the operator named a tool. The list of
+    tools comes last, since it takes every word that follows it.
 
     The harness prints the progress of a run only when no `--json` names a
     file for the result, so the result is read from the output directory
@@ -739,7 +757,9 @@ def run_suite(run: SuiteRun, scratch: pathlib.Path, options: Options, may_spend:
     command = [*run.launcher.words, "plugin", "eval", ".", "--output-dir", str(run.checkout), "--keep-temp"]
     command += ["--no-publish", "--ablation", "none", "--trust-plugin", "--scaffold"]
     command += [*options.selector.words(), *options.eval_options]
-    command += ["--max-cost-usd", repr(may_spend), "--allow-tools", *options.granted, shared_documents(run.checkout)]
+    command += ["--max-cost-usd", repr(may_spend)]
+    if options.granted:
+        command += ["--allow-tools", *options.granted]
     print(f"compare-evals: running the suite at {run.label}", file=sys.stderr)
     progress: list[str] = []
     with subprocess.Popen(

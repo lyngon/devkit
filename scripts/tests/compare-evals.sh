@@ -53,6 +53,10 @@ failures=0
 # The real command finds a case at each prompt.md under the directory that it
 # runs in, in a directory that git ignores (issue 224) and in a dot directory
 # too (measured on Claude Code 2.1.325).
+# In a checkout with the file canned-paths, the stub writes to the file that
+# FAKE_HELD_LOG names what the checkout holds at each path that the file
+# names: a symbolic link with where it leads, or a file with its content,
+# which it calls executable where it is.
 mkdir "$tmp/bin" "$tmp/devenv" "$tmp/tools" "$tmp/empty" "$tmp/store"
 cat >"$tmp/bin/claude" <<'EOF'
 #!/usr/bin/env bash
@@ -67,6 +71,18 @@ shopt -s globstar dotglob nullglob
 prompts=(**/prompt.md)
 shopt -u globstar dotglob nullglob
 printf '%s\t%s\n' "$PWD" "${prompts[*]}" >>"$FAKE_CASES_LOG"
+if [[ -f canned-paths ]]; then
+  while IFS= read -r path; do
+    if [[ -L $path ]]; then
+      held="a symbolic link to $(readlink "$path")"
+    elif [[ -x $path ]]; then
+      held="an executable file: $(<"$path")"
+    else
+      held="a file: $(<"$path")"
+    fi
+    printf '%s\t%s: %s\n' "$PWD" "$path" "$held" >>"$FAKE_HELD_LOG"
+  done <canned-paths
+fi
 [[ -z ${FAKE_PROFILE_LINK:-} ]] || ln -sfn "$FAKE_PROFILE_UPDATE" "$FAKE_PROFILE_LINK"
 json="" output=evals/results/stub filter="" keep=""
 while (($# > 0)); do
@@ -147,7 +163,7 @@ echo "Report: $output/report.html" >&2
 EOF
 chmod +x "$tmp/bin/claude"
 export FAKE_CLAUDE_LOG=$tmp/claude.log FAKE_CLAUDE_PID=$tmp/claude.pid FAKE_BUILD_LOG=$tmp/build.log
-export FAKE_CASES_LOG=$tmp/cases.log
+export FAKE_CASES_LOG=$tmp/cases.log FAKE_HELD_LOG=$tmp/held.log
 export FAKE_TASK_PID=$tmp/task.pid
 
 # The stub of devenv does what `devenv shell -- <command>` of devenv 2.4.0 was
@@ -195,7 +211,7 @@ chmod +x "$tmp/devenv/devenv"
 # The program and the stubs run with these tools and no others, so that no
 # test can reach the real Claude Code or devenv, whatever the PATH of the shell
 # that runs it.
-for tool in bash chmod cp env git jq ln mkdir mktemp python3 rm sleep; do
+for tool in bash chmod cp env git jq ln mkdir mktemp python3 readlink rm sleep; do
   ln -s "$(command -v "$tool")" "$tmp/tools/$tool"
 done
 with_claude=$tmp/bin:$tmp/devenv:$tmp/tools
@@ -414,6 +430,36 @@ four_cases() {
   echo "$repo"
 }
 
+# A repository of two commits whose plugin shares files by symbolic link, as
+# the plugins of the marketplace share a document of shared/. A skill links a
+# document, a tool and a directory. The first commit, which the tag
+# `before-the-tool` names, lacks the tool, so its link leads nowhere there, and
+# the second commit adds the tool as an executable file. canned-paths names
+# the three links. No commit of this repository goes through `commit`, which
+# would take the links away.
+shared_by_link() {
+  local repo skill=plugins/one/skills/review
+  repo=$(mktemp -d "$tmp/repo.XXXXXX")
+  git -C "$repo" init -q -b main
+  mkdir -p "$repo/shared/references" "$repo/$skill" "$repo/plugins/one/evals/reads-the-checklist"
+  echo "A case of the fixture." >"$repo/plugins/one/evals/reads-the-checklist/prompt.md"
+  echo "The checklist that the skill links." >"$repo/shared/CHECKLIST.md"
+  echo "A source of the checklist." >"$repo/shared/references/sources.md"
+  ln -s ../../../../shared/CHECKLIST.md "$repo/$skill/CHECKLIST.md"
+  ln -s ../../../../shared/check-skill "$repo/$skill/check-skill"
+  ln -s ../../../../shared/references "$repo/$skill/references"
+  printf '%s\n' "$skill/CHECKLIST.md" "$skill/check-skill" "$skill/references" >"$repo/canned-paths"
+  result 0.25 "$(case_of plugins/one/evals/reads-the-checklist 1 1)" >"$repo/canned-result.json"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: a skill that links shared files"
+  git -C "$repo" tag before-the-tool
+  echo "echo The skill passes." >"$repo/shared/check-skill"
+  chmod +x "$repo/shared/check-skill"
+  git -C "$repo" add -A
+  git -C "$repo" commit -q -m "chore: the tool that the skill links"
+  echo "$repo"
+}
+
 sha() {
   git -C "$1" rev-parse "$2"
 }
@@ -455,6 +501,14 @@ lacks() {
   }
 }
 
+ends_with() {
+  [[ "$1" == *"$2" ]] || {
+    echo "  missing at the end: $2"
+    echo "  of:                 $1"
+    return 1
+  }
+}
+
 # gone <process ID>: no such process runs any more.
 gone() {
   ! kill -0 "$1" 2>/dev/null
@@ -462,7 +516,8 @@ gone() {
 
 # compare <repo> <argument>...: run the program in the repository, capturing
 # stdout, stderr and the exit code in out, err and code, the stub's calls in
-# calls and the builds that its runs found in builds.
+# calls, the builds that its runs found in builds, and what its runs found at
+# the paths of canned-paths in held.
 # The shell that starts the program is the devenv shell of the repository,
 # unless shell_root names another directory, and its Nix store is $tmp/store.
 runtime=$tmp/scratch
@@ -477,6 +532,7 @@ compare() {
   : >"$FAKE_CLAUDE_LOG"
   : >"$FAKE_BUILD_LOG"
   : >"$FAKE_CASES_LOG"
+  : >"$FAKE_HELD_LOG"
   code=0
   out=$(cd "$repo" && XDG_RUNTIME_DIR=$runtime TMPDIR=$tmp/tmpdir NIX_STORE=$tmp/store DEVENV_ROOT=$root PATH=$path \
     "$program" "$@" 2>"$tmp/stderr" </dev/null) || code=$?
@@ -484,6 +540,7 @@ compare() {
   calls=$(<"$FAKE_CLAUDE_LOG")
   builds=$(<"$FAKE_BUILD_LOG")
   cases=$(<"$FAKE_CASES_LOG")
+  held=$(<"$FAKE_HELD_LOG")
 }
 
 # A command that a script starts in the background ignores SIGINT, so env
@@ -549,10 +606,14 @@ grant_of() {
   echo "${words##* --allow-tools }"
 }
 
-# shared_of <directory>: the grant to read the shared documents of the
-# checkout in the directory, as a run of that checkout gets it.
-shared_of() {
-  echo "Read(/$1/shared/**)"
+# held_at <run>: what the checkout of the run held at each path that its
+# canned-paths names, when the run started.
+held_at() {
+  local checkout line
+  checkout=$(directory_of_call "$(call_at "$1")")
+  while IFS= read -r line; do
+    [[ $line != "$checkout"$'\t'* ]] || echo "${line#*$'\t'}"
+  done <<<"$held"
 }
 
 build_at() {
@@ -735,20 +796,10 @@ for flag in "--no-publish" "--ablation none" "--trust-plugin" "--scaffold"; do
 done
 check "two commits: no filter unless asked" lacks "$calls" "--case"
 check "two commits: no eval directory unless asked" lacks "$calls" "--eval-dir"
-check "two commits: the base run gets 3 runs on sonnet and the default ceiling" \
-  contains "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
-check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling" \
-  contains "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75 --allow-tools "
-# A skill links a document in shared/, outside every plugin, and a run may
-# read through a link only where it may read the file that the link leads to
-# (measured on Claude Code 2.1.283). So each run is granted the shared
-# documents of its own checkout, and no tool unless asked.
-call=$(call_at head)
-check "two commits: the head run is granted the shared documents of its own checkout alone" \
-  equals "$(grant_of "$call")" "$(shared_of "$(directory_of_call "$call")")"
-call=$(call_at base)
-check "two commits: the base run is granted the shared documents of its own checkout alone" \
-  equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
+check "two commits: the base run gets 3 runs on sonnet and the default ceiling, and no list of tools, since the operator named no tool" \
+  ends_with "$(call_at base)" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0"
+check "two commits: the head run gets 3 runs on sonnet and what the base run left of the ceiling, and no list of tools" \
+  ends_with "$(call_at head)" " --scaffold --runs 3 --model sonnet --max-cost-usd 24.75"
 check "two commits: nothing is left behind" nothing_left "$repo" "$out"
 
 repo=$(two_commits)
@@ -770,28 +821,13 @@ case "
 # place of the first would leave a run without a tool that the operator named.
 repo=$(two_commits)
 compare "$repo" main~1 --allow-tools Write --case 'red-*' --allow-tools 'Bash(git:*)' Edit
-call=$(call_at head)
-check "a second list of tools: the head run gets both lists, then its shared documents, as one" \
-  equals "$(grant_of "$call")" "Write Bash(git:*) Edit $(shared_of "$(directory_of_call "$call")")"
-call=$(call_at base)
-check "a second list of tools: the base run gets both lists, then its shared documents, as one" \
-  equals "$(grant_of "$call")" "Write Bash(git:*) Edit $(shared_of "${call%%$'\t'*}")"
+check "a second list of tools: the head run gets both lists as one, as the last words of its command" \
+  equals "$(grant_of "$(call_at head)")" "Write Bash(git:*) Edit"
+check "a second list of tools: the base run gets both lists as one, as the last words of its command" \
+  equals "$(grant_of "$(call_at base)")" "Write Bash(git:*) Edit"
 check "a second list of tools: the comparison names every tool" contains "$out" "
 granted tools: Write, Bash(git:*), Edit
 "
-
-# A rule that grants a read is matched against the file that a link leads to,
-# a path without symbolic links, so the grant names the checkout by that path.
-# Here the temporary directory of the base checkout is reached through a link.
-repo=$(two_commits)
-runtime=$tmp/link
-compare "$repo" main~1
-runtime=$tmp/scratch
-call=$(call_at base)
-check "a checkout behind a symbolic link: its run is granted its shared documents by the path without the link" \
-  equals "$(grant_of "$call")" "$(shared_of "${call%%$'\t'*}")"
-check "a checkout behind a symbolic link: the path is not the one through the link" \
-  lacks "$(grant_of "$call")" "$tmp/link"
 
 repo=$(two_commits)
 short=$(git -C "$repo" rev-parse --short main~1)
@@ -815,8 +851,8 @@ check "one commit: one run" equals "$(wc -l <<<"$calls")" 1
 check "one commit: the run is in a clone, outside the working tree" \
   contains "$(directory_of_call "$calls")/" "$runtime/compare-evals-"
 check "one commit: the run enters the environment of the commit" contains "$err" "✓ Running devenv:enterShell"
-check "one commit: the run gets 3 runs on sonnet and the default ceiling" \
-  contains "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+check "one commit: the run gets 3 runs on sonnet and the default ceiling, and no list of tools" \
+  ends_with "$calls" " --scaffold --runs 3 --model sonnet --max-cost-usd 25.0"
 check "one commit: nothing but the trace that the table names is left behind" nothing_left "$repo" "$out"
 
 shell_root=$tmp/empty
@@ -846,7 +882,7 @@ check "a plugin: the head run gets its eval directory" \
   contains "$(call_at head)" " --scaffold --eval-dir plugins/one/evals --runs 3 "
 compare "$repo" --at main --plugin two --case 'new-*'
 check "a plugin and a filter in a start of one commit: the run gets both" \
-  contains "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0 --allow-tools "
+  ends_with "$calls" " --scaffold --eval-dir plugins/two/evals --case new-* --runs 3 --model sonnet --max-cost-usd 25.0"
 check "a plugin and a filter in a start of one commit: the target is the root" \
   contains "$calls" $'\tplugin eval . --output-dir '
 for plugin in plugins/one . ..; do
@@ -1283,9 +1319,9 @@ granted tools: none
 ceiling: 0.251 USD
 
 "
-check "a named ceiling: the base run gets it" contains "$(call_at base)" " --max-cost-usd 0.251 --allow-tools "
+check "a named ceiling: the base run gets it" ends_with "$(call_at base)" " --max-cost-usd 0.251"
 check "a named ceiling: the head run gets what the base run left, as the number that reads back the same" \
-  contains "$(call_at head)" " --max-cost-usd 0.0010000000000000009 --allow-tools "
+  ends_with "$(call_at head)" " --max-cost-usd 0.0010000000000000009"
 
 repo=$(two_commits)
 result 10.44 "$(case_of plugins/one/evals/red-then-green 1 3)" "$(case_of plugins/one/evals/stays-green 1 3)" \
@@ -1297,7 +1333,7 @@ commit "$repo" "chore: a commit whose run passes a ceiling of 10"
 compare "$repo" main --max-cost-usd 10
 price="a run of a case cost 1.04 USD on average at base (10 runs of 4 cases), and a start under a higher ceiling pays for every case again"
 check "a base run past the ceiling: exits 1" equals "$code" 1
-check "a base run past the ceiling: gets the whole ceiling" contains "$(call_at base)" " --max-cost-usd 10.0 --allow-tools "
+check "a base run past the ceiling: gets the whole ceiling" ends_with "$(call_at base)" " --max-cost-usd 10.0"
 check "a base run past the ceiling: the head run does not start" equals "$(call_at head)" ""
 not_reached_at_head=$(no_result_at head plugins/one/evals/red-then-green plugins/one/evals/stays-green \
   plugins/two/evals/new-at-head plugins/two/evals/stopped-inside)
@@ -1328,7 +1364,7 @@ compare "$repo" --at main --max-cost-usd 10
 check "one commit that the harness cut short at a named ceiling, with a result for each of its cases: exits 0" \
   equals "$code" 0
 check "one commit that the harness cut short at a named ceiling: the run gets the ceiling" \
-  contains "$calls" " --max-cost-usd 10.0 --allow-tools "
+  ends_with "$calls" " --max-cost-usd 10.0"
 check "one commit that the harness cut short at a named ceiling: the header names the ceiling" contains "$out" "
 ceiling: 10 USD
 
@@ -1944,6 +1980,36 @@ compare "$repo" --at main --plugin other
 check "one commit whose run wrote no result: exits 1, and the error names each case that the start selected" \
   equals "$code $(error_of "$err")" "1 the eval run at $short wrote no result (devenv shell exited with status 1)
 the eval run at $short gave no result for plugins/other/evals/says-delta"
+
+# To the shell of a run, a checkout holds the plugins that the case loads and
+# nothing else, so a link that leads out of them is dead there (issue 349,
+# measured in one run on Claude Code 2.1.347). The checkout of a run therefore
+# holds a copy of its file in place of each link of the commit that leads to
+# a regular file, and no run gets a grant to read through a link.
+repo=$(shared_by_link)
+skill=plugins/one/skills/review
+checklist="$skill/CHECKLIST.md: a file: The checklist that the skill links."
+directory="$skill/references: a symbolic link to ../../../../shared/references"
+compare "$repo" before-the-tool
+check "links to shared files: exits 0" equals "$code" 0
+check "links to shared files: the base checkout holds a copy of the document, and the link whose file the commit lacks and the link to a directory as they are" equals "$(held_at base)" "$checklist
+$skill/check-skill: a symbolic link to ../../../../shared/check-skill
+$directory"
+check "links to shared files: the head checkout holds a copy of the document and of the tool, executable as the tool is, and the link to a directory as it is" equals "$(held_at head)" "$checklist
+$skill/check-skill: an executable file: echo The skill passes.
+$directory"
+check "links to shared files: neither run gets a list of tools, which would grant what the operator did not name" \
+  lacks "$calls" "--allow-tools"
+check "links to shared files: the working tree keeps its links" \
+  equals "$(readlink "$repo/$skill/CHECKLIST.md" "$repo/$skill/check-skill" "$repo/$skill/references")" "../../../../shared/CHECKLIST.md
+../../../../shared/check-skill
+../../../../shared/references"
+check "links to shared files: the working tree is as it was, and nothing is left behind" nothing_left "$repo" "$out"
+compare "$repo" --at before-the-tool
+check "links to shared files in a start of one commit: the checkout holds a copy of the document too" \
+  equals "$code $(held_at base)" "0 $checklist
+$skill/check-skill: a symbolic link to ../../../../shared/check-skill
+$directory"
 
 repo=$(two_commits)
 compare "$repo"

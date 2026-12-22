@@ -40,6 +40,23 @@ The rule names `shared/` by its path without symbolic links, since it has to mat
 A rule opens an absolute path with `//`, so it writes one slash before the path that `pwd -P` prints.
 The grant reaches `shared/` and nothing else of the checkout or of your home.
 
+The grant serves the `Read` tool and not the shell.
+A shell command of such a run finds a link into `shared/` dead, because the shell sees the plugins that the case loads and nothing else of the checkout.
+One run of a probe case showed that for issue 349, with `Bash` and the grant, in a checkout that held the links (Claude Code 2.1.347 with haiku).
+In the shell, `ls -l` showed `plugins/devkit/skills/add-skill/SKILL-REVIEW.md` as a link to `../../../../shared/SKILL-REVIEW.md`, a listing of the checkout showed `plugins` alone, and `cat` on the link printed this:
+
+```text
+cat: /run/user/1000/p349/compare-evals-y2i1rtkl/ee9fdf1/plugins/devkit/skills/add-skill/SKILL-REVIEW.md: No such file or directory
+```
+
+The `Read` tool of the same run returned the document from that path.
+The sandbox configuration of that run lists `plugins/` of the checkout, and a directory above the checkout, among the paths that the shell may not read.
+Among the paths that the shell may read, it lists `plugins/devkit`, the one plugin that the case loads, and no path in `shared/`.
+The checkout of that run was a clone with the links of its commit, which an earlier `compare-evals` made.
+So for the command above, which runs the working tree, the dead link is inferred from that run and not measured.
+A start of `compare-evals` runs a checkout without such a link, as [Compare a base commit with the working tree](#compare-a-base-commit-with-the-working-tree) describes.
+So use `compare-evals` for a case whose agent reads a shared document through the shell.
+
 The target is the root because a case can only name plugins inside the target, and a case here names the plugins directory.
 Its frontmatter line `plugins: ["../../.."]` loads every plugin under `plugins/` from the checkout, so a case of one plugin can use the skills of another.
 A case of `writing` has no such line and runs with `writing` alone, which shows that `writing` needs no other plugin.
@@ -650,7 +667,9 @@ Run the cases of one plugin at a base commit and on the working tree, and print 
 compare-evals origin/main --plugin discover --allow-tools Write
 ```
 
-`compare-evals` checks the base commit and a commit of the working tree out into temporary clones, runs the harness in each with the options of [Run the suite by hand](#run-the-suite-by-hand), the scripts that seed a working directory included, and removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
+`compare-evals` checks the base commit and a commit of the working tree out into temporary clones and runs the harness in each.
+Each run gets `--no-publish`, `--ablation none`, `--trust-plugin` and `--scaffold`, which [Run the suite by hand](#run-the-suite-by-hand) describes, so it runs the scripts that seed a working directory too.
+`compare-evals` then removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
 `--plugin` narrows both runs to the cases of one plugin, and in each of the two, every such case gets 3 runs on sonnet, as [Narrow a start](#narrow-a-start) describes.
 The two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceiling-of-a-start) describes.
 
@@ -673,7 +692,19 @@ Starts of `compare-evals` on sonnet printed these costs of one run for 19 cases 
 - `clean-comments-deletes-a-dead-path` and `clean-comments-keeps-the-reason-of-a-suppression` cost 0.18 to 0.23 USD in 6 runs.
 - `clean-comments-in-the-mode-brings-a-protected-comment-back` cost 0.38 to 0.50 USD in 3 runs.
 
-Each run is granted the `shared/` of its own checkout.
+In each clone, `compare-evals` puts a copy of a file, with its content and its mode, in place of each symbolic link of the commit that leads to a regular file.
+So where a skill of the commit links a document in `shared/`, the skill of the clone holds that document as a regular file, and a shell command of a run reads it.
+An installed plugin holds a regular file at such a path too.
+In the plugin cache of one machine, `find . -type l` found no symbolic link below the directory of this marketplace.
+A link that leads to no regular file stays the link that the commit holds, such as a link whose file the commit lacks and a link to a directory.
+The working tree keeps its links.
+Each run gets `--allow-tools` with the tools that the start names, or no `--allow-tools` when the start names none, and never the grant of `Read` that the plain harness command carries.
+One start of the probe case of issue 349, with `Bash` granted and 1 run on haiku, showed both reads (Claude Code 2.1.347).
+In the shell, `ls -l` showed `plugins/devkit/skills/add-skill/SKILL-REVIEW.md` of the clone as a regular file of 3100 bytes, the size of `shared/SKILL-REVIEW.md` at that commit, and `cat` on the path printed the checklist from its first line.
+The trace of the run keeps the first 2 KB of what that command printed, which ends inside the checklist.
+The `Read` tool of the same run returned the document from that path.
+A link from a skill to a shared document lies below `skills/`, as that one does.
+Whether `Read` also returns a copy at the root of a plugin, where each `LICENSE-<upstream>` link lies, is not measured.
 The working tree counts as head, with its uncommitted changes and its untracked files, and without the files that git ignores.
 In a start without `--plugin`, the harness runs every case that it finds under its checkout, in a directory that git ignores too, such as a copy of the cases under `tmp/` (measured on Claude Code 2.1.325).
 The commit of the working tree is made before either run, so an edit made while the suite runs reaches neither.
@@ -737,9 +768,10 @@ The commit of the start above holds three cases of the plugin, and the ceiling s
 When no case ran, the start prints no table, says `no eval case ran at` with the label, names each case that it selected, and ends with status 1.
 
 The plain harness command of [Run the suite by hand](#run-the-suite-by-hand) cannot stand in for a start of one commit.
-It lacks four things, which a session would have to redo by hand at every run:
+It lacks five things, which a session would have to redo by hand at every run:
 
 - It runs the working tree and not a commit, with every case in a directory that git ignores.
+- It puts no copy in place of the link from a skill to a shared document, so the shell of a run finds that link dead.
 - It sets no `TMPDIR` in which a run with a shell can write, unless you set one as [Prepare the machine for a run that grants Bash](#prepare-the-machine-for-a-run-that-grants-bash) shows.
 - It reads no trace for a shell that failed, so a run in which every shell command failed scores like any other and nothing says so.
 - It keeps no trace of a failing run.
@@ -1211,6 +1243,8 @@ So when the command of [Run the suite by hand](#run-the-suite-by-hand) grants Ba
 ```sh
 TMPDIR="$XDG_RUNTIME_DIR" claude plugin eval . --no-publish --ablation none --trust-plugin --scaffold --allow-tools Write Bash "Read(/$(pwd -P)/shared/**)"
 ```
+
+A shell command of that run still finds a link into `shared/` dead, as [Run the suite by hand](#run-the-suite-by-hand) describes.
 
 `compare-evals` puts its clone and the sandbox of each run in a directory of its own in `XDG_RUNTIME_DIR`, whatever `TMPDIR` says, and refuses to start where `XDG_RUNTIME_DIR` names no directory.
 It gives each run a `TMPDIR` 27 bytes past `XDG_RUNTIME_DIR`, so it refuses an `XDG_RUNTIME_DIR` longer than 23 bytes before its first run, and says how to start it instead.
