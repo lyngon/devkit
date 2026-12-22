@@ -8,16 +8,11 @@ the trace only under one of two exceptions, which the grader names in its body.
 REFUSALS below is the rule as a table, one entry per type, and
 docs/conventions/evals.md says what each exception is for.
 
-scripts/graders-awaiting-rewrite.txt lists, one path per line, the graders
-that the table may still refuse. A listed path fails when its grader conforms
-and when no grader has that path, so no line outlives its rewrite.
-
 Usage: validate-graders.py [<root>]
 
 Checks the tree at <root>, which the commit hook sets to a checkout of the
 index, or else the working tree of the repository around the working
-directory, untracked files included. Exits 1 when a grader or a line of the
-list fails.
+directory, untracked files included. Exits 1 when a grader fails.
 """
 
 import collections.abc as ct
@@ -38,8 +33,6 @@ FILES_THAT_MAKE_A_CASE: frozenset[str] = frozenset({"prompt.md", "case.yaml"})
 
 GRADERS_OF_A_CASE: str = "graders/*.md"
 
-AWAITING_REWRITE: str = "scripts/graders-awaiting-rewrite.txt"
-
 NOTHING_STARTED: str = "Exception: nothing-started."
 
 EARLIER_REPLY: str = "Exception: earlier-reply."
@@ -57,10 +50,6 @@ class ValidationError(Exception):
 
 class UnreadableGraderError(Exception):
     """A grader that is no file that can be read, or has no frontmatter that parses. Its writer reads the message."""
-
-
-class UnreadableListError(Exception):
-    """A list of graders that is no file that can be read as UTF-8 text. Its writer reads the message."""
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -193,23 +182,6 @@ def read_grader(root: pathlib.Path, path: str) -> Grader:
     )
 
 
-def awaiting_rewrite(root: pathlib.Path) -> frozenset[str]:
-    """Return the paths that the list holds, and none for a tree without the list.
-
-    Raises UnreadableListError when the list exists and cannot be read as UTF-8 text.
-    """
-    remedy = "make it a UTF-8 text file with one grader path per line"
-    try:
-        text = (root / AWAITING_REWRITE).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return frozenset()
-    except OSError as error:
-        raise UnreadableListError(f"it is no file that can be read ({error.strerror}); {remedy}") from error
-    except UnicodeDecodeError as error:
-        raise UnreadableListError(f"it is no UTF-8 text; {remedy}") from error
-    return frozenset(line.strip() for line in text.splitlines() if line.strip())
-
-
 def cases(root: pathlib.Path) -> list[pathlib.Path]:
     """Return the directories that the eval tool loads as cases.
 
@@ -226,25 +198,15 @@ def cases(root: pathlib.Path) -> list[pathlib.Path]:
 
 
 def failures(root: pathlib.Path) -> dict[str, str]:
-    """Return what fails in the tree: the reason by the path of each grader and of each line of the list."""
-    try:
-        awaiting = awaiting_rewrite(root)
-    except UnreadableListError as error:
-        return {AWAITING_REWRITE: str(error)}
+    """Return what fails in the tree: the reason by the path of each grader."""
     paths = sorted(path.relative_to(root).as_posix() for case in cases(root) for path in case.glob(GRADERS_OF_A_CASE))
-    found = dict.fromkeys(
-        awaiting.difference(paths),
-        f"{AWAITING_REWRITE} lists it and no grader has that path; remove its line from the list",
-    )
+    found: dict[str, str] = {}
     for path in paths:
         try:
             reason = refusal(read_grader(root, path))
         except UnreadableGraderError as error:
-            found[path] = str(error)
-            continue
-        if path in awaiting and reason is None:
-            found[path] = f"it conforms and {AWAITING_REWRITE} still lists it; remove its line from the list"
-        elif path not in awaiting and reason is not None:
+            reason = str(error)
+        if reason is not None:
             found[path] = reason
     return found
 
