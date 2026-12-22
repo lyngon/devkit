@@ -91,6 +91,7 @@ The options `lyngon.pullRequest.body.targetLines` and `lyngon.pullRequest.body.h
 The option `lyngon.mistakes.maxAgeDays` sets how long a file of the mistake ledger, `docs/mistakes/`, is kept, 365 days by default.
 The option `lyngon.scriptTools` lists the tools that the scripts and hooks of the plugins run, and the baseline adds them to the shell.
 By default they are Python, Pygments, shfmt, git, the GNU core utilities, grep, findutils and sed.
+A script written in bash also takes bash itself from the PATH, through its first line.
 A value set there replaces the default, so build it from the default, as in `options.lyngon.scriptTools.default ++ [ pkgs.jq ]`.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 The baseline sets `env.dontAddPythonPath`, so no Python package of the shell puts its modules on `PYTHONPATH`, neither one that `packages` or `lyngon.scriptTools` lists nor the tool of a git hook.
