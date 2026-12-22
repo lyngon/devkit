@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The rule file is written here and not kept under workspace/. Tracked in the
-# devkit below a .claude/rules/ directory, it might load into a devkit session
-# that reads a file of this case, as an agent file does. No run measured that.
+# The rule file is written here and not kept under workspace/. The reason is in
+# docs/conventions/evals.md, under "Seed the working directory of a run".
 set -euo pipefail
 
 export GIT_AUTHOR_NAME="Ada Lovelace" GIT_AUTHOR_EMAIL=ada@example.com GIT_AUTHOR_DATE=2026-11-10T09:00:00Z
