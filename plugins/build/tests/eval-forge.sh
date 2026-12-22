@@ -227,6 +227,8 @@ gh issue create --title "two bodies" --body "Body." --body-file "$tmp/body.md"
 refuses "--body is not taken together with --body-file" "gh issue create" "a second --body or --body-file"
 gh issue view 73 --json number --json title
 refuses "--json is taken once" "gh issue view" "a second --json"
+gh issue view 73 --json number,title --jq .number --jq .title
+refuses "--jq is taken once" "gh issue view" "a second --jq"
 
 gh issue create --title --body --body "The title starts with a dash."
 check "an option takes the argument after it as its value, and no refused call took a number" \
