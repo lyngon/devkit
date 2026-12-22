@@ -191,7 +191,6 @@ Import a Node builtin as a namespace: import * as fs from "node:fs" and "node:mo
 Fetch with `git clone --depth 1 --filter=blob:none --sparse`.
 Search with `gh issue list --search 'ledger in:title,body,comments'`.
 The input is `url: github:cachix/devenv-nixpkgs/rolling`, or github:lyngon/devkit.
-Open the shell with `nix-shell -I nixpkgs=flake:nixpkgs -p hello`, on the nixpkgs of flake:nixpkgs.
 At 2026-09-23T13:10:05 the ratio was 1:1 and the pin sha256:5891b5b5.
 The first 22 characters are ${out:0:22}, and the task is devenv:enterShell.
 Namespace a skill call as `<plugin>:<skill>`; see https://example.com/one:gone/two.
