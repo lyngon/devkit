@@ -89,6 +89,21 @@ stage_a_change() {
   git -C "$1" add plugins/one/skills/main/SKILL.md
 }
 
+# eval_case <repo> <case>: an eval case of one prompt, without a grader.
+eval_case() {
+  local repo=$1 directory=$2
+  mkdir -p "$repo/$directory"
+  printf -- '---\nplugins: ["../../.."]\n---\n\nSay hello.\n' >"$repo/$directory/prompt.md"
+}
+
+# grader_that_reads_calls <repo> <grader>: a grader that reads the order of
+# calls, which the rule a-grader-reads-what-the-run-left refuses.
+grader_that_reads_calls() {
+  local repo=$1 grader=$2
+  mkdir -p "$repo/${grader%/*}"
+  printf -- '---\ntype: tool_order\nbefore: { tool: Write }\nafter: { tool: Agent }\n---\n' >"$repo/$grader"
+}
+
 stage_a_grader_awaiting_rewrite() {
   local repo=$1 grader=$2 list=scripts/graders-awaiting-rewrite.txt
   local prompt_of_its_case=${grader%/graders/*}/prompt.md
@@ -193,6 +208,35 @@ expect_commit "commit of a grader that reads calls, with its line on the list of
 git -C "$repo" rm -q "$grader"
 expect_refused "commit that only deletes a grader that the list of graders awaiting a rewrite still names" "$repo" \
   "$grader: scripts/graders-awaiting-rewrite.txt lists it and no grader has that path"
+
+a_case=plugins/one/evals/a-case
+type_not_named="its type is \`\"tool_order\"\`, which the rule does not name"
+
+repo=$(marketplace)
+grader=$a_case/graders/reads-the-order-of-calls.md
+eval_case "$repo" "$a_case"
+grader_that_reads_calls "$repo" "$grader"
+git -C "$repo" add "$a_case"
+expect_refused "staged grader that reads the order of calls" "$repo" \
+  "$grader: $type_not_named"
+
+repo=$(marketplace)
+eval_case "$repo" "$a_case"
+grader_that_reads_calls "$repo" "$grader"
+stage_a_change "$repo"
+expect_commit "untracked grader that reads the order of calls" "$repo"
+
+repo=$(marketplace)
+imagined_case=$a_case/workspace/plugins/imagined/evals/its-case
+grader=$imagined_case/graders/reads-the-order-of-calls.md
+eval_case "$repo" "$a_case"
+eval_case "$repo" "$imagined_case"
+grader_that_reads_calls "$repo" "$grader"
+git -C "$repo" add "$a_case"
+git -C "$repo" commit -q --no-verify -m "A case that seeds its run with the eval case of an imagined plugin"
+git -C "$repo" rm -q "$a_case/prompt.md"
+expect_refused "commit that only deletes the prompt of a case whose workspace/ holds an eval case with a grader that reads the order of calls" "$repo" \
+  "$grader: $type_not_named"
 
 if ((failures > 0)); then
   echo "test-validators-check-the-commit: $failures failure(s)" >&2
