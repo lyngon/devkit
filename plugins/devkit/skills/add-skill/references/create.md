@@ -5,14 +5,11 @@ Input: the design settled in the interview of `discover:interview` (name, concer
 ## Engine
 
 If the `skill-creator` plugin is installed (the Skill tool lists `skill-creator:skill-creator`), invoke it with the settled design as the brief and let it write the first draft.
-Its scripts need Python with PyYAML, and the `python3` of the devenv has no PyYAML.
-Never install PyYAML.
-To run a script, append `--run` to this command, followed by the command of the script as one quoted argument:
-
-```sh
-nix-shell -I nixpkgs=flake:nixpkgs -p "python3.withPackages (packages: [ packages.pyyaml ])"
-```
-
+The devkit uses neither `quick_validate.py` nor `package_skill.py` of the plugin.
+Run neither script.
+`quick_validate.py` fails a `SKILL.md` whose frontmatter holds a key that the script does not list, and `disable-model-invocation`, which the house shape below asks for, is such a key.
+`package_skill.py` runs `quick_validate.py` before it packages.
+The devkit's own validators, `validate-marketplace` and `validate-shipped-text`, check the skill, and `devenv test` runs both.
 If the plugin is not installed, write the skill from the house shape below.
 
 Either way the result must satisfy the house shape before it is done.
