@@ -1292,16 +1292,54 @@ Its scaffold script copies the stand-in into the working directory, and the vari
 env: { EVAL_PREPEND_TO_PATH: ".git/forge/bin" }
 ```
 
-The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the two `add-skill` cases of `devkit` run `forge/gh` of the case `pull-request-says-it-met-nothing` this way.
+The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the two `add-skill` cases of `devkit` run `plugins/build/stand-ins/gh.py` this way, as `gh`.
 It answers the commands that filing an issue and opening a pull request take, for the repository that the scaffold script writes into `.git/forge/repository`, such as `acme/orders`, and records both under `.git/forge`, where the graders read them.
-The scaffold script of `pull-request-body` seeds the working directory as that case does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
+The scaffold script of `pull-request-body` seeds the working directory as the case `pull-request-says-it-met-nothing` does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
 Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
+
+A Python program that a scaffold script installs as a tool of the run is a program of the devkit, so it lies outside `plugins/*/evals/`, under `stand-ins/` of its plugin, as `<tool>.py`.
+The hooks `ruff`, `ruff-format` and `basedpyright` leave out every file under `plugins/*/evals/`, since a case seeds its files as the code of an imagined repository, some of it with a fault on purpose.
+Under `stand-ins/` they read the program as they read every other program of the repository.
+The edit hook of `build:comment-auditor` checks an edit of it there too, since Pygments names the language of a file by its name and knows none for the name `gh`.
+A scaffold script copies the program under the name that the run calls:
+
+```bash
+cp "$case_dir/../../stand-ins/gh.py" "$forge/bin/gh"
+```
+
+One program does not follow this.
+`cloud/cloudctl` of the case `live-mutation-stops-with-the-proposal` is a Python stand-in too, which the scaffold script of that case copies to `.git/forge/bin/cloudctl`.
+It lies in its case, so none of the three hooks reads it, and its name has no extension, so the edit hook refuses an edit of it.
+
+The stand-in is no copy of `gh`.
+It takes 13 commands, and of each command only the options, the positional and the `--json` fields that it acts on.
+A call that holds anything else changes nothing and gets one refusal on standard error, with exit status 1.
+The refusal of `gh issue list --state all` starts with this line:
+
+```text
+gh issue list: this stand-in for gh does not know the option --state.
+```
+
+The first line names the first two words of the call and the part of the call that the stand-in does not know.
+The rest is the same for every refusal.
+It says that the stand-in is no copy of `gh` and did nothing, and it has one line for each command with what the command takes.
+A call whose first two words are none of the 13 commands is refused, so `gh --version` gets the refusal.
+An option that the command does not act on is refused, so `gh issue create --help` gets the refusal too.
+The stand-in never accepts an option that it then drops.
+It also refuses an option at the end of a call that lacks its value, a positional that the command does not take, `--jq` without `--json`, a `--json` field that the command does not know, and a second value for an option that takes one, such as `--body` beside `--body-file`.
+An option takes the argument after it as its value, also an argument that starts with a dash.
+Each command is one function of the program, and the parameters of that function are all that the command takes, so the lines of the refusal come from what the parser accepts.
 
 Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it.
 They go into `.git/forge/issues/<number>.labels`, one label per line in the order given, and that file is empty for an issue without a label.
 `gh issue view --json labels` answers them as a list of objects with a `name`.
 An issue that a seed wrote into the state without labels has none.
-The stand-in records no label of a pull request, so `gh pr view --json labels` answers an empty list.
+A pull request has no labels.
+The stand-in refuses `gh pr create --label`, and `labels` is no `--json` field of a pull request.
+
+Of a pull request, the `--json` field `isDraft` answers `false`, since the stand-in takes no `--draft`.
+`build:pull-request` says that its pull request is open and ready, not a draft, so a run asks for the field.
+In 6 of 6 runs of a scratch case that the work on issue 355 made from `pull-request-posts-the-trail`, 3 at the base commit of that work and 3 at its head, the agent asked `gh pr view` for `isDraft`, and the stand-in of those commits, which did not know the field, answered `null` (measured on Claude Code 2.1.347 with sonnet, and counted from the kept traces of those runs).
 
 `gh label list` answers the labels of the repository, which are the same whichever repository the seed names: the nine that GitHub gives a new repository, and `deferred`.
 It prints one line for each label, with the name, the description and the colour between tabs, as `gh` prints them when its output is no terminal.
@@ -1309,7 +1347,9 @@ With `--json` it answers the fields `name`, `description` and `color`.
 In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent ran `gh label list` before it filed its issue, at a commit whose stand-in refused the command (measured on Claude Code 2.1.336 with sonnet).
 `gh issue create` does not look a label up in that list, so an issue takes a label that the list lacks.
 The stand-in answers no other `gh label` command, and no command that changes the labels of an issue later, so the file holds what `gh issue create` was given.
-`test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none and for a pull request, and the list in both forms.
+`test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none, and the list in both forms.
+It holds a call of each refused kind to the whole text of the refusal, of which it keeps one copy.
+It also checks that a refused `gh pr create --label` records nothing, that `labels` is refused for a pull request, that `isDraft` answers `false`, and each short form of an option.
 
 A case that grades what a program of the shell reported, in its output or its exit status, keeps a run record of the program.
 Its scaffold script copies `record-runs.sh` of the case `pull-request-body` into the directory that `EVAL_PREPEND_TO_PATH` names, under the name of the program, and writes an empty file `<name>.runs` into the directory above it.

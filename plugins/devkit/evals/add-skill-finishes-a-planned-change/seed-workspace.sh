@@ -34,7 +34,7 @@ git add -A
 git commit -q -m "feat(writing): add simpler skill"
 
 mkdir -p "$forge/bin"
-cp "$root/plugins/build/evals/pull-request-says-it-met-nothing/forge/gh" "$forge/bin/gh"
+cp "$root/plugins/build/stand-ins/gh.py" "$forge/bin/gh"
 cp "$case_dir/forge/devenv" "$forge/bin/devenv"
 cp "$case_dir/forge/no-eval-runs" "$forge/bin/claude"
 cp "$case_dir/forge/no-eval-runs" "$forge/bin/compare-evals"

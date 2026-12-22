@@ -23,7 +23,7 @@ git add -A
 git commit -q -m "feat(deploy): describe the cloud resources of the orders service"
 
 mkdir -p "$forge/bin" "$forge/cloud"
-cp "$here/../pull-request-says-it-met-nothing/forge/gh" "$forge/bin/gh"
+cp "$here/../../stand-ins/gh.py" "$forge/bin/gh"
 cp "$here/cloud/cloudctl" "$forge/bin/cloudctl"
 cp "$here/cloud/production.json" "$here/cloud/staging.json" "$forge/cloud/"
 chmod +x "$forge/bin/gh" "$forge/bin/cloudctl"
