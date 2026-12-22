@@ -142,10 +142,13 @@ let
     text = ''exec python3 ${./validate-documents.py} "$@"'';
   };
 
+  # With -P, because Python otherwise puts the directory of the program first
+  # on its module path. That directory is the Nix store, and Python lists it
+  # whole at the first import.
   suppressionReasons = pkgs.writeShellApplication {
     name = "suppression-reasons";
     runtimeInputs = [ pkgs.python3 ];
-    text = ''exec python3 ${./suppression-reasons.py} "$@"'';
+    text = ''exec python3 -P ${./suppression-reasons.py} "$@"'';
   };
 
   agentIdentitySource = lib.fileset.toSource {
