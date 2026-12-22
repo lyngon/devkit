@@ -342,6 +342,8 @@ check "issue list prints a line for each issue" $'0|64\tAn order line accepts a 
 
 gh issue create --title "" --body "Body."
 refuses "issue create refuses an empty title" "gh issue create" "an empty --title"
+gh issue create --title ""
+refuses "issue create refuses an empty title also in a call without a body" "gh issue create" "an empty --title"
 git push -q origin "$branch"
 gh pr create --title "" --body "Body."
 refuses "pr create refuses an empty title" "gh pr create" "an empty --title"
