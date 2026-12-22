@@ -353,8 +353,9 @@ A case proves a change only when it scores the same in every run, so write it to
   It fits a seed that is no git repository, since in a repository the list also names the files that git wrote under `.git/`.
   The list of a run that loads every plugin and starts subagents held no path either.
   In 3 of 3 runs of `review-gives-one-verdict` on sonnet, a case that loads every plugin, the lead started two reviewer subagents, no call at any depth was an `Edit` or a `Write`, and `creates-no-file` of the case, which is such a `regex`, passed (measured on Claude Code 2.1.347).
-- Write three dashes in a row in the pattern of a grader as `-{3}`.
+- Keep three dashes in a row out of the frontmatter of a grader and of a `prompt.md`, and write them in a pattern as `-{3}`.
   The harness does not load a grader whose single-quoted `pattern` holds `---`, and it leaves the case of that grader out of its result, as [Read a comparison](#read-a-comparison) describes for a file that failed to load.
+  A start of `compare-evals` that selected the case then ends with status 1 and names the case, as [The exit status of a start](#the-exit-status-of-a-start) describes.
   One start of `review-gives-one-verdict`, at a commit whose `change-diff-unchanged` began its pattern with the `---` of a diff header, printed this line, ran no case and ended with status 1:
 
   ```text
@@ -362,15 +363,34 @@ A case proves a change only when it scores the same in every run, so write it to
   ```
 
   Each of the 11 other starts at that commit, of other cases of `build`, printed the same line below its table.
+  A start whose `--plugin` or `--case` leaves the case out still repeats the line and does not fail for it.
   One scratch start on haiku ran 4 cases with one `regex` grader on the reply each.
   The two graders whose pattern holds `---`, one in the middle of the value and one at its start, failed to load with that error.
   The two that write the dashes as `-{3}` and as `\-\-\-` loaded and passed their run (measured on Claude Code 2.1.347).
-  Why the harness fails on such a value is not measured, and neither is a value in double quotes or a block value.
-  `validate-graders` reads the frontmatter with PyYAML and `test-eval-graders` reads it with `yq`, and both read such a value.
+  One run of the harness without a login ran a scratch plugin whose cases end without a call of a model and hold the dashes in more places (measured on Claude Code 2.1.347).
+  Six cases failed to load with that error.
+  Four of them have a single-quoted pattern: `'^--- a/rates/client\.py'`, `'Shell --- command'`, `'Shell---command'` without spaces, and `'Shell ---- command'` with four dashes.
+  One has the double-quoted pattern `"Shell --- command"`.
+  One has `description: 'a --- b'` in the frontmatter of its `prompt.md`, and the line of the harness named that file.
+  Two cases loaded with a shorter pattern than their grader holds.
+  A block value, `pattern: |-` with `Shell --- command` on the line below, loaded as `Shell` and one space, and the plain value `pattern: Shell --- command` loaded as `Shell`.
+  Each of the two graders passed its run on the shorter pattern, and the output of the harness named neither case.
+  A grader loaded with its whole pattern where its file holds `-{3}`, two dashes, three dots, `---` in a YAML comment below the pattern line, or `---` in the body below the frontmatter.
+  Each of these outcomes is consistent with a harness that ends a frontmatter at the first three dashes in a row below its opening line, wherever in a line they stand.
+  That reading is inferred from this one run and not read from the harness.
+  By that reading a quoted value never closes its quote, a block or a plain value ends before the dashes, and a comment below the last key loses only its own end.
+  So keep the dashes out of every line of a frontmatter, also out of a comment and out of a value that is no pattern.
+  `validate-graders` reads the frontmatter with PyYAML and `test-eval-graders` reads it with `yq`, and both read a single-quoted pattern that holds `---`.
   On a tree whose `change-diff-unchanged` held that pattern, each of the two ended with status 0 (one run each, by hand), so `devenv test` passes a grader that the harness cannot load.
+  The first start that selects the case of such a grader fails for it, as the scratch start in [Read a comparison](#read-a-comparison) did.
+  A block or a plain value that holds the dashes is worse than a quoted one, because nothing fails for it.
+  Its case loads and gets a result, and the grader holds a reply to the text before the dashes alone.
+  A start of `compare-evals` fails for no case that has a result, so no start shows the cut.
+  That no start shows the cut is inferred from the result of that one run of the harness, which holds both cases, and not measured in a start.
+  Whether `validate-graders` or `test-eval-graders` fails such a value is not measured.
   `change-diff-unchanged` writes the three dashes of the diff header as `-{3}`, and so does the helper of `test-eval-graders` that builds a pattern from the whole text of a seeded file.
   With that pattern the case loaded, and the grader passed 3 of 3 runs (measured on Claude Code 2.1.347 with sonnet).
-  No grader of the tree holds three dashes in a row between its delimiter lines.
+  No grader and no `prompt.md` of the tree holds three dashes in a row between its delimiter lines.
 - A run leaves no file under a protected path that it writes with `Write`.
   A run is in `dontAsk` mode, which refuses every `Write` to a path that <https://code.claude.com/docs/en/permission-modes#protected-paths> lists, whatever `--allow-tools` grants.
   `/repo:init` writes four such paths at the root of a repository: `.claude/settings.json`, `.claude/CLAUDE.md`, `.vscode/extensions.json` and `.envrc` (measured on Claude Code 2.1.329).
@@ -684,20 +704,24 @@ The run starts with `devenv shell` in its clone and leaves out the entries of th
 Only the head run of a comparison keeps the devenv shell of the working tree, so a start of one commit does not need that shell.
 The devenv shell of another checkout of this repository works too, and its `compare-evals` is the program of that checkout.
 
-A start of one commit on a scratch plugin of three cases, under a ceiling that stopped it, printed this (Claude Code 2.1.332):
+A start of one commit on a scratch plugin of three cases, with 1 run of each case on haiku and under a ceiling that stopped it, printed this and ended with status 1 (Claude Code 2.1.347):
 
 ```text
-at: 75f5e26e6311ebfe3967b65b0990613ed32754a0 (HEAD)
-claude: 2.1.332 (Claude Code)
+at: ad6ae5d3f05044ea729d0e38dbfdd34000a4313a (HEAD)
+claude: 2.1.347 (Claude Code)
 granted tools: none
-ceiling: 0.015 USD
+ceiling: 0.001 USD
 
-case                              75f5e26
+case                              ad6ae5d
 plugins/scratch/evals/says-alpha  1.00 (1 run)
+plugins/scratch/evals/says-beta   no result
+plugins/scratch/evals/says-gamma  no result
 
-the eval run at 75f5e26 was cut short (cost_ceiling): the table may lack cases
+the eval run at ad6ae5d was cut short (cost_ceiling)
+the eval run at ad6ae5d gave no result for plugins/scratch/evals/says-beta
+the eval run at ad6ae5d gave no result for plugins/scratch/evals/says-gamma
 
-cost: 75f5e26 0.02 USD
+cost: ad6ae5d 0.00 USD
 ```
 
 The header names the commit in the line `at:`, by its full hash and, in parentheses, as the start named it.
@@ -706,11 +730,11 @@ That hash is the label of the run.
 It stands wherever a comparison says `base` or `head`: in each line below the table, in the directory of the kept traces and in the cost line.
 [Read a comparison](#read-a-comparison) describes the lines below a table, and each of them reads the same after a start of one commit.
 
-The table holds a row for each case that the run gave a result for, and for no other, because `compare-evals` learns the cases of a commit from the results alone.
-So no cell says `no result` and none holds a dash.
-A case that the run did not reach, or whose file failed to load, has no row, and only a line below the table says that cases are missing.
-The commit of the start above holds three cases of the plugin, and the table has one row.
-When no case ran, the start prints no table, says `no eval case ran at` with the label, and ends with status 1.
+The table holds a row for each case that the start selected at the commit, and for each case that the run gave a result for.
+A selected case that the run did not reach, or whose file failed to load, says `no result`, and a line below the table names it.
+No cell of a start of one commit holds a dash.
+The commit of the start above holds three cases of the plugin, and the ceiling stopped the run after the first of them, so two rows say `no result`.
+When no case ran, the start prints no table, says `no eval case ran at` with the label, names each case that it selected, and ends with status 1.
 
 The plain harness command of [Run the suite by hand](#run-the-suite-by-hand) cannot stand in for a start of one commit.
 It lacks four things, which a session would have to redo by hand at every run:
@@ -731,7 +755,11 @@ While iterating, narrow a start to one case and one run:
 compare-evals origin/main --allow-tools Write --case python-domain-value --runs 1
 ```
 
-The pattern is matched against the name of a case, and `*` stands for any text.
+The pattern is matched against the whole name of a case, by case, and `*` stands for any text and `?` for one character.
+Every other character stands for itself, a bracket and a brace too.
+That is measured for issue 373 on Claude Code 2.1.347, in 21 runs of the harness without a login, one for each pattern.
+A question mark stands for one character and never for none.
+On a scratch plugin that holds the case `says-alpha`, a pattern with a question mark in place of the last letter of that name ran the case, and `--case 'says-alpha?'` found no case, in two starts of `compare-evals` with `--runs 1 --model haiku` (measured for issue 373 on Claude Code 2.1.347).
 A list of names selects nothing (measured for issue 301 on Claude Code 2.1.332, one run for each form of a list), so `--case` cannot select the cases of a plugin.
 `--plugin` does:
 
@@ -748,6 +776,25 @@ The help of the harness calls the value of `--eval-dir` a directory name below t
 `--plugin` works in a comparison and in a start of one commit.
 With `--case` it selects the cases of the plugin that the pattern matches.
 A start takes one plugin, so a change that covers four plugins takes four starts.
+
+### The cases that a start selects
+
+Before its first run, `compare-evals` reads from the files of each commit which cases the start selected there.
+A case is a directory below `plugins/<plugin>/evals/`, at any depth, that holds a `prompt.md` and lies inside no other case.
+`--plugin` narrows the selection to the cases of that plugin.
+`--case` narrows it to the cases whose directory name the pattern matches, and `compare-evals` matches the pattern as the harness does.
+A start with neither option selects every case of the commit.
+Each run owes a result for every case that the start selected at its commit, and [The exit status of a start](#the-exit-status-of-a-start) says what a missing result does.
+`compare-evals` reads no line of the harness to learn which case is missing.
+The selection is a floor under a result and no filter on it, so a result for a case outside the selection keeps its row and fails nothing.
+
+`compare-evals` takes the name of a case from its directory.
+For the harness, a `name` in the frontmatter of a `prompt.md` renames the case.
+That is measured for issue 373 on Claude Code 2.1.347, in two starts of `compare-evals` with `--runs 1 --model haiku`, on a scratch plugin whose case in the directory `dir-of-renamed` has no `case.yaml` and a `prompt.md` that says `name: renamed-in-prompt`.
+Under `--case dir-of-renamed`, `compare-evals` selected the case and the harness found no case of that name, so the start said `no eval case ran`, named the case as one that the run gave no result for, and ended with status 1.
+Under `--case renamed-in-prompt`, the harness ran the case as `renamed-in-prompt`, and the start printed the row of `plugins/scratch/evals/dir-of-renamed` and ended with status 0.
+That pattern matches no directory name, so `compare-evals` selected no case there, and nothing held the start to a result for the case that ran.
+No `prompt.md` of a case in the tree has a `name`, and nothing fails one that gets it.
 
 ## The cost ceiling of a start
 
@@ -774,26 +821,29 @@ The harness checks the ceiling before it starts a run of a case (from its help o
 At the ceiling it starts no further run and says so in a line that `compare-evals` passes on to stderr:
 
 ```text
-⚠ cost ceiling $0.015 hit; skipping remaining cases
+⚠ cost ceiling $0.001 hit; skipping remaining cases
 ```
 
-`compare-evals` then prints the table of the cases that the harness reached, and below it the reason that the harness gave:
+`compare-evals` then prints the table, with `no result` for each selected case that the harness did not reach.
+Below the table it gives the reason of the harness, and then a line for each of those cases:
 
 ```text
-the eval run at 75f5e26 was cut short (cost_ceiling): the table may lack cases
+the eval run at ad6ae5d was cut short (cost_ceiling)
+the eval run at ad6ae5d gave no result for plugins/scratch/evals/says-beta
+the eval run at ad6ae5d gave no result for plugins/scratch/evals/says-gamma
 ```
 
-Both lines are from the start that [Run the cases of one commit](#run-the-cases-of-one-commit) shows.
-That start ended with status 0, because a start of one commit that the ceiling stops still prints its table.
-So read the line to learn that the ceiling stopped a start of one commit, since the status does not say it.
+These lines are from the start that [Run the cases of one commit](#run-the-cases-of-one-commit) shows.
+That start ended with status 1, because the ceiling stopped it before two of the cases that it selected.
+A start that the ceiling stops after it reached every selected case ends with status 0, and then only the first of those lines says that the ceiling stopped it.
 A stopped start loses no run of a case, since the table holds every case that the harness reached.
 The score of the run that passed the ceiling can still count a judge that never voted, as the end of this section describes.
 For a stopped start, that score is inferred from the help of the harness on Claude Code 2.1.332 and not measured.
 
 The harness stops between two runs of a case as well as between two cases, so the last case that it reached can have fewer runs than the start asked for.
-In that start it stopped after 1 of the 3 runs of its first case.
-It ends no run that is on, so a start can cost more than its ceiling.
-That start cost 0.02 USD under a ceiling of 0.015 USD.
+Such a case has a result, so it does not fail the start, and its cell names the runs that it got.
+The harness ends no run that is on, so a start can cost more than its ceiling.
+In one start of a scratch plugin of three cases, the harness stopped after 1 of the 3 runs of the first case, and the start cost 0.02 USD under a ceiling of 0.015 USD (measured on Claude Code 2.1.332).
 In each of 7 runs of the harness by hand that ended above their ceiling, the amount above it was less than one run of a case cost (measured on Claude Code 2.1.332).
 
 The harness skips the paid graders of the run that passes the ceiling, and the free graders of that run still score it (from its help on Claude Code 2.1.332).
@@ -827,25 +877,34 @@ That line is read from the source of `compare-evals` and from its test of a base
 ### When the base run of a comparison uses the ceiling up
 
 The head run of a comparison starts only when the base run cost less than the ceiling.
-Otherwise `compare-evals` prints the table of the base run, which was paid for, says below it why the head run did not start, and ends with status 1.
-The lines read like these, whose amounts are made up:
+Otherwise `compare-evals` prints the table of the base run, which was paid for, says below it why the head run did not start, names each case that the start selected at head, and ends with status 1.
+One comparison of a scratch plugin of three cases, with 1 run of each case on haiku and under a ceiling of 0.001 USD, printed these lines below the table of its base run and ended with status 1 (Claude Code 2.1.347):
 
 ```text
-the eval run at base was cut short (cost_ceiling): the table may lack cases
-the eval run at head did not start: the eval run at base cost 10.44 USD, and the ceiling of this start is 10 USD
-a run of a case cost 1.04 USD on average at base (10 runs of 4 cases), and a start under a higher ceiling pays for every case again
+the eval run at base was cut short (cost_ceiling)
+the eval run at base gave no result for plugins/scratch/evals/says-beta
+the eval run at base gave no result for plugins/scratch/evals/says-gamma
+the eval run at head did not start: the eval run at base cost 0.00 USD, and the ceiling of this start is 0.001 USD
+a run of a case cost 0.00 USD on average at base (1 run of 1 case), and a start under a higher ceiling pays for every case again
+the eval run at head gave no result for plugins/scratch/evals/says-alpha
+the eval run at head gave no result for plugins/scratch/evals/says-beta
+the eval run at head gave no result for plugins/scratch/evals/says-gamma
 ```
 
-One comparison under a ceiling of 0.002 USD printed these three lines with its own amounts, after 2 runs of 2 cases at the base commit, and ended with status 1 (measured on Claude Code 2.1.332).
-The first line is missing when the base run passed the ceiling with the last run of its suite, because its result is whole then.
-The last line gives the mean cost of one run of a case at the base commit and no total, because `compare-evals` counts no cases of a commit.
+`compare-evals` prints an amount to the cent, so the one run of that base run shows as 0.00 USD.
+The first three lines are about the base run, which the ceiling stopped after its first case.
+They are missing when the base run passed the ceiling with the last run of its suite, because its result is whole then.
+The line that starts with `a run of a case cost` gives the mean cost of one run of a case at the base commit, and no total for the start.
+The last three lines name the cases that the start selected at head.
+Stderr holds the two lines on why the head run did not start first, and then the five lines that name a case.
 
 A start has no continue.
 A start under a higher ceiling runs every case again and pays for it again.
 So a change whose estimate is above the default names its own ceiling in its issue, as the decision record asks.
 
 When the base run left something, the head run starts under it and can stop at it as any run can.
-The comparison then holds both columns and ends with status 0.
+The comparison then holds both columns.
+It ends with status 0 when each run reached every case that the start selected at its commit, and with status 1 when a stop left one of them without a result.
 
 ### A key in the environment
 
@@ -877,16 +936,19 @@ The comparison then repeats the harness's line below the table, with its commit 
 the eval run at head said --allow-tools: refused entry: malformed, a wildcard tool name the child does not support, or a tool never available in an evaluation (Monitor, EnterWorktree, ExitWorktree): Monitor
 ```
 
-In the table a dash stands for a case that the commit does not have, which means that the directory of the case holds no `prompt.md` there.
-The words `no result` stand for a case that the commit has and that the eval run at that commit gave no result for.
-A case without a result at both commits has no row.
+In the table a dash stands for a case that the start did not select at that commit and that the run there gave no result for.
+Such a case is one that the commit does not have, which means that the directory of the case holds no `prompt.md` there, or one that `--plugin` or `--case` leaves out.
+The words `no result` stand for a case that the start selected at that commit and that the eval run there gave no result for.
+Every such cell fails the start, and a line below the table names the run and the case.
+A case that the start selected at a commit has a row, also when no run gave a result for it.
 When the harness ends a suite before all runs of its cases started, its result says that it is partial and gives a reason.
 At a cost ceiling the reason is `cost_ceiling`, and the harness exits with status 2 (measured on Claude Code 2.1.332, in 6 runs of the harness by hand).
 Any other reason is from the documentation of the harness and not measured here.
-The cases that the suite did not reach then have `no result` where the other run scored them and no row where it did not, and the comparison names the commit in a line below the table, with that reason:
+The cases that the suite did not reach then have `no result`.
+The comparison names the commit in a line below the table, with that reason, and the lines that name those cases follow it:
 
 ```text
-the eval run at base was cut short (cost_ceiling): the table may lack cases
+the eval run at base was cut short (cost_ceiling)
 ```
 
 An interrupt at the terminal gives no such line, because it ends `compare-evals` too and no comparison is printed.
@@ -897,8 +959,10 @@ Below it, what the other run said about its suite is followed by the reason it g
 the eval run at head wrote no result (claude exited with status 1)
 ```
 
+A line for each case that the start selected at head follows the reason, since that run gave a result for none of them.
 When a signal ended the run, the parentheses name the signal, as in `claude was ended by signal SIGKILL`.
 When the run at the base commit writes no result, `compare-evals` ends before the run of the working tree starts.
+Stderr then gives the reason and names each case that the start selected at the base commit and at head.
 A head run that does not start because the base run used the ceiling up ends a comparison with the table of the base run and status 1 too, as [When the base run of a comparison uses the ceiling up](#when-the-base-run-of-a-comparison-uses-the-ceiling-up) describes.
 The harness leaves a case whose file it failed to load out of its result, and names the case and the error on stderr, by the path of its directory or of its `case.yaml` where it has one.
 The comparison repeats that line below the table, with its commit and the path from the root (measured on Claude Code 2.1.283):
@@ -907,11 +971,26 @@ The comparison repeats that line below the table, with its commit and the path f
 the eval run at head failed to load plugins/discover/evals/brainstorm-no-docs: prompt.md: invalid YAML frontmatter: YAML Parse error: Unexpected token
 ```
 
-In the table such a case has `no result` where the other run scored it, and no row where neither run did, as for a case that is new at head.
+In the table such a case has `no result` when the start selected it, and the start ends with status 1.
+One start of one commit on a scratch plugin of three cases, with 1 run of each case on haiku, printed this table and these lines and ended with status 1 (Claude Code 2.1.347).
+The grader of its third case holds three dashes in a row in a single-quoted pattern:
+
+```text
+case                                                ee9fdf1
+plugins/scratch/evals/says-alpha                    1.00 (1 run)
+plugins/scratch/evals/says-beta                     1.00 (1 run)
+plugins/scratch/evals/says-gamma-with-three-dashes  no result
+
+the eval run at ee9fdf1 failed to load plugins/scratch/evals/says-gamma-with-three-dashes: says-the-word.md: invalid YAML frontmatter: YAML Parse error: Unexpected EOF
+the eval run at ee9fdf1 gave no result for plugins/scratch/evals/says-gamma-with-three-dashes
+```
+
+The line that fails the start is the second, which `compare-evals` writes from its selection, and the line of the harness above it gives the cause.
 Under `--case` the harness can name a file whose case the filter leaves out.
+`compare-evals` repeats that line too, gives the case no row, and ends with status 0 when every case that the start selected has a result.
 When a file failed to load and no case that the filter matches loads, the harness writes no result and prints an empty table, where it would otherwise say `No eval cases found`.
 `compare-evals` reads such a run as one in which no case ran, not as one that died, and repeats the line all the same.
-When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load.
+When no case ran at either commit, it prints no comparison and ends with status 1, naming each file that failed to load and then each case that the start selected.
 Below the table each grader that failed is listed with the number of runs it failed in.
 A judge that the harness skipped in the run that passed the ceiling is listed among them, as [When the harness stops at the ceiling](#when-the-harness-stops-at-the-ceiling) describes.
 Every eval defect in a case that the change at hand does not touch becomes one comment on the open issue with the label `eval-defects` and no issue of its own, whether a failed grader in that list shows it or not, as [an-eval-defect-is-a-comment-on-the-eval-defects-issue.md](../decisions/an-eval-defect-is-a-comment-on-the-eval-defects-issue.md) describes.
@@ -1007,13 +1086,24 @@ A refusal is a user record of the trace whose text holds `The message cannot end
 
 ## The exit status of a start
 
-The exit status says whether there is a table of every run to read, and nothing about what that table is worth.
+The exit status says whether every run of the start gave a result for every case that the start selected at its commit, and nothing about what the table is worth.
+[The cases that a start selects](#the-cases-that-a-start-selects) says which cases those are.
 
-- With status 0, the start printed the table of every run that it asked for.
-  A score does not change the status, since a red case at the base commit is the point of a comparison, and neither does a suite that the harness cut short.
-- With status 1, the start has no such table, and stderr gives the reason.
-  Either no case ran, or a run gave no result or did not start, or `compare-evals` ended before its first run, as it does outside a git repository and for a revision that names no commit.
-  The table of a run that gave a result with a case before another run gave none is still printed, since that run was paid for.
+- With status 0, each selected case has a result at each run of the start.
+  A score does not change the status, since a red case at the base commit is the point of a comparison.
+  Neither does a suite that the harness cut short after it reached every selected case, nor a file that failed to load for a case that the start did not select.
+- With status 1, a run gave no result for a case that the start selected, and stderr names the run and the case, in one line for each such case.
+  The stderr of the start with a grader of three dashes that [Read a comparison](#read-a-comparison) shows ended with this line:
+
+  ```text
+  compare-evals: the eval run at ee9fdf1 gave no result for plugins/scratch/evals/says-gamma-with-three-dashes
+  ```
+
+  The same line stands below the table, without the name of the program.
+  What kept the case out of the result does not change the status: a grader that the harness failed to load, a ceiling that stopped the suite before the case, or anything else.
+  A run that gave no result at all or did not start gave none for any case that the start selected at its commit, so stderr gives the reason first and then a line for each of those cases.
+  The head run of a comparison still starts after the base run gave no result for a selected case, and the table of each run that gave a result with a case is printed, since that run was paid for.
+  The status is 1 too when no case ran, and when `compare-evals` ended before its first run, as it does outside a git repository and for a revision that names no commit.
 - With status 2, the command line is a usage error, and no run starts.
   A base beside `--at`, a plugin given as a path, and a start that names no ceiling while `ANTHROPIC_API_KEY` is set are usage errors.
 
@@ -1037,6 +1127,7 @@ The session then does three things:
    The body holds the commit, the version of Claude Code, what the runs cost, the table of each start, each failing grader with its number of runs and what the traces showed, what the session confirmed for each `nothing-started` grader, and each open comment of the old issue that the run did not reproduce.
 
 When the ceiling stops a start, the session posts what ran, with the number of cases reached and the reason, and asks the owner.
+Such a start ends with status 1 when the stop left a selected case without a result, and names each of those cases.
 With a new ceiling it starts the stopped plugin again and then the rest, and replaces the body of that same issue.
 
 `compare-evals` keeps the trace of a run that scored below 1.00 and of no other, so a start leaves no trace of a run in which every grader passed.
