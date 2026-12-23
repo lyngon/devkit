@@ -33,6 +33,20 @@ expect() {
   fi
 }
 
+# Python words what follows the type of its exception, and an update of the
+# pinned python3 may reword it, so no case holds those words.
+expect_unreadable() {
+  local label=$1 says=$2 rest=$3 status=0 output
+  shift 3
+  output=$(cd "$tmp" && env -i "$hook" "$@" 2>&1) || status=$?
+  if [[ $status == 1 && $output =~ ^"$says"[^$'\n']*"$rest"$ ]]; then
+    echo "ok: $label"
+  else
+    echo "FAIL: $label: expected exit 1 and '$says', then the words of python3 to the end of that line, then '$rest', got exit $status and:" && echo "  ${output//$'\n'/$'\n'  }"
+    failures=$((failures + 1))
+  fi
+}
+
 expect_bare() {
   local label=$1 form=$2 line=$3
   source_file case.py "$line"
@@ -128,19 +142,18 @@ expect_passes "a pyright comment that silences nothing" '# pyright: strict'
 
 source_file clean.py 'limit = 3'
 source_file third.py '"""Limits."""' '' 'limit = 3  # noqa: PLR2004'
-expect "each file that fails, among files that pass: one that is missing, and the line of a suppression" 1 \
-  "error: missing.py: $unreadable FileNotFoundError: [Errno 2] No such file or directory: 'missing.py'
-$(bare_at third.py 3 "$noqa")" clean.py missing.py third.py
+expect_unreadable "each file that fails, among files that pass: one that is missing, and the line of a suppression" \
+  "error: missing.py: $unreadable FileNotFoundError:" $'\n'"$(bare_at third.py 3 "$noqa")" clean.py missing.py third.py
 
 source_file open-string.py 'text = """never closed'
-expect "a file with a string that never closes" 1 \
-  "error: open-string.py: $unreadable TokenError: ('EOF in multi-line string', (1, 8))" open-string.py
+expect_unreadable "a file with a string that never closes" \
+  "error: open-string.py: $unreadable TokenError:" "" open-string.py
 source_file wrong-indent.py 'if limit:' '        limit = 3' '    limit = 4'
-expect "a file with an indent that matches no block" 1 \
-  "error: wrong-indent.py: $unreadable IndentationError: unindent does not match any outer indentation level (<string>, line 3)" wrong-indent.py
+expect_unreadable "a file with an indent that matches no block" \
+  "error: wrong-indent.py: $unreadable IndentationError:" "" wrong-indent.py
 printf 'a = 1\nb = 2\nc = 3\nd = "\xff"\n' >"$tmp/not-utf-8.py"
-expect "a file with a byte that is no UTF-8" 1 \
-  "error: not-utf-8.py: $unreadable UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 23: invalid start byte" not-utf-8.py
+expect_unreadable "a file with a byte that is no UTF-8" \
+  "error: not-utf-8.py: $unreadable UnicodeDecodeError:" "" not-utf-8.py
 
 if ((failures > 0)); then
   echo "test-suppression-reasons: $failures failure(s)" >&2
