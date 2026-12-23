@@ -282,7 +282,7 @@ in
         pkgs.gnused
       ];
       defaultText = lib.literalMD "`python3`, `pygmentize` of `pkgs.python3Packages.pygments` without the package's Python modules, `shfmt`, `git`, `coreutils`, `gnugrep`, `findutils` and `gnused`";
-      description = "The tools a script or a hook that a plugin ships may run, added to the shell. Such a script takes nothing else from the PATH. A script written in bash also takes bash itself from the PATH, through its first line. A value set here replaces the default, so build it from the default, as in options.lyngon.scriptTools.default ++ [ pkgs.jq ]. The commands that a script runs for the repository, such as the tofu of a live mutation, come from the repository's shell.";
+      description = "The tools a script or a hook that a plugin ships may run, added to the shell. Such a script takes nothing else from the PATH. The one exception is bash itself, which a script written in bash takes from the PATH through its first line. A value set here replaces the default, so build it from the default, as in options.lyngon.scriptTools.default ++ [ pkgs.jq ]. The commands that a script runs for the repository, such as the tofu of a live mutation, come from the repository's shell.";
     };
 
     fullCheck.showOutput = lib.mkOption {
