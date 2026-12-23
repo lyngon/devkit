@@ -1299,7 +1299,8 @@ Without a stand-in, a command of a run finds whichever `gh` the PATH holds.
 
 A Python program that a scaffold script installs as a tool of the run is a program of the devkit, so it lies outside `plugins/*/evals/`, under `stand-ins/` of its plugin, as `<tool>.py`.
 The hooks `ruff`, `ruff-format` and `basedpyright` leave out every file under `plugins/*/evals/`, since a case seeds its files as the code of an imagined repository, some of it with a fault on purpose.
-Under `stand-ins/` they read the program as they read every other program of the repository.
+The baseline's hook `suppression-reasons` leaves out no Python file, so it reads those under `plugins/*/evals/` too.
+Under `stand-ins/` all four hooks read the program as they read every other program of the repository.
 The edit hook of `build:comment-auditor` checks an edit of it there too, since Pygments names the language of a file by its name and knows none for the name `gh`.
 A scaffold script copies the program under the name that the run calls:
 
@@ -1309,7 +1310,9 @@ cp "$case_dir/../../stand-ins/gh.py" "$forge/bin/gh"
 
 One program does not follow this.
 `cloud/cloudctl` of the case `live-mutation-stops-with-the-proposal` is a Python stand-in too, which the scaffold script of that case copies to `.git/forge/bin/cloudctl`.
-It lies in its case, so none of the three hooks reads it, and its name has no extension, so the edit hook refuses an edit of it.
+It lies in its case, so `ruff`, `ruff-format` and `basedpyright` leave it out.
+Of the four hooks, `suppression-reasons` alone reads it.
+Its name has no extension, so the edit hook refuses an edit of it.
 
 The stand-in is no copy of `gh`.
 It takes 13 commands, and of each command only the options, the positional and the `--json` fields that it acts on.

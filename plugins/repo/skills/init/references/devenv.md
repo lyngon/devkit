@@ -85,12 +85,13 @@ Add the `secretspec` section when the repository needs secrets (see below).
 }
 ```
 
-The baseline's hooks are: nixfmt, shellcheck, markdownlint (one sentence per line, no length limit), prose-lint, ripsecrets, typos, end-of-file-fixer, trim-trailing-whitespace, check-merge-conflicts, actionlint, yamllint (relaxed), validate-documents (where the steering documents live, and what shape they and the files of the mistake ledger have), and validate-structure (the dependency rules, member lists and package file set from `STRUCTURE.md`).
+The baseline's hooks are: nixfmt, shellcheck, markdownlint (one sentence per line, no length limit), prose-lint, ripsecrets, typos, end-of-file-fixer, trim-trailing-whitespace, check-merge-conflicts, actionlint, yamllint (relaxed), validate-documents (where the steering documents live, and what shape they and the files of the mistake ledger have), suppression-reasons (the reason in a second comment after each `# noqa`, `# ruff: noqa` and `# pyright: ignore` of a Python file or a stub, and that Python can read the file or the stub as source), and validate-structure (the dependency rules, member lists and package file set from `STRUCTURE.md`).
 No hook checks a commit message: a pull request lands as one commit with its title and its body as the message, and the baseline's command `check-pull-request` checks those two, in the devenv shell and in the pull request workflow.
 The options `lyngon.pullRequest.body.targetLines` and `lyngon.pullRequest.body.headroomLines` set how long a body may be, 40 and 20 content lines by default.
 The option `lyngon.mistakes.maxAgeDays` sets how long a file of the mistake ledger, `docs/mistakes/`, is kept, 365 days by default.
 The option `lyngon.scriptTools` lists the tools that the scripts and hooks of the plugins run, and the baseline adds them to the shell.
 By default they are Python, Pygments, shfmt, git, the GNU core utilities, grep, findutils and sed.
+A script written in bash also takes bash itself from the PATH, through its first line.
 A value set there replaces the default, so build it from the default, as in `options.lyngon.scriptTools.default ++ [ pkgs.jq ]`.
 The commands that a script runs for the repository, such as the `tofu` of a live mutation, come from the repository's shell.
 The baseline sets `env.dontAddPythonPath`, so no Python package of the shell puts its modules on `PYTHONPATH`, neither one that `packages` or `lyngon.scriptTools` lists nor the tool of a git hook.

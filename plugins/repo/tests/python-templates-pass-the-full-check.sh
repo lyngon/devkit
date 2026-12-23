@@ -95,6 +95,7 @@ fi
 expect "ruff passed the module and the first test under the ruff.toml of the reference" 'ruff\.+Passed'
 expect "ruff-format passed the module and the first test of the reference" 'ruff-format\.+Passed'
 expect "typos passed the ruff.toml of the reference" 'typos\.+Passed'
+expect "the baseline's suppression-reasons hook read the module and the first test of the reference" '^ *suppression reasons\.+Passed$'
 expect "pytest ran the first test of the reference and nothing else, and the test passed" ' 1 passed'
 
 if ((failures > 0)); then
