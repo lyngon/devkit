@@ -1328,6 +1328,8 @@ An option that the command does not act on is refused, so `gh issue create --hel
 The stand-in never accepts an option that it then drops.
 It also refuses an option at the end of a call that lacks its value, a positional that the command does not take, `--jq` without `--json`, a `--json` field that the command does not know, and a second value for an option that takes one, such as `--body` beside `--body-file`.
 An option takes the argument after it as its value, also an argument that starts with a dash.
+`gh issue create` and `gh pr create` refuse a `--title` whose value is empty, and the refusal names it as `an empty --title`.
+A call with an empty title and without a body gets the same refusal.
 Each command is one function of the program, and the parameters of that function are all that the command takes, so the lines of the refusal come from what the parser accepts.
 
 Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it.
@@ -1350,6 +1352,8 @@ The stand-in answers no other `gh label` command, and no command that changes th
 `test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none, and the list in both forms.
 It holds a call of each refused kind to the whole text of the refusal, of which it keeps one copy.
 It also checks that a refused `gh pr create --label` records nothing, that `labels` is refused for a pull request, that `isDraft` answers `false`, and each short form of an option.
+For an empty title, it checks the refusal of `gh issue create` with a body and without one, the refusal of `gh pr create` on a pushed branch without a pull request, and that none of these calls records anything.
+It then opens the pull request of that branch and checks that the pull request gets the number that it would have got without these calls.
 
 A case that grades what a program of the shell reported, in its output or its exit status, keeps a run record of the program.
 Its scaffold script copies `record-runs.sh` of the case `pull-request-body` into the directory that `EVAL_PREPEND_TO_PATH` names, under the name of the program, and writes an empty file `<name>.runs` into the directory above it.

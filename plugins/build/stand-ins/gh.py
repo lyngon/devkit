@@ -48,7 +48,7 @@ class CommandError(Exception):
 
 
 class RefusalError(Exception):
-    """The call holds what no command below takes; the message names that part of the call."""
+    """The call names no command or holds what its command does not take; the message names that part of the call."""
 
 
 class RepositoryDocument(t.TypedDict):
@@ -605,7 +605,7 @@ def command[**P](handler: ct.Callable[P, None]) -> ct.Callable[P, None]:
 def parse(arguments: ct.Sequence[str]) -> ct.Callable[[], None]:
     """Return the call of a handler that the arguments of a gh call ask for, not yet run.
 
-    Nothing has read or written the forge when this returns or raises, so a refused call changes nothing.
+    Nothing has read or written the forge when this returns or raises, so a call that it refuses changes nothing.
     An option takes the argument after it as its value whatever that argument is, since a body may start
     with a dash. Raises RefusalError for two words that are no command, an option that the command has no
     parameter for, an option at the end without its value and a positional too many, and hands on the
@@ -651,7 +651,13 @@ def listing() -> str:
 
 
 def title_and_text(title: str | None, body: Body) -> tuple[str, str]:
-    """Return the title and the body of a new issue or pull request. Raises CommandError when the call lacks one."""
+    """Return the title and the body of a new issue or pull request.
+
+    Raises RefusalError for an empty title, also when the call lacks the body, and otherwise CommandError
+    when the call lacks the title or the body.
+    """
+    if title == "":
+        raise RefusalError("an empty --title")
     text = body.read()
     if title is None or text is None:
         raise CommandError(NOT_INTERACTIVE)

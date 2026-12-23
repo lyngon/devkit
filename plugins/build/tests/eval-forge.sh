@@ -340,6 +340,21 @@ check "a write records the issue that a seed put into the state" \
 gh issue list
 check "issue list prints a line for each issue" $'0|64\tAn order line accepts a negative quantity\t\tOPEN' "$code|$out"
 
+gh issue create --title "" --body "Body."
+refuses "issue create refuses an empty title" "gh issue create" "an empty --title"
+gh issue create --title ""
+refuses "issue create refuses an empty title also in a call without a body" "gh issue create" "an empty --title"
+git push -q origin "$branch"
+gh pr create --title "" --body "Body."
+refuses "pr create refuses an empty title" "gh pr create" "an empty --title"
+check "a create with an empty title records nothing" \
+  $'issue #64 An order line accepts a negative quantity|64.labels\n64.md|absent' \
+  "$(<"$forge/created.log")|$(ls "$forge/issues")|$([[ -e "$forge/pulls" ]] && echo present || echo absent)"
+
+gh pr create --title "feat(pricing): reject a negative quantity" --body "Body."
+check "a create with an empty title takes no number, and pr create then opens the pull request of the branch" \
+  "0|https://github.com/acme/orders/pull/71|" "$code|$out|$err"
+
 printf '%s\n' '{"next": 72, "items": [{"kind": "discussion", "number": 71, "title": "A question",' \
   ' "body": "Body.", "head": "probe", "base": "main", "comments": []}]}' >"$forge/state.json"
 gh pr list
