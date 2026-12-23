@@ -33,8 +33,6 @@ expect() {
   fi
 }
 
-# Python words what follows the type of its exception, and an update of the
-# pinned python3 may reword it, so no case holds those words.
 expect_unreadable() {
   local label=$1 says=$2 rest=$3 status=0 output
   shift 3
@@ -67,8 +65,6 @@ expect_passes "a ruff: noqa with its reason" '# ruff: noqa: PLR2004  # reason'
 expect_bare "a pyright: ignore that no reason follows" "$pyright_ignore" 'value: int = load()  # pyright: ignore[reportAny]'
 expect_passes "a pyright: ignore with its reason" 'value: int = load()  # pyright: ignore[reportAny]  # reason'
 
-# The other spellings that ruff 0.16.3 and basedpyright 1.39.8 read as a
-# suppression in force, by one run of each tool on a file with a finding.
 while IFS= read -r comment; do
   expect_bare "what ruff reads behind code as a noqa fails without a reason: $comment" "$noqa" "limit = 3  $comment"
 done <<'EOF'

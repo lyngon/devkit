@@ -148,8 +148,6 @@ let
       fi
     '';
   };
-  # Fixture tests for the baseline module's suppression-reasons hook, which
-  # `enterTest` hands over as the hook configuration holds it.
   testSuppressionReasons = pkgs.writeShellApplication {
     name = "test-suppression-reasons";
     runtimeInputs = [
