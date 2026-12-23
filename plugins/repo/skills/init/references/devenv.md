@@ -150,7 +150,7 @@ Hook names are exact `git-hooks.hooks.<name>` names from git-hooks.nix.
 
 | Stack | `languages.*` | Formatter hooks | Linter hooks | Commented out | `.gitignore` |
 | --- | --- | --- | --- | --- | --- |
-| Python (uv) | `python = { enable = true; venv.enable = true; uv.enable = true; uv.sync.enable = true; uv.sync.allPackages = true; }` | `ruff-format` | `ruff`, `{name}-basedpyright` (custom, below), `suppression-reasons` (baseline) | | `__pycache__/`, `*.py[cod]`, `.venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `dist/`, `*.egg-info/` |
+| Python (uv) | `python = { enable = true; venv.enable = true; uv.enable = true; uv.sync.enable = true; uv.sync.allPackages = true; }` | `ruff-format` | `ruff`, `{name}-basedpyright` (custom, below) | | `__pycache__/`, `*.py[cod]`, `.venv/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `dist/`, `*.egg-info/` |
 | TypeScript (pnpm) | `javascript = { enable = true; pnpm.enable = true; pnpm.install.enable = true; }; typescript.enable = true;` | `prettier` | `{name}-tsc`, `{name}-eslint` (custom, below) | | `node_modules/`, `dist/`, `.pnpm-store/`, `*.tsbuildinfo`, `coverage/` |
 | Rust | `rust.enable = true;` (channel `nixpkgs`; use `channel = "stable"` with the `rust-overlay` input only when a newer toolchain is required) | `rustfmt` | | `clippy` (compiles the crate on every commit) | `target/` |
 | Go | `go.enable = true;` | `gofmt` | `golangci-lint` | | `/bin/`, `*.test`, `coverage.out` |
