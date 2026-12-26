@@ -18,8 +18,15 @@ jobs:
       - uses: cachix/cachix-action@v17
         with:
           name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - name: Install the devenv that devenv.lock pins
+        run: |
+          nix profile add --impure --expr '
+            let
+              lock = builtins.fromJSON (builtins.readFile ./devenv.lock);
+              nixpkgs = builtins.fetchTree lock.nodes.nixpkgs.locked;
+            in
+            (import nixpkgs { }).devenv
+          '
       # Anyone can write the title and the body, so they reach the command
       # through the environment and are never interpolated into the script.
       - name: Check the title and the body
