@@ -1381,9 +1381,9 @@ It takes a new title, a new body, `--add-label`, `--remove-label`, `--type`, `--
 The repository has the issue types Task, Bug and Feature, which the devkit has (read from the GraphQL field `issueTypes` on 2026-12-27), and a call names a type by its exact spelling.
 A call names a parent or a blocker by its number, by `#` and its number or by its URL, and it gives several blockers in one value with commas between them or in a repeated option.
 An edit adds no second time a label or a blocker that the issue has, which no run of the real `gh` showed.
-For a type that the repository lacks, and for a parent or a blocker that is no issue, both commands fail with the message of that source.
+For a type that the repository lacks, and for a parent or a blocker that is no issue, both commands fail with the message that the source of `gh` 2.105.0 gives, which no run of the real `gh` showed either.
 A call of the stand-in that fails files nothing and changes nothing.
-By that source, the real `gh issue create` has filed the issue by then, and the real `gh issue edit` writes the title and the body of a call also where a label, the parent or a blocker of that call fails.
+By the same source, the real `gh issue create` has filed the issue by then, and the real `gh issue edit` writes the title and the body of a call also where a label, the parent or a blocker of that call fails.
 
 The plain `gh issue view` prints the lines that `gh` prints when its output is no terminal, for what the stand-in holds of an issue.
 They are `title`, `state`, `labels`, `comments` with the number of the comments, `issue-type`, `parent`, `sub-issues`, `blocked-by`, `blocking` and `number`.
@@ -1417,7 +1417,7 @@ It prints the answer as the forge sends it, without a line end:
 ```
 
 For a number that no issue has, it prints the answer of the forge on standard output, with `"issue":null` and an error of the type `NOT_FOUND`, then `gh: Could not resolve to an Issue with the number of 999999.` on standard error, and its exit status is 1.
-The real forge printed both forms for this call on 2026-12-27, for issue 13 of the devkit and for the number 999999 (measured with `gh` 2.105.0).
+The real forge printed both forms for this call on 2026-12-27, in one run for issue 13 of the devkit and in one run for the number 999999 (measured with `gh` 2.105.0).
 A seed sets the two values of an issue in `state.json`, under the keys `authorAssociation` and `viewerDidAuthor`.
 An issue that `gh issue create` filed answers `CONTRIBUTOR` and `true`, as the real forge answered on the same day for issue 246 of the devkit, which the account of the session wrote.
 Every other query, field, order of the fields and route of `gh api` gets the refusal, and so does a short form of the two options.
