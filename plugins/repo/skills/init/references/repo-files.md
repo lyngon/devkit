@@ -292,7 +292,7 @@ jobs:
 
 The `permissions` block gives every job a read-only token, whatever the default of the repository is.
 
-The step that installs devenv takes it from the nixpkgs revision that `devenv.lock` pins, so write the step as it is, in both workflows.
+The step that installs devenv takes it from the nixpkgs revision that `devenv.lock` pins.
 A reference such as `nixpkgs#devenv` takes the head of a channel on the day of each run.
 CI needs the pinned revision to hold a devenv that satisfies `require_version` of `devenv.yaml`, and this moves the revision:
 
