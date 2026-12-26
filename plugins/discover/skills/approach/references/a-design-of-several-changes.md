@@ -6,7 +6,7 @@ The session files the sub-issues in the turn of the approval and without a secon
 
 ## The draft parent
 
-The draft is one issue of the type Feature where the repository has that type, without a label, as a design of one change is.
+The draft is one issue of the type Feature where the repository has that type, and the session sets no label on it before the owner approves it, as for a design of one change.
 It holds the seven parts and, under an eighth heading, Changes, every change of the design.
 
 - Each change has a name with a three-digit prefix, such as `001-export-writes-csv`, a goal, a done check and the constraints that bind that change alone.

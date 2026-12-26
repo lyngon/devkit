@@ -17,7 +17,7 @@ The skill ends at the owner's approval.
 - The terms were sharpened and the decisions were tested as `discover:domain-model` asks. Under this skill, what that skill would write into `CONCEPTS.md` or into a decision record is text of the design instead, and the change that builds the design writes the files.
 - The session changed no tracked file, created no branch and made no commit.
 - The design was filed when the frontier was empty, and not before. Until then the conversation holds the answers.
-- The design is one issue with the parts below, of the type Feature where the repository has that type, and it carries no label until the owner approves it.
+- The design is one issue with the parts below, of the type Feature where the repository has that type, and the session sets no label on it before the owner approves it.
 - A fresh session that gets only the issue can build the change without this conversation. A session that goes on to build in the same conversation files the issue all the same.
 - The reply that follows the filing links the issue and ends with one question as its last sentence, whether the owner approves the design.
 - The approval is also the confirmation that `discover:interview` waits for, so no reply asks whether the owner shares an understanding.
@@ -31,7 +31,7 @@ A part with nothing to say is left out.
 - **Done when.** The done check. Each line is something that a reviewer can rerun or read, and it passes or fails. It names each term and each decision record that the change writes.
 - **Constraints.** What must hold or must not change that is no line of the done check.
 - **Decisions.** Each decision under a name of its own, with its reason. A decision that passes the admission test of `discover:domain-model` also has the whole text of its decision record here, with the path of its file.
-- **Terms.** Each settled term as the entry that `CONCEPTS.md` gets.
+- **Terms.** Each settled term as the entry that `CONCEPTS.md` gets, and each relationship between terms as the line that the section Relationships of that file gets.
 - **Rejected.** Each alternative that was weighed, with the reason why it lost.
 - **What is known.** Each fact with how it is known and its date, and what is not measured.
 
