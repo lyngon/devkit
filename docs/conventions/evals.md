@@ -3,6 +3,7 @@
 An eval case is a directory `plugins/<plugin>/evals/<case>/` that holds a `prompt.md` and its graders under `graders/`.
 Which changes owe one is in [a-skill-change-owes-an-eval.md](../../.claude/rules/a-skill-change-owes-an-eval.md).
 Evals run on the author's machine and never in CI, and every run is a model call on the author's account.
+Which model runs a session starts from the shell without asking the owner is in [only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md](../../.claude/rules/only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md).
 When an eval cannot run, the pull request says so and makes no claim about the behaviour.
 The command that runs them is documented at <https://code.claude.com/docs/en/plugin-evals>.
 
@@ -857,7 +858,7 @@ compare-evals --at origin/main --plugin discover --max-cost-usd 10 --allow-tools
 The header of a start names its ceiling, in a line such as `ceiling: 25 USD`.
 The ceiling counts list price, so under a subscription it bounds real cost only indirectly.
 It bounds one start, not the number of starts.
-[eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md](../decisions/eval-runs-need-no-go-ahead-below-the-ceiling-of-their-start.md) says why a session starts the runs that its change owes without asking, and what the session does when a ceiling is hit.
+[the-cost-ceiling-of-a-start-bounds-the-eval-runs-that-a-session-starts-without-asking.md](../decisions/the-cost-ceiling-of-a-start-bounds-the-eval-runs-that-a-session-starts-without-asking.md) says what the ceiling bounds and what the session does when a ceiling is hit, and [only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md](../../.claude/rules/only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md) says which starts a session makes without asking the owner.
 The plain harness command of [Run the suite by hand](#run-the-suite-by-hand) names no ceiling.
 
 The ceiling reaches the harness as its own `--max-cost-usd`.
