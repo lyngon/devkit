@@ -1373,7 +1373,10 @@ failed to update 1 issue
 
 So where no issue carries `ready`, a run adds it by an edit only after `gh label create ready`, and `labels.created` tells such a run from one that never created the label.
 The two lines are read from the source of `gh` 2.105.0, in `api/queries_repo.go` and `pkg/cmd/issue/edit/edit.go`.
-No run of the real `gh` showed them, because that run would be an edit of a real issue.
+One run of the real `gh` 2.105.0 showed them on 2026-12-27, for issue 392 of the devkit and the label `no-such-label-of-the-issue-392-probe`, which the devkit lacks.
+It printed the two lines with the URL of that issue and the name of that label, and its exit status was 1.
+The labels and the `updatedAt` of the issue read the same before and after the run.
+The lead of the session that gave the stand-in these commands made that run, and these sentences give it as that session reported it.
 
 `gh issue edit` changes one issue and prints its URL.
 It takes a new title, a new body, `--add-label`, `--remove-label`, `--type`, `--parent` and `--add-blocked-by`.
