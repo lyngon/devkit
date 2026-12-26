@@ -17,7 +17,14 @@ jobs:
       - uses: cachix/cachix-action@v17
         with:
           name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - name: Install the devenv that devenv.lock pins
+        run: |
+          nix profile add --impure --expr '
+            let
+              lock = builtins.fromJSON (builtins.readFile ./devenv.lock);
+              nixpkgs = builtins.fetchTree lock.nodes.nixpkgs.locked;
+            in
+            (import nixpkgs { }).devenv
+          '
       - name: Run git hooks and tests
         run: devenv test
