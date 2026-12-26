@@ -46,14 +46,11 @@ the_forge_gives() {
 # place <argument...>: run the program, and keep its two outputs, its exit
 # status and the arguments that the gh of this test got, one on a line.
 place() {
-  rm -f "$forge/received"
+  : >"$forge/received"
   status=0
   printed=$(env -i PATH="$script_tools:$forge" "$script" "$@" 2>"$tmp/said") || status=$?
   said=$(<"$tmp/said")
-  received=
-  if [[ -e "$forge/received" ]]; then
-    received=$(<"$forge/received")
-  fi
+  received=$(<"$forge/received")
 }
 
 pass() {
