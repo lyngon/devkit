@@ -32,7 +32,7 @@ The approval of a parent is several calls to the forge, and their order is fixed
 3. Take the section Changes out of the body of the parent, so that the parent and the sub-issues cannot drift.
 4. Set `ready` on every sub-issue without `needs-decision`.
 
-`ready` comes last, so an approval that stops midway leaves a draft: no sub-issue carries `ready`, and no session builds one.
+`ready` comes last, so an approval that stops midway leaves a draft, in which no sub-issue carries `ready` and no session builds one.
 The parent never carries `ready`, because nobody builds a parent.
 A change with `needs-decision` gets its own `/discover:approach` when its turn comes.
 

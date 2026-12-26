@@ -19,7 +19,7 @@ The skill ends at the owner's approval.
 - The design was filed when the frontier was empty, and not before. Until then the conversation holds the answers.
 - The design is one issue with the parts below, of the type Feature where the repository has that type, and it carries no label until the owner approves it.
 - A fresh session that gets only the issue can build the change without this conversation. A session that goes on to build in the same conversation files the issue all the same.
-- The reply that follows the filing links the issue and ends with one question, its last sentence: whether the owner approves the design.
+- The reply that follows the filing links the issue and ends with one question as its last sentence, whether the owner approves the design.
 - The approval is also the confirmation that `discover:interview` waits for, so no reply asks whether the owner shares an understanding.
 
 ## The parts of a design
