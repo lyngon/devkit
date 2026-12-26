@@ -1,7 +1,7 @@
 # The cost ceiling of a start bounds the eval runs that a session starts without asking
 
 The standing instructions ask before any spending, so a pull request merged without the runs it owed, since each run waited for the owner.
-The owner allowed in advance the starts of `compare-evals` that [only-compare-evals-at-the-base-and-the-head-starts-a-model-run-from-the-shell-without-asking.md](../../.claude/rules/only-compare-evals-at-the-base-and-the-head-starts-a-model-run-from-the-shell-without-asking.md) lets a session make without asking, each up to the cost ceiling of its start, and every start of `compare-evals` has such a ceiling, 25 USD at list price unless the start names a lower one or the owner gave another.
+The owner allowed in advance the starts of `compare-evals` that [only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md](../../.claude/rules/only-compare-evals-at-the-base-and-the-reviewed-head-starts-a-model-run-from-the-shell-without-asking.md) lets a session make without asking, each up to the cost ceiling of its start, and every start of `compare-evals` has such a ceiling, 25 USD at list price unless the start names a lower one or the owner gave another.
 When a ceiling is hit, the session shows what ran and asks, and a change whose estimate is above the default names its own ceiling in its issue, which counts once the owner has approved the issue.
 
 ## Considered options
