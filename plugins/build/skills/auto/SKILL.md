@@ -24,6 +24,7 @@ The pull request format is `build:pull-request`'s.
 
 In your reply, name each principle that shaped a decision and the choice it changed.
 Cite only principles whose file you read this session.
+When your reply ends on a closing question, put everything that it says about principles before that question, also where it names none.
 
 When you write the summary for a compaction of this session, say in it that the operator started `/build:auto`, and that the session reads this file, `${CLAUDE_SKILL_DIR}/SKILL.md`, again before its next step.
 
