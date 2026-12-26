@@ -34,10 +34,17 @@ The `git-hooks` input must be declared here because a remote import cannot add i
 
 `require_version` checks only the devenv CLI.
 From 2.4 on, `devenv shell` and direnv no longer run the hook suite before every command, but only once `devenv.lock` pins the 2.4 modules; with an older lock, devenv warns that the CLI is newer than its input and still runs the hooks.
-In adopt mode, update that input alone:
+In adopt mode, update that input:
 
 ```sh
 devenv update devenv
+```
+
+The CI workflows in [repo-files.md](repo-files.md) install the devenv of the nixpkgs revision that the lock pins.
+When that devenv does not satisfy `require_version`, update the `nixpkgs` input too, which moves every tool of the shell:
+
+```sh
+devenv update nixpkgs
 ```
 
 Add `nixpkgs.allow_unfree: true` only when a package needs an unfree tool, and say which in a comment.
