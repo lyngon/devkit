@@ -29,6 +29,11 @@ printed() {
   echo end
 }
 
+# line <n>: line n of what the last call printed on stdout.
+line() {
+  head -n "$1" "$tmp/stdout" | tail -n 1
+}
+
 # shellcheck disable=SC2016  # the dollar signs are those of the GraphQL query, which the stand-in gets as they are
 query='query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){authorAssociation viewerDidAuthor}}}'
 
@@ -560,10 +565,10 @@ gh label create Zed
 gh issue edit 13 --add-label Zed
 gh issue view 13
 check "issue view prints the labels of an issue in the order of the alphabet, whatever their case" \
-  $'0|labels:\tbug, later, Zed' "$code|$(sed -n 3p "$tmp/stdout")"
+  $'0|labels:\tbug, later, Zed' "$code|$(line 3)"
 gh issue view 14
 check "issue view prints the number of the comments of an issue" \
-  $'0|comments:\t1' "$code|$(sed -n 4p "$tmp/stdout")"
+  $'0|comments:\t1' "$code|$(line 4)"
 gh issue view 73
 check "issue view prints the type, the parent, the blockers and the issues that an issue blocks, as gh does" \
   "0|$(printf '%s:\t%s\n' title 002-second-change state OPEN labels "" comments 0 issue-type Task \
@@ -573,7 +578,7 @@ check "issue view prints the type, the parent, the blockers and the issues that 
 Body." "$code|$out"
 gh issue view 71
 check "issue view prints the sub-issues of a parent" \
-  $'0|sub-issues:\tacme/orders#72, acme/orders#73, acme/orders#74' "$code|$(sed -n 7p "$tmp/stdout")"
+  $'0|sub-issues:\tacme/orders#72, acme/orders#73, acme/orders#74' "$code|$(line 7)"
 gh issue view 74 --json issueType,parent,subIssues,blockedBy,blocking
 check "issue view answers the type and the links of an issue as gh does, each linked issue with what the stand-in holds" \
   '0|{"issueType": {"name": "Task"}, "parent": {"number": 71, "state": "OPEN", "title": "A design of several changes", "url": "https://github.com/acme/orders/issues/71"}, "subIssues": {"nodes": [], "totalCount": 0}, "blockedBy": {"nodes": [{"number": 72, "state": "OPEN", "title": "001-first-change", "url": "https://github.com/acme/orders/issues/72"}, {"number": 73, "state": "OPEN", "title": "002-second-change", "url": "https://github.com/acme/orders/issues/73"}], "totalCount": 2}, "blocking": {"nodes": [], "totalCount": 0}}' \
