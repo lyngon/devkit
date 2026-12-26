@@ -441,6 +441,18 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/work-trace.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
 
+  # Fixture tests for the program that the approach skill ships, run with the
+  # same PATH as the prune script's. The program also runs gh, which no script
+  # tool is, so the test puts a gh of its own after that PATH.
+  testPlaceOfADesign = pkgs.writeShellApplication {
+    name = "test-place-of-a-design";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+    ];
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/place-of-a-design.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
+
   testLiveMutation = pkgs.writeShellApplication {
     name = "test-live-mutation";
     runtimeInputs = [
@@ -704,6 +716,7 @@ in
     declared_tools_only ${lib.getExe testBuildHooks}
     declared_tools_only ${lib.getExe testPruneMistakes}
     declared_tools_only ${lib.getExe testWorkTrace}
+    declared_tools_only ${lib.getExe testPlaceOfADesign}
     declared_tools_only ${lib.getExe testLiveMutation}
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}

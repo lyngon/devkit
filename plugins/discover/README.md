@@ -17,6 +17,29 @@ Discovery before building.
 The licenses are `LICENSE-mattpocock` and `LICENSE-pstack` in this plugin.
 The provenance records are [mattpocock.md](../../catalog/vendored/mattpocock.md) and [pstack.md](../../catalog/vendored/pstack.md) under `catalog/vendored/`.
 
+## Where the design for a named issue goes
+
+`approach` ships the program `skills/approach/scripts/place-of-a-design.py`, which takes the number of an issue and prints `in place` or `a separate issue`.
+It prints `in place` for an issue whose author the forge gives as `OWNER`, `MEMBER` or `COLLABORATOR`, and for an issue that the account of the session wrote.
+It prints `a separate issue` for every other issue, also for one by a `CONTRIBUTOR`, because one merged pull request makes an outsider a contributor.
+The program asks the forge once, through `gh api graphql` in the repository of the working directory, with one query for the fields `authorAssociation` and `viewerDidAuthor` of the issue.
+When the forge gives no answer, the program prints neither line, leaves the message of the forge on standard error and exits 1.
+It exits 2 with its usage when its arguments are no one issue number.
+
+The program is Python and imports the standard library only, because the tools of the baseline option `lyngon.scriptTools` are all a shipped script may run.
+`gh` is none of them, so the program takes `gh` from the PATH of the session that runs it.
+`tests/place-of-a-design.sh` runs the program with a PATH that holds those tools and, after them, a `gh` of the test, which keeps the arguments it got and prints a recorded answer.
+One test for each of the five clauses of the rule fails without its clause.
+The files under `tests/forge-answers/` hold what `gh` 2.105.0 printed for the call of the program on 2026-12-27:
+
+- `issue-13.json` is the answer for an issue of the devkit by a `MEMBER`.
+- `issue-246.json` is the answer for an issue of the devkit that the account of the session wrote, with the association `CONTRIBUTOR`.
+- `outsider-cli-cli-14970.json` is the answer for an issue of `cli/cli` by an outsider, with the association `CONTRIBUTOR` too, from a call with `GH_REPO=cli/cli` in its environment.
+- `issue-999999.json` and `issue-999999.stderr` are the standard output and the standard error of a call that exited 1, for a number that names no issue.
+
+Each JSON file ends with a line feed that `gh` did not print and that the hook `end-of-file-fixer` adds.
+The devkit has no issue by an `OWNER` or a `COLLABORATOR`, so the tests of those two clauses replace the association in `issue-13.json`.
+
 ## Install
 
 Part of the `all` bundle, which a Lyngon repository installs whole:
