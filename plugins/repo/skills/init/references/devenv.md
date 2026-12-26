@@ -40,12 +40,7 @@ In adopt mode, update that input:
 devenv update devenv
 ```
 
-The CI workflows in [repo-files.md](repo-files.md) install the devenv of the nixpkgs revision that the lock pins.
-When that devenv does not satisfy `require_version`, update the `nixpkgs` input too, which moves every tool of the shell:
-
-```sh
-devenv update nixpkgs
-```
+The CI section of [repo-files.md](repo-files.md) says when the `nixpkgs` input has to move too.
 
 Add `nixpkgs.allow_unfree: true` only when a package needs an unfree tool, and say which in a comment.
 Add the `secretspec` section when the repository needs secrets (see below).
