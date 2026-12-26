@@ -6,10 +6,10 @@
 Prints `in place` when the design replaces the body of the issue, and
 `a separate issue` when the design is filed beside it. A design goes in place
 only where no outsider can change the text after the owner approved it: into an
-issue whose author the forge calls an owner, a member or a collaborator of the
-repository, and into an issue that the account of the session wrote. A
-contributor is no such author, because one merged pull request makes an
-outsider a contributor.
+issue whose author the forge gives the association OWNER, MEMBER or
+COLLABORATOR, and into an issue that the account of the session wrote. The
+association CONTRIBUTOR is left out, because one merged pull request gives it
+to an outsider.
 
 The program asks the forge once, through `gh api graphql` for the repository of
 the working directory. The forge itself says whether the account of the token
@@ -20,8 +20,8 @@ When the forge gives no answer, the program prints neither line, leaves what
 the forge said on standard error and exits 1, so that a session files nothing
 on a guess. Arguments that are no one issue number exit 2 with the usage.
 Imports the standard library only, because the baseline promises a shipped
-script the interpreter and nothing else, and takes `gh` from the shell of the
-repository.
+script the interpreter and nothing else. No script tool is a `gh`, so the
+program takes `gh` from the PATH of the session that runs it.
 """
 
 import collections.abc as ct
