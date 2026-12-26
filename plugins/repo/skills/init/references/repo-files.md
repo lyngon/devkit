@@ -277,13 +277,28 @@ jobs:
       - uses: cachix/cachix-action@v17
         with:
           name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - name: Install the devenv that devenv.lock pins
+        run: |
+          nix profile add --impure --expr '
+            let
+              lock = builtins.fromJSON (builtins.readFile ./devenv.lock);
+              nixpkgs = builtins.fetchTree lock.nodes.nixpkgs.locked;
+            in
+            (import nixpkgs { }).devenv
+          '
       - name: Run git hooks and tests
         run: devenv test
 ```
 
 The `permissions` block gives every job a read-only token, whatever the default of the repository is.
+
+The step that installs devenv takes it from the nixpkgs revision that `devenv.lock` pins.
+A reference such as `nixpkgs#devenv` takes the head of a channel on the day of each run.
+CI needs the pinned revision to hold a devenv that satisfies `require_version` of `devenv.yaml`, and this moves the revision:
+
+```sh
+devenv update nixpkgs
+```
 
 Add delivery jobs (image build, package publish) only for artifacts whose delivery the user named, as separate jobs that depend on `test`.
 A job that publishes needs more than a read-only token, so give it a `permissions` block of its own.
@@ -314,8 +329,15 @@ jobs:
       - uses: cachix/cachix-action@v17
         with:
           name: devenv
-      - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+      - name: Install the devenv that devenv.lock pins
+        run: |
+          nix profile add --impure --expr '
+            let
+              lock = builtins.fromJSON (builtins.readFile ./devenv.lock);
+              nixpkgs = builtins.fetchTree lock.nodes.nixpkgs.locked;
+            in
+            (import nixpkgs { }).devenv
+          '
       # Anyone can write the title and the body, so they reach the command
       # through the environment and are never interpolated into the script.
       - name: Check the title and the body
