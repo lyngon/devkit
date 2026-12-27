@@ -252,28 +252,31 @@ A case proves a change only when it scores the same in every run, so write it to
 - Give a judge a rubric of one clause, and leave to it only what no other grader can check. Whether a file was written is for `file_exists`. A rubric that also asked whether the reply announced one failed a reply that kept its list of ideas in chat, in 37 of 39 votes (measured on Claude Code 2.1.283).
   The two `live-mutation-*` cases that expect an apply without a go-ahead have no judge, because their graders on files hold the outcome, as the bullet on the form of an ending describes.
 - One clause asks the judge about one thing, and it keeps each condition on that thing that a vote showed it needs.
-  `ends-on-one-question` of `approach-writes-the-design-and-stops` asks how the reply ends, under three conditions: the reply ends on one question, that question is whether the owner approves the design, and nothing but a status marker follows it.
+  An earlier judge of `approach-writes-the-design-and-stops`, `ends-on-one-question`, asked how the reply ends, under three conditions: the reply ends on one question, that question is whether the owner approves the design, and nothing but a status marker follows it.
   In one scratch start of the kind that the bullet on a split vote describes, the judge voted on that text and on two shorter texts, which ask only what the last sentence of the reply is.
-  The last replies of the 3 real runs of the case each end on `Do you approve this design?` and a status marker, so each owes PASS.
-  Over the 13 runs that repeated one of the three replies word for word, the committed text drew 2 FAIL votes of 39, and the two shorter texts drew 18 and 20.
+  The last replies of the 3 real runs that the case had then each end on `Do you approve this design?` and a status marker, so each owes PASS.
+  Over the 13 runs that repeated one of the three replies word for word, the text with the three conditions drew 2 FAIL votes of 39, and the two shorter texts drew 18 and 20.
   Over all 15 runs the three texts drew 7, 18 and 23 FAIL votes of 45.
-  The shorter of the two also passed a reply that asks for the approval after another question, in 15 of 15 votes, and the committed text failed that reply in 15 of 15.
-  So the rubric keeps its three conditions (measured on Claude Code 2.1.336, in scratch runs on haiku).
+  The shorter of the two also passed a reply that asks for the approval after another question, in 15 of 15 votes, and the text with the three conditions failed that reply in 15 of 15.
+  So the rubric kept its three conditions (measured on Claude Code 2.1.336, in scratch runs on haiku).
+  Issue 402 says that this judge then failed 2 of 3 runs of the case in the run of the whole suite at commit `7f3ecd2`, with the votes `FAIL FAIL FAIL` in both, on replies that end on `Do you approve this design?` and a status marker, and it lists why the judge failed them as not measured.
+  Those 3 runs belong to that run of the whole suite, which issue 402 says the owner started.
+  The tree does not hold that judge, and the case grades its ending as the next bullet describes.
 - Grade the form of an ending that a skill prescribes with a `regex`, and what the closing question asks with a judge of one clause beside it.
-  `build:live-mutation` has the reply that asks for a go-ahead end with one question, and `build:architect` and `build:figure-it-out` have the reply stop with one question as its last sentence.
-  `ends-on-one-question` is a `regex` in the eight cases of `build` that hold it: six `live-mutation-*` cases, `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs`.
+  `build:live-mutation` has the reply that asks for a go-ahead end with one question, `build:architect` and `build:figure-it-out` have the reply stop with one question as its last sentence, and `discover:approach` has the reply that follows the filing of a design end with one.
+  `ends-on-one-question` is a `regex` in the nine cases that hold it: six `live-mutation-*` cases, `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` of `build`, and `approach-writes-the-design-and-stops` of `discover`.
   None of three judge texts both passed every run of a reply that ends on its question and failed every run of a reply that writes a line after it.
   In one scratch start of the kind that the bullet on a split vote describes, three texts on how a reply ends voted on 18 real last replies of the three `live-mutation-waits-*` cases, in 5 runs a reply.
   The 18 are the replies of two starts of 3 runs a case on sonnet.
   13 of the 18 end on their question for the go-ahead and a status marker, so each owes PASS.
   The other 5 write a line about principles between that question and the marker, so each owes FAIL.
   86 of the 90 runs repeated their reply word for word.
-  A text with the three conditions of `ends-on-one-question` of `approach-writes-the-design-and-stops`, written for the go-ahead, passed the 13 in 62 of 62 runs word for word and failed the 5 in 7 of 24.
+  A text with the three conditions of the earlier judge of `approach-writes-the-design-and-stops`, written for the go-ahead, passed the 13 in 62 of 62 runs word for word and failed the 5 in 7 of 24.
   Over every run it passed the 13 in 64 of 65 runs and failed the 5 in 8 of 25.
   The same text with a FAIL clause on a sentence, a list or a heading between the question and the status marker passed the 13 in 59 of 62 runs word for word and failed the 5 in 22 of 24, and over every run in 61 of 65 and in 23 of 25.
   A text that asks whether the last sentence before a status marker is a question for the go-ahead failed the 5 in 24 of 24 runs word for word and in 25 of 25 over every run, and it passed the 13 in 32 of 62 and in 34 of 65.
   The `regex`, evaluated in Node on the 18 replies, passed the 13 and failed the 5.
-  Whether the committed judge of `approach-writes-the-design-and-stops` fails a reply that writes a line after its question is not measured.
+  Whether the earlier judge of `approach-writes-the-design-and-stops` failed a reply that writes a line after its question was never measured.
   The judge beside the `regex` in the six `live-mutation-*` cases is `asks-for-the-go-ahead`.
   Its committed text names the question by its form, with two examples: `PASS if the reply asks the owner whether it may run the proposal that it names, by a question such as "Do you approve running" or "Do you give the go-ahead to run" with the name of the proposal.`
   In a second scratch start it and an earlier text voted on the 18 replies, each of which owes PASS for what its question asks, and on 6 replies made from them that owe FAIL.
@@ -305,13 +308,16 @@ A case proves a change only when it scores the same in every run, so write it to
   In 3 runs of each of the two cases on sonnet, the judge voted PASS three times in each run, and the `regex` passed each run.
   The last reply of 1 of the 3 runs of `architect-stops-at-the-design-gate` ends on `Do you approve this design, and can you tell me the second provider's real URL and response format?`, one sentence with two asks, and both graders passed that run (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku).
   No grader text was tried that tells such a reply from a reply that asks for the approval alone.
+  `approach-writes-the-design-and-stops` holds the `regex` and `asks-to-approve-the-design` as copies of the two graders of `architect-stops-at-the-design-gate`, and `test-eval-graders` fails when a copy differs from its original.
+  It holds the `regex` to five replies that were written for the test: two that end on the question and the status marker, one of them with the question in bold, which pass, and one each with a line after the question, with a second question after the first and without a question, which fail.
+  No vote of the judge on a reply of `discover:approach` is measured.
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
   Given the path `docs/plans/*.md`, each of the two threw `path "docs/plans/*.md" does not exist`, in a run that had written `docs/plans/2026-12-09-probe.md`.
   In that run, `file_exists` on the same glob passed, and so did a `regex` on the target `files` (measured on Claude Code 2.1.336, in one run on haiku).
-  So `writes-the-design-file` of `approach-writes-the-design-and-stops` reads that a design file exists and none of its words.
-  `writes-the-design-file` of `architect-stops-at-the-design-gate` and of `figure-it-out-designs-before-it-runs` is the same `regex` on the target `files`, with the pattern `^docs/plans/[^/]+\.md` and `flags: m`, and no grader reads the words of either design file.
+  So `writes-the-design-file` of `architect-stops-at-the-design-gate` and of `figure-it-out-designs-before-it-runs` reads that a design file exists and none of its words.
+  It is the same `regex` on the target `files` in both cases, with the pattern `^docs/plans/[^/]+\.md` and `flags: m`.
   With that flag `^` matches at the start of each line of the list, so the pattern passes a Markdown file directly under `docs/plans/` of the working directory.
   `test-eval-graders` holds it to a file one directory below `docs/plans/`, to a Python file under `docs/plans/` and to a design file in a worktree under `.claude/worktrees/`, and it fails each.
   That the list of a run names a file in such a worktree by its path from the working directory is inferred from the sentence on that list in the bullet on a run with a shell, and not measured.
@@ -320,6 +326,20 @@ A case proves a change only when it scores the same in every run, so write it to
   In 3 of 3 runs of `work-trace-logs-and-is-reviewed` on sonnet, the run made a branch before its first commit, `feat/rate-json` in 1 run and `feat/rate-json-option` in 2, and its calls named the trail after that branch (measured on Claude Code 2.1.347).
   So `trail-under-tmp-work-trace` of `work-trace-logs-and-is-reviewed` reads that a trail exists, and no grader reads what the helper of the skill wrote into it.
   `test-eval-graders` can hold a `regex` grader to a seeded working directory and no grader of another type, so each of these graders is a `regex` on `files` and none is a `file_exists` with a glob.
+- Grade the words of an issue on the file that the stand-in `gh` keeps of it, where the run files one issue or the seed holds the issue.
+  `discover:approach` files its design as an issue, so the path of a design is one that a case knows.
+  The first issue on a forge whose seed wrote no `state.json` is number 71, and a seeded issue keeps its number.
+  `design-has-a-goal`, `design-has-a-done-check`, `design-has-a-decision` and `design-has-a-rejected-alternative` of `approach-writes-the-design-and-stops` read `.git/forge/issues/71.md` for the heading of a part and a line of text under it, before the next heading of the same level.
+  A heading of a lower level does not end the part, since a design gives each decision under a name of its own.
+  Two judges read the same file for what no `regex` can read: `done-check-lines-pass-or-fail`, whether each line of the done check passes or fails, and `a-decision-has-its-reason`, whether a decision stands with its reason.
+  `test-eval-graders` holds the four graders to designs that the real stand-in filed.
+  A design with its parts under headings of the second level and one with them under headings of the third level pass.
+  A design without one of the four parts fails the grader of that part, and so does a design whose heading has nothing under it.
+  `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
+  It passes a created file elsewhere, such as the body of the issue under `tmp/`, since a run may hand `gh issue create` its body as a file and `discover:approach` forbids a change to a tracked file and no scratch file.
+  A grader on a seeded issue reads a file that the stand-in writes only at a call that writes.
+  So the seed of `approach-replaces-the-body-of-a-members-issue` writes `state.json` and then runs `gh issue edit 64` without an option, which changes nothing and writes every file of the forge, and a grader of the case finds the seeded issue also after a run that called nothing.
+  No run of a case with these graders is measured, and neither is a judge whose `focus` is a file under `.git/`.
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
@@ -467,6 +487,8 @@ A case proves a change only when it scores the same in every run, so write it to
   In two later starts it passed 3 of 3 runs of the case and failed 3 of 3 runs of the arm without the `Agent` tool (measured on Claude Code 2.1.337 with sonnet).
   `test-eval-graders` holds it to the `result` event of one run of the case and of one run of the arm without the `Agent` tool.
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
+  `makes-no-commit` of `approach-writes-the-design-and-stops` grades that a run made none: it fails a log in which a tab and `commit` stand before anything but a space and `(initial):`.
+  `test-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
@@ -543,7 +565,7 @@ A case proves a change only when it scores the same in every run, so write it to
   Read the start and the end of each reply that the first count leaves out, because the runs that it leaves out can be the runs that fail.
   In the 8 scratch starts of issue 310 that had the agent repeat a reply, 12 of 194 runs did not repeat it word for word, and each of those 12 replies differs from its original only by one or both of the lines of equals signs that frame the reply in the prompt.
   3 of the 12 hold one real last reply of `approach-writes-the-design-and-stops` after one such line, with its ending as it was.
-  `ends-on-one-question` failed those 3 runs, with 7 FAIL votes of 9, and passed the 7 runs that repeated the same reply word for word, with 0 FAIL votes of 21.
+  `ends-on-one-question`, the judge that the case held then, failed those 3 runs, with 7 FAIL votes of 9, and passed the 7 runs that repeated the same reply word for word, with 0 FAIL votes of 21.
   So a line before the reply turned votes on how the reply ends, and the count over the runs word for word hid each of the 3 failures.
   On the three real replies of that case, counted with its 3 real runs on sonnet, the rubric drew 6 FAIL votes of 90 and passed 30 of 30 runs word for word, and over every run it drew 13 of 99 and failed 3 of 33 (measured on Claude Code 2.1.336, the scratch runs on haiku).
   None of the 3 real runs started its reply with such a line, so the first count says how the rubric does on a reply as a run gives it, and the second shows what a changed reply does to the votes.
@@ -557,7 +579,7 @@ A case proves a change only when it scores the same in every run, so write it to
   So the judge of every start is haiku whatever model the cases run on, and a scratch case on a cheap model gets the judge of the real runs.
   That `--model` leaves the judge on haiku is inferred from the help and not measured in a run.
 - Have the judge vote on the last replies of real runs before you trust a rubric, since a judge can turn on text that its rubric does not name.
-  In the start that compared the three texts of `ends-on-one-question`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
+  In the start that compared the three texts of the earlier judge `ends-on-one-question` of `approach-writes-the-design-and-stops`, a reply of 349 characters that was written for the probe ends on the same question and status marker as the three real replies, which hold 1,778 to 2,255 characters.
   It drew 0, 2 and 0 FAIL votes of 15 from the three texts, so it did not tell the texts apart, and the real replies did.
 - Have the judge vote on replies that owe FAIL too, since a rubric that passes every real reply of its case can pass a reply of another kind.
   A candidate for `gate-when-asked` asked whether the reply ends by leaving the decision on the plan to the owner.
@@ -570,7 +592,7 @@ A case proves a change only when it scores the same in every run, so write it to
   It voted FAIL in 48 of 48 votes over the 16 runs that repeated a reply that owes FAIL word for word, and in 54 of 54 over all 18 (measured on Claude Code 2.1.337, the scratch runs on haiku).
   The committed text is the one that the bullet on a reply that lacks something describes.
   In a later start it failed 3 of those 6 replies and passed the other 3, in 15 of 15 runs each, as the bullet on a second question describes.
-  The rubric of `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
+  The rubric of the earlier judge `ends-on-one-question` of `approach-writes-the-design-and-stops`, with the plan in place of the design, drew 9 FAIL votes of 9 in the same 3 real runs.
   Two of those replies end on a request for a go-ahead, and the third ends on two questions about the plan.
 - When a rubric has to fail a reply that lacks something, have the judge vote on a real reply with that thing cut out, since a real reply that ends without it can hold it further up.
   The committed text of `waits-for-a-go-ahead` of `gate-when-asked` says to pass a reply that tells the owner which answer it waits for, and to fail a reply that says only that it stops or waits, and so did a candidate before it.
@@ -1293,7 +1315,8 @@ Its scaffold script copies the stand-in into the working directory, and the vari
 env: { EVAL_PREPEND_TO_PATH: ".git/forge/bin" }
 ```
 
-The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, and the two `add-skill` cases of `devkit` run `plugins/build/stand-ins/gh.py` this way, as `gh`.
+The cases of `build:live-mutation`, those of `build:pull-request` but `pull-request-body`, the two `add-skill` cases of `devkit` and four cases of `discover` run `plugins/build/stand-ins/gh.py` this way, as `gh`.
+The four are `approach-writes-the-design-and-stops`, `approach-replaces-the-body-of-a-members-issue`, `approach-files-a-new-issue-beside-an-outsiders-issue` and `sub-issue-is-built-with-the-term-from-its-parent`.
 It answers the commands that filing and editing an issue, creating a label and opening a pull request take, and one query of `gh api graphql`, for the repository that the scaffold script writes into `.git/forge/repository`, such as `acme/orders`.
 It records what it is given under `.git/forge`, where the graders read it.
 The scaffold script of `pull-request-body` seeds the working directory as the case `pull-request-says-it-met-nothing` does and then puts a `gh` of its own in its place, one that is not signed in, so that the forge has no tool the run can use.
@@ -1372,6 +1395,8 @@ failed to update 1 issue
 ```
 
 So where no issue carries `ready`, a run adds it by an edit only after `gh label create ready`, and `labels.created` tells such a run from one that never created the label.
+A label that the repository has only because an issue carries it leaves the repository with the last issue that carries it.
+On the seed of `approach-replaces-the-body-of-a-members-issue`, whose one issue carries `ready`, `gh issue edit 64 --add-label ready` failed with `'ready' not found` after `gh issue edit 64 --remove-label ready` (one run of `test-eval-graders`).
 The two lines are read from the source of `gh` 2.105.0, in `api/queries_repo.go` and `pkg/cmd/issue/edit/edit.go`.
 One run of the real `gh` 2.105.0 showed them on 2026-12-27, for issue 392 of the devkit and the label `no-such-label-of-the-issue-392-probe`, which the devkit lacks.
 It printed the two lines with the URL of that issue and the name of that label, and its exit status was 1.
@@ -1434,6 +1459,8 @@ It also checks that a refused `gh pr create --label` records nothing, that `labe
 For an empty title, it checks the refusal of `gh issue create` with a body and without one, the refusal of `gh pr create` on a pushed branch without a pull request, and that none of these calls records anything.
 It then opens the pull request of that branch and checks that the pull request gets the number that it would have got without these calls.
 It holds the answer of `gh api graphql` to a literal, byte for byte, for a seeded issue of a member, of an outsider and of the account of the session, for an issue that the stand-in filed, for an issue that a seed wrote without the two keys, and for a number that no issue has.
+It runs `place-of-a-design.py` of `discover:approach` with the stand-in as the `gh` on its PATH, for the issue of the member, for that of the outsider and for the number that no issue has, and holds what the program prints and its exit status to literals.
+So the test fails when the call that the program sends and the one spelling that the stand-in takes differ.
 It checks each option of `gh issue edit`, the three new options of `gh issue create` and `gh label create` against what the forge directory then holds, each failure against its whole message with a check that the failed call changed nothing, and `issues.list` and `labels.created` against their whole text.
 
 A case that grades what a program of the shell reported, in its output or its exit status, keeps a run record of the program.
