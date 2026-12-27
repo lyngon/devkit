@@ -1190,9 +1190,8 @@ gh_of_the_seed label create not-ready
 gh_of_the_seed issue edit 64 --remove-label ready --add-label needs-decision,not-ready --body "$design"
 check "in-place: ready taken off an issue that then carries needs-decision and a label whose name ends in ready: passes" \
   "passes" "$(verdict "${in_place_graders[@]}")"
-gh_of_the_seed label create ready
 gh_of_the_seed issue edit 64 --add-label ready
-check "in-place: ready set again as the last of three labels, after the label was created anew: fails" \
+check "in-place: ready set again as the last of three labels, which the repository kept: fails" \
   "fails takes-ready-off-the-named-issue" "$(verdict "${in_place_graders[@]}")"
 
 enter_a_seeded_workspace "$in_place"

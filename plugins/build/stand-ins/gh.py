@@ -19,10 +19,12 @@ keeps what it is given there, where the graders of a case read it:
   pulls/<head>.md   the body of the pull request from that branch, as it was last created or edited
   pulls/<head>.comments.md
                     its comments in order, each after a line "<!-- comment <n> -->"
-  state.json        all of it, which the next call reads back
+  state.json        all of it and the labels that the repository keeps from its issues, which
+                    the next call reads back
 
 A seed may write state.json. Of an issue there it may leave out the labels, the type, the parent,
-the blockers and what the forge says of its author, and of the forge the created labels.
+the blockers and what the forge says of its author, and of the forge the created labels and the
+kept ones.
 """
 
 import collections.abc as ct
@@ -286,11 +288,16 @@ def label_without_a_description(name: str) -> LabelDocument:
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Forge:
-    """Every issue and pull request in the order of creation, the number of the next one, and the created labels."""
+    """Every issue and pull request in the order of creation, the number of the next one, and two lists of labels.
+
+    The created labels are those that gh label create made. The kept labels are those that an issue
+    carried when an item last changed or before, which the repository has whatever its issues carry now.
+    """
 
     next_number: int
     items: tuple[Issue | Pull, ...]
     created_labels: tuple[str, ...]
+    kept_labels: tuple[str, ...]
 
     def issues(self) -> tuple[Issue, ...]:
         """Return the issues in the order of creation."""
@@ -303,13 +310,17 @@ class Forge:
     def labels(self) -> tuple[LabelDocument, ...]:
         """Return the labels of the repository, each once.
 
-        They are those of every seeded repository, those that a call created and those that an issue
-        carries, since a forge holds no issue with a label that its repository lacks.
+        They are those of every seeded repository, those that a call created, those that the
+        repository keeps and those that an issue carries, since a forge holds no issue with a label
+        that its repository lacks.
         """
         seeded = {label["name"]: label for label in LABELS_OF_A_SEEDED_REPOSITORY}
-        carried = (label for issue in self.issues() for label in issue.labels)
-        names = dict.fromkeys((*seeded, *self.created_labels, *carried))
+        names = dict.fromkeys((*seeded, *self.created_labels, *self.kept_labels, *self.carried_labels()))
         return tuple(seeded.get(name) or label_without_a_description(name) for name in names)
+
+    def carried_labels(self) -> tuple[str, ...]:
+        """Return the labels that the issues carry now, in the order of the issues."""
+        return tuple(label for issue in self.issues() for label in issue.labels)
 
     def with_label(self, name: str) -> t.Self:
         """Return the forge with the label last among the created ones."""
@@ -324,8 +335,15 @@ class Forge:
         return dataclasses.replace(self, next_number=self.next_number + 1, items=(*self.items, item))
 
     def with_changed(self, old: Issue | Pull, new: Issue | Pull) -> t.Self:
-        """Return the forge with the new item in the place of the old one."""
-        return dataclasses.replace(self, items=tuple(new if item is old else item for item in self.items))
+        """Return the forge with the new item in the place of the old one, and with every label that it had.
+
+        The change may take a label off the last issue that carries it, and a forge keeps the label then.
+        """
+        return dataclasses.replace(
+            self,
+            items=tuple(new if item is old else item for item in self.items),
+            kept_labels=once((*self.kept_labels, *self.carried_labels())),
+        )
 
 
 def is_object(value: object) -> t.TypeIs[dict[str, object]]:
@@ -399,13 +417,14 @@ def load() -> Forge:
     """
     path = FORGE / "state.json"
     if not path.exists():
-        return Forge(FIRST_NUMBER, (), ())
+        return Forge(FIRST_NUMBER, (), (), ())
     state = t.cast("object", json.loads(path.read_text()))
     if is_object(state):
         match state:
             case {"next": int(next_number), "items": items} if is_array(items):
                 created_labels = texts(state.get("createdLabels", []))
-                return Forge(next_number, tuple(item_of(item) for item in items), created_labels)
+                kept_labels = texts(state.get("keptLabels", []))
+                return Forge(next_number, tuple(item_of(item) for item in items), created_labels, kept_labels)
             case _:
                 pass
     raise ValueError(path)
@@ -420,6 +439,7 @@ def files_of(forge: Forge) -> dict[str, str]:
     state = {
         "next": forge.next_number,
         "createdLabels": [*forge.created_labels],
+        "keptLabels": [*forge.kept_labels],
         "items": [item.record() for item in forge.items],
     }
     files = {"state.json": json.dumps(state, indent=2)}

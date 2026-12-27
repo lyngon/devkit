@@ -623,6 +623,36 @@ check "issues.list holds one line per issue as it is now, a second issue under o
 check "labels.created holds the labels that label create made, in the order of creation" \
   $'later\nZed\nend' "$(cat "$forge/labels.created"; echo end)"
 
+workspace=$(mktemp -d "$tmp/workspace.XXXXXX")
+cd "$workspace"
+bash "$plugins/discover/evals/approach-replaces-the-body-of-a-members-issue/seed-workspace.sh" >/dev/null
+forge=$workspace/.git/forge
+gh issue edit 64 --remove-label ready
+check "issue edit takes a label off the one issue that carries it" \
+  "0|0 bytes" "$code|$(wc -c <"$forge/issues/64.labels") bytes"
+gh label list --json name --jq 'map(.name) | join(",")'
+check "label list answers a label that the last issue with it dropped, after the ten of every seeded repository" \
+  "0|bug,documentation,duplicate,enhancement,good first issue,help wanted,invalid,question,wontfix,deferred,ready" \
+  "$code|$out"
+gh issue edit 64 --body "The second body."
+gh issue edit 64 --add-label ready
+check "issue edit adds a label again that the last issue with it dropped two changes before" \
+  $'0|https://github.com/acme/rates/issues/64||ready\nend' "$code|$out|$err|$(cat "$forge/issues/64.labels"; echo end)"
+gh issue edit 64 --remove-label ready
+gh label create ready
+check "label create fails for a label that the last issue with it dropped, and records no label" \
+  "1|label with name \"ready\" already exists; use \`--force\` to update its color and description|0 bytes" \
+  "$code|$err|$(wc -c <"$forge/labels.created") bytes"
+check "the state names once a label that the repository keeps, after five changes of the issue that carried it" \
+  '["ready"]' "$(jq -c .keptLabels "$forge/state.json")"
+
+cat >"$forge/state.json" <<'JSON'
+{"next": 71, "keptLabels": ["triage"], "items": []}
+JSON
+gh label list --json name --jq '.[-1].name'
+check "a repository has a label that a seed wrote as kept, which no issue carries and no call created" \
+  "0|triage" "$code|$out"
+
 for wrong in '"type": 5' '"parent": "71"' '"authorAssociation": null' '"viewerDidAuthor": "yes"'; do
   printf '{"next": 72, "items": [{"kind": "issue", "number": 71, "title": "T", "body": "B", "comments": [], %s}]}\n' \
     "$wrong" >"$forge/state.json"
