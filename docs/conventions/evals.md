@@ -700,6 +700,36 @@ A case proves a change only when it scores the same in every run, so write it to
   4 of them added or dropped a line before the reply, and 1 gave another reply, which names no pick.
   The earlier text voted on all 5 and the committed text on 2, and each judged them as the reply that the run gave owes (measured on Claude Code 2.1.347, in scratch runs on haiku).
 
+## Load a new case without a login
+
+Without a login the harness still starts: it runs the seed script of a case, its one run ends with `Not logged in` before a model is called, and it grades what the seed left.
+So such a start shows, at no cost, whether the harness loads a case and its graders, and what each grader says of the working directory as the seed leaves it.
+Run it from the root of a checkout, one case to a start, with a scratch home and a scratch configuration directory:
+
+```sh
+scratch=$(mktemp -d "$XDG_RUNTIME_DIR/no-login.XXXXXX")
+mkdir "$scratch/home" "$scratch/config" "$scratch/tmp" "$scratch/out"
+env -i HOME="$scratch/home" PATH="$PATH" CLAUDE_CONFIG_DIR="$scratch/config" TMPDIR="$scratch/tmp" claude plugin eval . --output-dir "$scratch/out" --no-publish --ablation none --trust-plugin --scaffold --eval-dir plugins/discover/evals --case approach-writes-the-design-and-stops --runs 1 --max-cost-usd 0.01 --allow-tools Write Edit Bash --json "$scratch/result.json" </dev/null
+jq -r '.partialReason, .costUsd, (.cases[].arms.with[] | .error, (.graders[] | "\(if .passed then "pass" else "FAIL" end) \(.name): \(.explanation)"))' "$scratch/result.json"
+```
+
+`env -i` hands the start the PATH and no other variable of the shell, and the scratch configuration directory holds no login, so the start has no account to call a model on.
+Read the first two lines that `jq` prints before the graders: a start that called no model says `auth_failed` and `0`.
+`--runs 1` and the ceiling of 0.01 USD are there for a start that finds a login after all, and what they stop then is not measured.
+
+The lead of the session that wrote the four cases of `discover` that run the stand-in `gh` made 5 such starts for issue 392 on Claude Code 2.1.347, by its report.
+These sentences give 4 of the starts from the log that the session kept, one start in a clone of commit `00ce41c` for each of the four cases, and the fifth as that session reported it.
+Each of the 4 starts ended with status 2 and wrote a result with the one case in it, whose `costUsd` is 0 and whose `partialReason` is `auth_failed`.
+The result of the last of them gives the error of its run as `exit 1: Not logged in · Please run /login`.
+The 4 results hold a line for each of the 28 graders that the four cases had at that commit.
+18 graders gave a verdict on what the seed left, and each of them is a `regex` on a file that the seed left, on the list of created files, on the commit log or on the reply: 11 passed and 7 failed.
+9 graders threw `path "<path>" does not exist` and count as failed, each on a file under `.git/forge` that the seed does not leave, and two of the 9 are judges whose `focus` is that file.
+The one judge on the reply threw `judge call failed: Not logged in`.
+By the report of that session, the fifth start named no case, and its result held one case, so each case takes a start of its own.
+
+So a start without a login shows whether the harness loads a case with each of its graders, which graders pass on the seed alone, and which path a grader names that the seed does not leave.
+It shows no vote of a judge and nothing of what a session does, so it stands in for no run of a case.
+
 ## Compare a base commit with the working tree
 
 Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
