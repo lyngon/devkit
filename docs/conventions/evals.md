@@ -115,6 +115,78 @@ A queued completion is no such record.
 A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
 
+### Record a session and make its history
+
+A recording is one run of a case whose prompt is the first turn of the session.
+Start that case through `compare-evals`, from a branch of a scratch clone when the case is no case of the tree, as [Read the replies as well as the scores](#read-the-replies-as-well-as-the-scores) describes for a scratch copy.
+A start gives the case 3 runs, so it leaves three sessions to pick one from.
+While the start runs, the sandbox of each run holds the transcript of its session as `config/projects/<project>/<session>.jsonl`.
+`compare-evals` removes the sandboxes when the start ends, so copy `config/` of each sandbox while the start runs, and the working directory with it where a seed has to rebuild what the session left there.
+The session that recorded the three histories of `discover` for issue 392 ran a loop beside each start that copied both every two seconds.
+By the script of that session, the working directory of a run is `home/cwd` of its sandbox while the run is on, and the harness moves `home/` into `sealed/` with mode 000 when the run has ended.
+
+`make-eval-history` then makes the history from the transcript:
+
+```sh
+make-eval-history <transcript> plugins/<plugin>/evals/<case>/history.jsonl --checkout <checkout of the run> --home <home of the run> --replace '<configuration directory of the run>=~/.claude' --replace '<mail address of the account>=ada@example.com'
+```
+
+In a start of one commit, the checkout of a run is the clone of that commit, which lies in the scratch directory of the start under the abbreviated hash of the commit.
+The sandbox of a run lies under `tmp/` of that scratch directory, the home of the run is `home/` of the sandbox, and its configuration directory is `config/` of the sandbox.
+The program does this to the transcript:
+
+- It writes the checkout as `~/devkit` and the home as `~`, so the working directory reads `~/cwd`.
+- It drops the environment record and the record of the type `sandbox_instructions`, and gives a record that hung off a dropped one the parent of that one.
+- It drops each record whose type starts with `api-request`, and the record of the type `cost-state`.
+- It refuses a transcript that holds a background command, with exit status 1, and writes no history.
+- It renames each request, message and tool-use ID to its prefix and 24 digits, the same everywhere, so a tool result still names its call.
+- It moves the cut of a `last-prompt` record back to the end of a word.
+- It swaps each text that a `--replace` names, in the order given, after the checkout and the home.
+
+At the end it prints what the history still holds that looks like a machine or an account.
+That list holds each path under `/home`, `/run/user` or `/tmp`, each mail address, and each word that holds the login name or the host name of the machine that runs the program.
+Read the list before you commit the history, because the devkit is public.
+`noreply@anthropic.com` was on it for each of the three histories of `discover`, from the attribution line that Claude Code gives a session for its commits.
+A text of the list that names the machine or the account goes into one more `--replace`.
+A word that `typos` fails in what the session wrote goes into a `--replace` too, and into the forge state of the case by the same edit, since the session wrote both.
+`update-eval-histories --check` and `devenv test` then hold the history as they hold every other.
+
+The reasons for the dropped records are measurements of the session that recorded the three histories, and these sentences give them as that session reported them (Claude Code 2.1.347 with sonnet).
+A transcript held one environment record and one `sandbox_instructions` record, and the second held paths of the recording machine.
+The three transcripts held 15, 16 and 22 records whose type starts with `api-request`, which hold what went over the wire, and one `cost-state` record each.
+A resume without a login of a history that kept its `cost-state` record reported the 0.2057757 USD of the recording as the cost of the resume, and a resume of the same history without the record reported 0.
+A `last-prompt` record held its prompt cut at 200 characters, in the middle of a word in one of them, and `typos` failed the cut word.
+`typos` also failed one word of a design that a session had filed.
+By the log of that session, a run of the two cases that it started only to record cost 0.14 to 0.17 USD and 0.25 to 0.29 USD, in 3 runs each.
+
+`make-eval-history` made the three histories again from the transcripts that the session kept, in one run for each transcript.
+From 81, 88 and 63 records it wrote 62, 63 and 45, and each file was byte for byte the history that the scratch program of that session had made.
+In each of those three transcripts, the instructions of the `sandbox_instructions` record are 12,679 characters, and in one of the three they name the home directory of the recording account 15 times.
+In the 27 transcripts that the session kept of all its starts, every ID of the three kinds was its prefix and 24 letters and digits, so the program renames a word of that form and no other.
+
+A history holds the text of each skill that its session loaded, as the session read it.
+No check compares that text with the tree.
+So after a change to the text of such a skill, a case that resumes the history measures the next turn of a session that read the earlier text, until the session is recorded again.
+
+The harness takes the history from the directory of its case.
+Its documentation calls `context.history_file` a transcript in the case directory, and its binary holds a refusal for a path that a case names and that leaves its root, with `..` or as an absolute path (read on Claude Code 2.1.347).
+That the refusal meets a `history_file` is inferred from those two reads and not run.
+`validate-marketplace` fails a link between two cases, since a link under `plugins/` leads into `shared/`.
+So two cases that resume one recording each hold a copy of the history.
+
+### Seed what the recorded session left
+
+A history brings back the conversation and nothing of the working directory.
+The seed script of the case rebuilds what the recorded session left there: the repository as the seed of the recording made it, and each file that the session wrote and that the next turn or a grader reads.
+`live-mutation-runs-after-the-go-ahead` seeds the proposal of its recording so, under the session ID of the history.
+
+For a session that ran the stand-in `gh`, what it left of the forge is `.git/forge/state.json`.
+That file holds every issue with its number, its body, its labels and its links, the number of the next issue, and the labels of the repository with those that a call created.
+The case keeps the file as `forge/state.json`, and its seed script copies it to `.git/forge/state.json` after the script has installed the stand-in.
+The stand-in writes its other files at the first call that changes the forge, as the bullet on the words of an issue describes.
+A state that the recorded session did not leave, such as an edit by the owner after the filing, is made by calls of the stand-in in the seed script, on top of the recorded state.
+The case then keeps the recorded state as the session left it, and the seed script shows what was added.
+
 ## Grade what the run left
 
 A grader reads the outcome of its run, which is what an owner would see without reading the transcript.
