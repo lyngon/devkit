@@ -904,7 +904,7 @@ A case proves a change only when it scores the same in every run, so write it to
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
   So those two graders read in the new reply an ending that the last reply of the recording already has.
   In a removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
-  The judge had the text of `architect-stops-at-the-design-gate` in every real run and in every arm but two.
+  `asks-to-approve-the-design` had the text of `architect-stops-at-the-design-gate` in the 9 real runs of the three cases of `discover` that the bullet on the form of an ending counts, and in every arm that this page counts but two.
   The two are the removal arms of the case in one later start, on the seed that writes `design.md`, and in them the judge had the text of `discover`.
   In the arm without the sentences on asking again, the text of `discover` failed 2 of 3 runs, as the other text did, and `ends-on-one-question` failed 3 of 3.
   In the arm without the sentences on the body that the forge holds, the text of `discover` passed 3 of 3 runs.
