@@ -46,5 +46,5 @@ A parent whose body holds no section Changes has all its sub-issues and their li
 A parent is approved when it has a sub-issue and each of its open sub-issues carries `ready`, carries `needs-decision` or is itself an approved parent.
 A closed sub-issue never makes its parent a draft.
 
-Before the body of a parent changes, `ready` comes off every open sub-issue of that parent.
+Before the body of a parent changes, `ready` comes off every open sub-issue of that parent, in calls that have ended before the call that changes the body starts.
 The next approval sets the labels again.

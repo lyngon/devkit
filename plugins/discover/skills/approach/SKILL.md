@@ -24,7 +24,8 @@ The skill ends at the owner's approval.
 
 ## The parts of a design
 
-A design has seven parts, under these headings and in this order.
+A design has seven parts, in this order.
+Each part stands under a heading that is its name, as in `## Goal`.
 A part with nothing to say is left out.
 
 - **Goal.** What the work is for and whom it serves.
@@ -43,7 +44,8 @@ An issue body holds at most 65,536 characters.
 The session makes the change in the body of the issue and asks again.
 The owner reviews the draft in the issue and may have edited it there.
 So the body to change is the one that the forge holds in the turn of the edit, read in that turn, and never a copy from an earlier turn.
-An issue that carries `ready` loses the label before its body changes.
+An issue that carries `ready` loses the label in a call of its own, which has ended before the call that changes the body starts.
+One `gh issue edit` that takes a label off and writes a body sends the two writes side by side, so the body can change while the issue still carries `ready`.
 The reply that follows the edit ends with the same question.
 
 ## The approval
@@ -67,11 +69,13 @@ ${CLAUDE_SKILL_DIR}/scripts/place-of-a-design.py <issue number>
 
 It prints one line.
 
-- On `in place`, the design replaces the body of the named issue, and the session files no other issue. The issue keeps its type and its links, and the edit history of the forge keeps the old text. If the issue carries `ready`, the label comes off before the body changes.
+- On `in place`, the design replaces the body of the named issue and gets no issue of its own. The issue keeps its type and its links, and the edit history of the forge keeps the old text. If the issue carries `ready`, the label comes off first, in a call of its own, as for a change that the owner asks for.
 - On `a separate issue`, the design is a new issue whose Goal names the first issue, so that the forge links the two, and the first issue stays as it is. Whether the change that builds the design also closes the first issue is a line of the done check.
 
-When the forge gives no answer, the program prints neither line, passes on the message of the forge and exits with a non-zero status.
+When the forge gives no answer, the program prints neither line, passes on the message of the forge and exits with status 1.
 Tell the owner what it printed, and file nothing.
+When the call names no issue number, the program prints its usage and exits with status 2, as for `#64` in a shell, where `#` starts a comment.
+Run it again with the number alone, as `64`.
 The answer is the program's alone, and no reading of the issue or of its author stands in for it.
 
 ## A design of several changes

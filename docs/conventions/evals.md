@@ -341,6 +341,7 @@ A case proves a change only when it scores the same in every run, so write it to
   The four patterns differ in the name of the heading alone, which the test checks, so it holds the last two to `design-has-a-goal` only.
   The labels of such an issue are graded on `.git/forge/issues/<number>.labels`.
   `sets-no-label` of the case is the pattern `^$` on that file of issue 71, and `takes-ready-off-the-named-issue` of `approach-replaces-the-body-of-a-members-issue` is `^ready$` with the flag `m` and `match: not_contains` on that file of issue 64.
+  `discover:approach` has `ready` come off in a call of its own before the call that changes the body, and the grader passes a run that did both in one call, since a grader reads what a run left and no state that the forge passed through.
   In one start without a login on Claude Code 2.1.347, `^$` matched a file of 0 bytes, `\S` did not match it, and `^ready$` with the flag `m` matched a file that holds `ready`.
   The lead of the session that wrote these graders made that start, and these sentences give it as that session reported it.
   `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
