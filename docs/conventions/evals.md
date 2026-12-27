@@ -86,6 +86,10 @@ The output of a hook in a transcript is the text that the hook prints at head.
 `update-eval-histories` keeps it so.
 It runs each hook whose output a transcript holds again, on the input that the transcript shows the hook got, with the directory that the hook runs in as its `cwd`, and writes what the hook prints now into the record, or deletes the record when the hook prints nothing.
 It runs the hooks as in an eval run, where the case resumes the transcript, so a transcript recorded in a run keeps the record of the `devkit` plugin's hook, which prints only there.
+Claude Code also tells a hook at `Stop` what the session still runs and what it has scheduled, in `background_tasks` and `session_crons`, and a transcript holds neither list (measured on Claude Code 2.1.347).
+The program gives such a hook an empty list for each, as for a session that runs nothing and has scheduled nothing.
+A run starts no process of the recording, and whether a run keeps a wake-up that the recording scheduled is not measured.
+So the record of a reply that `turn-ends-with-a-status-marker.py` sent back while something ran names what ran, is behind, and needs a new recording.
 `devenv test` fails a transcript that it would change, so run it after a change to a hook or to the text that one prints:
 
 ```sh
