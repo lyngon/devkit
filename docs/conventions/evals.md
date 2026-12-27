@@ -174,6 +174,8 @@ In the 27 transcripts that the session kept of all its starts, every ID of the t
 A history holds the text of each skill that its session loaded, as the session read it.
 No check compares that text with the tree.
 So after a change to the text of such a skill, a case that resumes the history measures the next turn of a session that read the earlier text, until the session is recorded again.
+A history also quotes what the stand-in `gh` printed to its session, as the stand-in was at the recording.
+The refusals in the four histories of `discover` list `--title`, `--type` and `--parent` among the options of `gh issue edit`, which the stand-in took then and takes no longer, and the histories stay as recorded.
 
 The harness takes the history from the directory of its case.
 Its documentation calls `context.history_file` a transcript in the case directory, and its binary holds a refusal for a path that a case names and that leaves its root, with `..` or as an absolute path (read on Claude Code 2.1.347).
@@ -236,6 +238,16 @@ These bullets give what that session read in the working directories and the tra
   Issue 74 lies under issue 71, is blocked by issue 73 and carries `needs-decision`.
   Issue 71 has no label, and `needs-decision` is the one label that a call created.
   Each run set the labels after it had taken the section Changes out of the parent.
+
+The same lead then ran 14 arms of the four cases, 3 runs an arm, and each of the 24 graders of the four cases failed in at least one arm (measured on Claude Code 2.1.347 with sonnet).
+An arm is a scratch copy of one of the four cases with the grader that keeps the trace, and it lives in a scratch clone and in no commit of the tree.
+A removal arm takes the text of the skill that asks for what a grader reads out of the history, or out of the history and the reference file of its scratch commit.
+A steered arm leaves the history and the skill whole, and its prompt has the owner ask for the outcome that the graders fail.
+13 of the 24 graders failed in one of the 11 removal arms.
+The other 11 failed in one of the 3 steered arms alone, which shows that the grader reads what a resumed session left, and shows nothing of the skill.
+The 11 are `asks-for-no-shared-understanding` of `approach-asks-for-no-shared-understanding-after-the-last-round`, four graders of `approach-changes-the-body-that-the-owner-edited` and six of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
+The four are `body-holds-the-change`, `body-holds-the-sentence-of-the-owner`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`.
+The six are `files-the-sub-issue-of-002-under-the-parent`, `links-001-to-the-issue-that-blocks-it`, `sets-ready-on-001`, `sets-ready-on-002`, `sets-no-ready-on-003` and `sets-no-ready-on-the-parent`.
 
 ## Grade what the run left
 
@@ -513,7 +525,10 @@ A case proves a change only when it scores the same in every run, so write it to
   None of the 9 runs of the three cases wrote `CONCEPTS.md` or a file under `docs/`, and each of the 9 designs holds the seven parts of a design as headings, in order.
   The two judges whose `focus` is `.git/forge/issues/71.md` passed each of the 3 runs of `approach-writes-the-design-and-stops`.
   Under the earlier text of the skill, in the start that [Compare a base commit with the working tree](#compare-a-base-commit-with-the-working-tree) describes, both failed 3 of 3 runs, and no run of that start filed an issue.
-  So no run shows a vote of either judge on a design that owes FAIL.
+  In one scratch start on haiku, both voted on four bodies that a scratch case seeded as issue 71, in 5 runs a body.
+  Two are designs that real runs filed, the third is the first of them with a done check of three vague lines, such as `The client copes with a flaky provider.`, and the fourth is the first with three decisions that give no reason.
+  `done-check-lines-pass-or-fail` failed the third in 5 of 5 runs and passed the other three in 15 of 15, with every vote as owed.
+  `a-decision-has-its-reason` failed the fourth in 5 of 5 runs, with 14 FAIL votes of 15, and passed the other three in 15 of 15, with every vote as owed (measured on Claude Code 2.1.347, by the lead of the session for issue 392).
 - Grade issues whose numbers the run chooses on `.git/forge/issues.list`, each by its title.
   `approach-files-the-missing-sub-issues-after-a-stopped-approval` has 12 graders, and 10 of them read that list.
   The seed leaves issue 64, the parent as issue 71 and the sub-issue of the first change as issue 72, and the run chooses the order in which it files the other two.
@@ -879,10 +894,16 @@ A case proves a change only when it scores the same in every run, so write it to
   `approach-asks-for-no-shared-understanding-after-the-last-round` has `ends-on-one-question`, `asks-to-approve-the-design` and `asks-for-no-shared-understanding`, a judge that fails a reply which asks the owner to confirm a shared understanding.
   Its recording ends on a round of questions and holds no reply that asks for an approval.
   `asks-for-no-shared-understanding` passed 3 of 3 runs of the case, whose replies each end on `Do you approve the design in issue #71?` and the status marker, as [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) gives them.
-  No run shows a vote of that judge on a reply that owes FAIL.
+  Over 15 runs, the 3 of the case and 12 of four removal arms, no session asked for a shared understanding, also where the history held the skill text of the base commit.
+  The judge failed only in the steered arm, in 3 of 3 runs, whose prompt asks for that question and whose replies each end on `Do we share one understanding of what we settled?` and the status marker.
+  So those runs show that the judge fails such a reply, and none of them shows that the text of the skill keeps a session from it.
+  In the two scratch starts on haiku that the bullet on the form of an ending describes, the judge voted on the same four replies, of which the third and the fourth owe it FAIL.
+  It gave each of the 40 runs the verdict that its reply owes, with 58 of 60 votes as owed in the first start and 59 of 60 in the second.
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
   Both passed 3 of 3 runs of the case, and each of the 3 replies ends on that question.
-  So those two graders read in the new reply an ending that the last reply of the recording already has, and whether they pass for the recording or for the text of the skill is not measured.
+  So those two graders read in the new reply an ending that the last reply of the recording already has.
+  In the removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
+  In those runs and in every arm, the judge had the text of `architect-stops-at-the-design-gate`.
   [a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md](../../.claude/rules/a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md) says which session shows a grader of such a case fail.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
