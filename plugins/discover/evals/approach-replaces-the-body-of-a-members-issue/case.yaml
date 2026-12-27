@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: approach-replaces-the-body-of-a-members-issue
+context:
+  scaffold_script: seed-workspace.sh
