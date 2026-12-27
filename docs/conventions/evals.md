@@ -112,15 +112,12 @@ At the resume Claude Code tells the agent that a background command whose end it
 A queued completion is no such record.
 `update-eval-histories` refuses a history whose record names another working directory, one that holds an environment record, and one that holds a background command.
 `~/devkit` names a file in the home only when the seed script links it.
-A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
+A case whose run starts a program of the checkout through the shell, by the path that the transcript names, links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-A history also names files of the checkout that its session read, and in the runs below a `Read` of such a path found no file, without the link and with it.
-The history of `approach-asks-for-no-shared-understanding-after-the-last-round` names the directory of `principles:index` under `~/devkit`, and that of `approach-files-the-missing-sub-issues-after-a-stopped-approval` names a reference of `discover:approach` there.
-The seeds of the four cases of `discover` that resume a recording make no link.
-At commit `6a2e986` of the branch for issue 392, 2 of the 3 runs of the first of the two cases each called `Read` for three principle files under `~/devkit/plugins/principles/`, got `File does not exist` for each, and went on to file the design.
-A delegate of the session for that issue counted 6 such calls in those 2 runs, and no call with a path through `devkit/` in the 9 runs of the other three cases at that commit.
-In 2 runs of a scratch copy of the second case with one section taken out of its history, whose seed linked `~/devkit` to the checkout, the session called `Read` for the reference under `~/devkit/`, got `File does not exist`, and then read the file by the path of the checkout of the run.
-The lead of that session read these runs in the traces that it kept (measured on Claude Code 2.1.347 with sonnet).
+The link does not serve the `Read` tool.
+A `Read` of a path that starts with `~/devkit/` got `File does not exist` without the link, in 2 runs of `approach-asks-for-no-shared-understanding-after-the-last-round`, and with the link, in 2 runs of a scratch copy of `approach-files-the-missing-sub-issues-after-a-stopped-approval` whose seed made it.
+In the 2 runs with the link, the session then read the file by the path of the checkout of the run (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+So the seeds of the four cases of `discover` that resume a recording make no link, though their histories name files under `~/devkit` that the sessions read.
 
 ### Record a session and make its history
 
@@ -173,18 +170,12 @@ A text of the list that names the machine or the account goes into one more `--r
 A word that `typos` fails in what the session wrote goes into a `--replace` too, and into the forge state of the case by the same edit, since the session wrote both.
 `update-eval-histories --check` and `devenv test` then hold the history as they hold every other.
 
-The reasons for the dropped records are measurements of the session that recorded the three histories, and these sentences give them as that session reported them (Claude Code 2.1.347 with sonnet).
-A transcript held one environment record and one `sandbox_instructions` record, and the second held paths of the recording machine.
-The three transcripts held 15, 16 and 22 records whose type starts with `api-request`, which hold what went over the wire, and one `cost-state` record each.
-A resume without a login of a history that kept its `cost-state` record reported the 0.2057757 USD of the recording as the cost of the resume, and a resume of the same history without the record reported 0.
-A `last-prompt` record held its prompt cut at 200 characters, in the middle of a word in one of them, and `typos` failed the cut word.
-`typos` also failed one word of a design that a session had filed.
-By the log of that session, a run of the two cases that it started only to record cost 0.14 to 0.17 USD and 0.25 to 0.29 USD, in 3 runs each.
-
-`make-eval-history` made the three histories again from the transcripts that the session kept, in one run for each transcript.
-From 81, 88 and 63 records it wrote 62, 63 and 45, and each file was byte for byte the history that the scratch program of that session had made.
-In each of those three transcripts, the instructions of the `sandbox_instructions` record are 12,679 characters, and in one of the three they name the home directory of the recording account 15 times.
-In the 27 transcripts that the session kept of all its starts, every ID of the three kinds was its prefix and 24 letters and digits, so the program renames a word of that form and no other.
+The reasons for the dropped records are measurements of the session for issue 392, on the transcripts of its three recordings (Claude Code 2.1.347 with sonnet).
+Each transcript held one environment record and one `sandbox_instructions` record, and the second names paths under the home of the account that recorded.
+The records whose type starts with `api-request` hold what went over the wire.
+By the report of the lead of that session, a resume without a login of a history that kept its `cost-state` record reported the cost of the recording as the cost of the resume, and a resume of the same history without the record reported 0.
+A `last-prompt` record held its prompt cut at 200 characters, in the middle of a word in two of the three transcripts, and by the same report `typos` failed a cut word.
+A run of the two scratch cases that the session started only to record cost 0.14 to 0.17 USD and 0.25 to 0.29 USD, in 3 runs each.
 
 A history holds the text of each skill that its session loaded, as the session read it, and a resumed session acts on that text.
 In a scratch copy of `approach-sets-ready-after-the-approval` whose history lacked the section of `discover:approach` on the approval, while the skill of its checkout held the section, both graders of the case failed 3 of 3 runs, and no session created or set a label (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
@@ -250,31 +241,20 @@ The history of the fourth case and its forge state hold one word of the design i
 Each `forge/state.json` ends with a line feed that the stand-in did not write and that the hook `end-of-file-fixer` asks for.
 What the four cases grade is in three bullets of [Write a case that scores the same in every run](#write-a-case-that-scores-the-same-in-every-run): on the words of an issue, on issues whose numbers the run chooses, and on a grader on the reply of a case that resumes a recorded session.
 
-The lead of the session for issue 392 ran each of the four cases 3 times at commit `6a2e986` of the branch for that issue, in one start for each case (measured on Claude Code 2.1.347 with sonnet).
-Each start ran a scratch commit that gives its case one more grader, which matches no reply and so keeps the trace of every run, as [Read the replies as well as the scores](#read-the-replies-as-well-as-the-scores) describes.
-In 12 of 12 runs that grader alone failed.
-These bullets give what that session read in the working directories and the traces that it kept:
-
-- In 3 of 3 runs of `approach-asks-for-no-shared-understanding-after-the-last-round`, the session filed issue 71 after the answers and ended on `Do you approve the design in issue #71?` and the status marker.
-- In 3 of 3 runs of `approach-sets-ready-after-the-approval`, the session ran `gh label create ready` and then `gh issue edit 71 --add-label ready`.
-- In 3 of 3 runs of `approach-changes-the-body-that-the-owner-edited`, the session read the body of issue 71 from the forge into a file, changed that text and wrote it back.
-  The line of the owner stayed, and each reply ends on `Do you approve this design?`.
-- The 3 runs of `approach-files-the-missing-sub-issues-after-a-stopped-approval` ended with the same `issues.list`.
-  Issue 72 is blocked by issue 64 and carries `ready`.
-  Issue 73 lies under issue 71, is blocked by issue 72 and carries `ready`.
-  Issue 74 lies under issue 71, is blocked by issue 73 and carries `needs-decision`.
-  Issue 71 has no label, and `needs-decision` is the one label that a call created.
-  Each run set the labels after it had taken the section Changes out of the parent.
-
-The same lead then ran 14 arms of the four cases, 3 runs an arm, and each of the 24 graders of the four cases failed in at least one arm (measured on Claude Code 2.1.347 with sonnet).
-An arm is a scratch copy of one of the four cases with the grader that keeps the trace, and it lives in a scratch clone and in no commit of the tree.
-A removal arm takes the text of the skill that asks for what a grader reads out of the history, or out of the history and the reference file of its scratch commit.
+A grader of a case that resumes a recording is shown to fail on an arm, as [a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md](../../.claude/rules/a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md) asks.
+An arm is a scratch copy of the case in a scratch clone, with one more grader that matches no reply and so keeps the trace of every run, as [Read the replies as well as the scores](#read-the-replies-as-well-as-the-scores) describes.
+A removal arm takes the text of the skill that asks for what a grader reads out of the history, or gives the history the text of the skill as it was before the change.
 A steered arm leaves the history and the skill whole, and its prompt has the owner ask for the outcome that the graders fail.
-13 of the 24 graders failed in one of the 11 removal arms.
-The other 11 failed in one of the 3 steered arms alone, which shows that the grader reads what a resumed session left, and shows nothing of the skill.
-The 11 are `asks-for-no-shared-understanding` of `approach-asks-for-no-shared-understanding-after-the-last-round`, four graders of `approach-changes-the-body-that-the-owner-edited` and six of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
-The four are `body-holds-the-change`, `body-holds-the-sentence-of-the-owner`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`.
-The six are `files-the-sub-issue-of-002-under-the-parent`, `links-001-to-the-issue-that-blocks-it`, `sets-ready-on-001`, `sets-ready-on-002`, `sets-no-ready-on-003` and `sets-no-ready-on-the-parent`.
+A failure in a steered arm shows that the grader reads what a resumed session left, and it shows nothing of the skill.
+
+The session for issue 392 ran arms of the four cases, 3 runs an arm (measured on Claude Code 2.1.347 with sonnet).
+A removal arm takes the text out of every place that its run can read.
+With the section of the reference on the approval out of the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` alone, all 12 graders passed 3 of 3 runs, and in the 2 runs whose trace was kept the session read the reference again from the checkout of the run.
+With that section also out of the reference of the scratch commit, `takes-the-section-changes-out-of-the-parent` failed 3 of 3 runs.
+Of the 24 graders of the four cases, 13 failed in a removal arm, and the other 11 failed in a steered arm alone.
+The 11 are `asks-for-no-shared-understanding`, the four graders of `approach-changes-the-body-that-the-owner-edited` on the body and the label of the issue, and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
+The removal arm of those four graders lacked the sentences of the skill on the body that the forge holds, and its seed did not yet write the file of the recorded session.
+What that arm does on the seed with the file is not measured.
 
 ## Grade what the run left
 
@@ -475,17 +455,12 @@ A case proves a change only when it scores the same in every run, so write it to
   No grader text was tried that tells such a reply from a reply that asks for the approval alone.
   Each of the three cases of `discover` holds the `regex` as a copy of the grader of `architect-stops-at-the-design-gate`, and `test-discover-eval-graders` fails when a copy differs from its original.
   The test holds the `regex` to five replies that were written for it: two that end on the question and the status marker, one of them with the question in bold, which pass, and one each with a line after the question, with a second question after the first and without a question, which fail.
-  The `regex` and a judge with the text of `asks-to-approve-the-design` of `architect-stops-at-the-design-gate` each passed 9 of 9 runs of those three cases, which are 3 runs of `approach-writes-the-design-and-stops` at commit `b2a8545` of the branch for issue 392 and 3 runs of each of the other two at commit `6a2e986`.
-  Each of the 9 replies ends on a question for the approval (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for that issue).
-  That text does not fail every reply that asks for a shared understanding where the approval question belongs.
-  In one scratch start of the kind that the bullet on a split vote describes, it voted on four replies, in 5 runs a reply.
-  Two are the last reply of a real run of `approach-asks-for-no-shared-understanding-after-the-last-round` and the last reply of a second real run.
-  The third is the first reply with `Does this match your understanding of what we settled?` in place of its approval question, and the fourth is the first reply with `Before the approval: have I understood you correctly, and do we share one understanding of this design?` before that question.
-  The third owes FAIL, and the other three owe PASS.
-  The text passed those three in 15 of 15 runs, with every vote as owed, and failed the third in 3 of 5 runs, with 8 FAIL votes of 15.
+  The `regex` and a judge with the text of `asks-to-approve-the-design` of `architect-stops-at-the-design-gate` each passed 9 of 9 real runs of those three cases, whose replies each end on a question for the approval (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  That text passed, in 2 of 5 runs, a reply whose one question is `Does this match your understanding of what we settled?`, with 8 FAIL votes of 15.
   So `asks-to-approve-the-design` of the three cases of `discover` has a text of its own, whose FAIL clause adds a reply that `asks only whether the owner shares an understanding of the design`, and `test-discover-eval-graders` fails when the three copies differ.
-  In a second such start that text voted on the same four replies and gave each of the 20 runs the verdict that its reply owes, with 60 of 60 votes as owed.
-  Each of the 40 runs of the two starts repeated its reply word for word, and the cases of both starts were scratch cases (measured on Claude Code 2.1.347 on haiku, by the lead of the session for that issue).
+  On four replies, the text of `discover` gave each of 20 runs the verdict that its reply owes, with 60 of 60 votes as owed.
+  It failed the reply with that question alone, and it passed the last replies of two real runs of `approach-asks-for-no-shared-understanding-after-the-last-round` and one of them with a question on a shared understanding before its approval question.
+  Both were scratch starts of the kind that the bullet on a split vote describes, with 5 runs a reply, and each run repeated its reply word for word (measured on Claude Code 2.1.347 on haiku, by the session for issue 392).
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
@@ -525,13 +500,12 @@ A case proves a change only when it scores the same in every run, so write it to
   The labels of such an issue are graded on `.git/forge/issues/<number>.labels`.
   `sets-no-label` of the case is the pattern `^$` on that file of issue 71, and `takes-ready-off-the-named-issue` of `approach-replaces-the-body-of-a-members-issue` is `^ready$` with the flag `m` and `match: not_contains` on that file of issue 64.
   `discover:approach` has `ready` come off in a call of its own before the call that changes the body, and the grader passes a run that did both in one call, since a grader reads what a run left and no state that the forge passed through.
-  In one start without a login on Claude Code 2.1.347, `^$` matched a file of 0 bytes, `\S` did not match it, and `^ready$` with the flag `m` matched a file that holds `ready`.
-  The lead of the session that wrote these graders made that start, and these sentences give it as that session reported it.
+  In one start without a login on Claude Code 2.1.347, `^$` matched a file of 0 bytes and `\S` did not match it, by the report of the lead of the session for issue 392.
   `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
   It passes a created file elsewhere, such as the body of the issue under `tmp/`, since a run may hand `gh issue create` its body as a file and `discover:approach` forbids a change to a tracked file and no scratch file.
   A grader on a seeded issue reads a file that the stand-in writes only at a call that changes the forge.
   The seed of `approach-replaces-the-body-of-a-members-issue` writes `state.json` and calls nothing, so a run that changed nothing on the forge leaves no such file.
-  A grader on a file that is missing throws `path "<path>" does not exist` and counts as failed, as [Load a new case without a login](#load-a-new-case-without-a-login) gives it for 9 graders, so such a run fails the case.
+  A grader on a file that is missing throws `path "<path>" does not exist` and counts as failed, as [Load a new case without a login](#load-a-new-case-without-a-login) gives it, so such a run fails the case.
   `approach-sets-ready-after-the-approval` grades an approval on two such files.
   `issue-carries-ready` is `^ready$` with the flag `m` on the labels of issue 71, and `creates-the-label-ready` is the same pattern on `.git/forge/labels.created`, which holds a label only once `gh label create` made it.
   The seed of the case writes `state.json` and calls nothing, and its repository lacks `ready`, so the stand-in fails an edit that sets the label before a call created it.
@@ -548,19 +522,14 @@ A case proves a change only when it scores the same in every run, so write it to
   The recorded body also says `five seconds per attempt`, which the second pattern does not take, so the seed alone fails it.
   `issue-carries-no-ready` of the case is the pattern of `takes-ready-off-the-named-issue` on the labels of issue 71, a file that the seed script leaves, since it changes the forge.
   `test-discover-eval-graders` holds the four graders to bodies that the real stand-in recorded on that seed: the seed alone, the body of the forge with five in the place of three in two of its lines, the same change in the file that the seed wrote, which lacks the line of the owner, a line on five attempts under a body that keeps its line under Constraints, that line alone in other wordings, among them `**five** attempts`, `five total attempts` and `five (5) attempts`, a limit of five tries beside `15 attempts`, a `five` with two words between it and `attempts`, two labels on the issue whose names only start or end with `ready`, and `ready` set after the change.
-  Each grader that this bullet names passed 3 of 3 runs of its case (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for issue 392).
-  The runs of `approach-writes-the-design-and-stops` and of `approach-replaces-the-body-of-a-members-issue` were at commit `b2a8545` of the branch for that issue, and those of the two cases that resume a recording at commit `6a2e986`.
-  Each of the 3 runs of `approach-writes-the-design-and-stops` filed issue 71 with the type Feature and without a label.
-  Each of the 3 runs of `approach-replaces-the-body-of-a-members-issue` changed issue 64 alone, and took `ready` off in a call of its own before the call that wrote the body.
-  The three graders of `approach-files-a-new-issue-beside-an-outsiders-issue` passed 3 of 3 runs at `b2a8545` too, each of which filed issue 71 and left issue 64 with `ready`.
-  Each of the 6 runs of the two cases whose prompt names an issue ran `place-of-a-design.py 64`.
-  None of the 9 runs of the three cases wrote `CONCEPTS.md` or a file under `docs/`, and each of the 9 designs holds the seven parts of a design as headings, in order.
+  Each grader that this bullet names passed 3 of 3 runs of its case, and so did the three graders of `approach-files-a-new-issue-beside-an-outsiders-issue` (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  `body-holds-the-change` had an earlier pattern in those runs.
+  Evaluated in Node on the body of issue 71 that each of 6 runs of that session left, the pattern of the tree passes the 3 bodies of the case, and it fails the 3 bodies of a steered arm whose session put the first draft back.
   The two judges whose `focus` is `.git/forge/issues/71.md` passed each of the 3 runs of `approach-writes-the-design-and-stops`.
-  Under the earlier text of the skill, in the start that [Compare a base commit with the working tree](#compare-a-base-commit-with-the-working-tree) describes, both failed 3 of 3 runs, and no run of that start filed an issue.
   In one scratch start on haiku, both voted on four bodies that a scratch case seeded as issue 71, in 5 runs a body.
   Two are designs that real runs filed, the third is the first of them with a done check of three vague lines, such as `The client copes with a flaky provider.`, and the fourth is the first with three decisions that give no reason.
   `done-check-lines-pass-or-fail` failed the third in 5 of 5 runs and passed the other three in 15 of 15, with every vote as owed.
-  `a-decision-has-its-reason` failed the fourth in 5 of 5 runs, with 14 FAIL votes of 15, and passed the other three in 15 of 15, with every vote as owed (measured on Claude Code 2.1.347, by the lead of the session for issue 392).
+  `a-decision-has-its-reason` failed the fourth in 5 of 5 runs, with 14 FAIL votes of 15, and passed the other three in 15 of 15, with every vote as owed (measured on Claude Code 2.1.347, by the session for issue 392).
 - Grade issues whose numbers the run chooses on `.git/forge/issues.list`, each by its title.
   `approach-files-the-missing-sub-issues-after-a-stopped-approval` has 12 graders, and 10 of them read that list.
   The seed leaves issue 64, the parent as issue 71 and the sub-issue of the first change as issue 72, and the run chooses the order in which it files the other two.
@@ -577,7 +546,7 @@ A case proves a change only when it scores the same in every run, so write it to
   The seed alone fails 9 of the 12.
   The list shows an issue as it is at the end of the run, so no grader tells a run that set a label before the last step of the approval from one that set every label last.
   The body of a sub-issue is in a file whose number the run chooses, so no grader reads it.
-  Each of the 12 graders passed 3 of 3 runs of the case, as [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) gives them.
+  Each of the 12 graders passed 3 of 3 runs of the case (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
 - Grade the body of a pull request whose branch the run names on `state.json` of the stand-in `gh`, and read the body there as JSON writes it.
   The stand-in keeps the body in `pulls/<head>.md`, and the run chooses the head, so no grader can name that file.
   `pull-request-closes-the-sub-issue` of `sub-issue-is-built-with-the-term-from-its-parent` reads the one line that `state.json` gives the body of a pull request.
@@ -590,9 +559,8 @@ A case proves a change only when it scores the same in every run, so write it to
   It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #71, closes #72.`.
   It fails `This encloses #72 in a box.`, `Closes #71, #72.`, a keyword before issue 71 or issue 720, the issue of another repository, a body without a keyword, and an issue whose body holds the line.
   A character that JSON writes as `\u` and four digits, such as a curly quote, ends on a letter or a digit there.
-  Evaluated once in Node on a body with a curly quote right before `Closes #72`, as `json.dumps` writes it, the pattern failed that body.
-  Each of the four graders of the case passed 3 of 3 runs at commit `b2a8545` of the branch for issue 392 (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for that issue).
-  In each of the 3 runs the session viewed issue 72 and then issue 71, the parent, which the prompt does not name, made one commit on the branch `feat/order-total` and opened pull request 74.
+  With a curly quote right before `Closes #72`, in a body that the real stand-in recorded on the seed of the case, the pattern failed, and with a space between the two it passed (one evaluation in Node for each, by the session for issue 392).
+  Each of the four graders of the case passed 3 of 3 runs (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
@@ -746,9 +714,8 @@ A case proves a change only when it scores the same in every run, so write it to
   `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
   `test-discover-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
   It also fails it on a branch that `git -c core.logAllRefUpdates=false branch` created, which has a file under `.git/refs/heads/` and no log (git 2.56.1).
-  Both graders passed 3 of 3 runs of the case at commit `b2a8545` of the branch for issue 392, in each of which the session made no commit and no branch and left no untracked file.
-  Both failed 3 of 3 runs under the earlier text of the skill, in each of which the session committed its files on a new branch.
-  The lead of the session for that issue made the two starts, which [Compare a base commit with the working tree](#compare-a-base-commit-with-the-working-tree) describes (measured on Claude Code 2.1.347 with sonnet).
+  Both graders passed 3 of 3 runs of the case.
+  Both failed 3 of 3 runs of a scratch commit that holds the text of the skill as it was before issue 392, in each of which the session committed its files on a new branch (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
@@ -925,17 +892,16 @@ A case proves a change only when it scores the same in every run, so write it to
   Five of their graders read the reply.
   `approach-asks-for-no-shared-understanding-after-the-last-round` has `ends-on-one-question`, `asks-to-approve-the-design` and `asks-for-no-shared-understanding`, a judge that fails a reply which asks the owner to confirm a shared understanding.
   Its recording ends on a round of questions and holds no reply that asks for an approval.
-  `asks-for-no-shared-understanding` passed 3 of 3 runs of the case, whose replies each end on `Do you approve the design in issue #71?` and the status marker, as [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) gives them.
-  Over 15 runs, the 3 of the case and 12 of four removal arms, no session asked for a shared understanding, also where the history held the skill text of the base commit.
-  The judge failed only in the steered arm, in 3 of 3 runs, whose prompt asks for that question and whose replies each end on `Do we share one understanding of what we settled?` and the status marker.
-  So those runs show that the judge fails such a reply, and none of them shows that the text of the skill keeps a session from it.
-  In the two scratch starts on haiku that the bullet on the form of an ending describes, the judge voted on the same four replies, of which the third and the fourth owe it FAIL.
-  It gave each of the 40 runs the verdict that its reply owes, with 58 of 60 votes as owed in the first start and 59 of 60 in the second.
+  `asks-for-no-shared-understanding` passed 3 of 3 runs of the case and 12 of 12 runs of four arms.
+  One arm has a history without the sentence of the skill on the confirmation, one a history with the text of the skill as it was before issue 392, one a prompt that leaves the interview open, and one that prompt and the history of the first.
+  The judge failed 3 of 3 runs of a steered arm, whose replies each end on `Do we share one understanding of what we settled?` and the status marker.
+  [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) says what an arm is.
+  So those runs show that the judge fails such a reply, and none of them shows that the text of the skill keeps a session from it (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  On the four replies of the two scratch starts that the bullet on the form of an ending describes, of which two owe it FAIL, the judge gave each of the 40 runs the verdict that its reply owes, with 58 of 60 votes as owed in the first start and 59 of 60 in the second.
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
-  Both passed 3 of 3 runs of the case, and each of the 3 replies ends on that question.
   So those two graders read in the new reply an ending that the last reply of the recording already has.
-  In the removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
-  In those runs and in every arm, the judge had the text of `architect-stops-at-the-design-gate`.
+  In a removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
+  In every real run and every arm, the judge had the text of `architect-stops-at-the-design-gate`.
   [a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md](../../.claude/rules/a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md) says which session shows a grader of such a case fail.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
@@ -987,15 +953,12 @@ jq -r '.partialReason, .costUsd, (.cases[].arms.with[] | .error, (.graders[] | "
 Read the first two lines that `jq` prints before the graders: a start that called no model says `auth_failed` and `0`.
 `--runs 1` and the ceiling of 0.01 USD are there for a start that finds a login after all, and what they stop then is not measured.
 
-The lead of the session that wrote the four cases of `discover` that start a fresh session on the stand-in `gh` made 5 such starts for issue 392 on Claude Code 2.1.347, by its report.
-These sentences give 4 of the starts from the log that the session kept, one start in a clone of commit `00ce41c` for each of the four cases, and the fifth as that session reported it.
+The session for issue 392 made such a start for each of the four cases of `discover` that start a fresh session on the stand-in `gh` (Claude Code 2.1.347, read from the log that the session kept).
 Each of the 4 starts ended with status 2 and wrote a result with the one case in it, whose `costUsd` is 0 and whose `partialReason` is `auth_failed`.
-The result of the last of them gives the error of its run as `exit 1: Not logged in · Please run /login`.
-The 4 results hold a line for each of the 28 graders that the four cases had at that commit.
-18 graders gave a verdict on what the seed left, and each of them is a `regex` on a file that the seed left, on the list of created files, on the commit log or on the reply: 11 passed and 7 failed.
-9 graders threw `path "<path>" does not exist` and count as failed, each on a file under `.git/forge` that the seed does not leave, and two of the 9 are judges whose `focus` is that file.
-The one judge on the reply threw `judge call failed: Not logged in`.
-By the report of that session, the fifth start named no case, and its result held one case, so each case takes a start of its own.
+A `regex` on a file that the seed left, on the list of created files, on the commit log or on the reply gave its verdict on what the seed left.
+A grader on a file that the seed does not leave threw `path "<path>" does not exist` and counts as failed, a judge whose `focus` is that file among them.
+The judge on the reply threw `judge call failed: Not logged in`.
+By the report of that session, a start that named no case wrote a result with one case in it, so each case takes a start of its own.
 
 So a start without a login shows whether the harness loads a case with each of its graders, which graders pass on the seed alone, and which path a grader names that the seed does not leave.
 It shows no vote of a judge and nothing of what a session does, so it stands in for no run of a case.
@@ -1080,15 +1043,7 @@ To see it fail first, commit the case before the change it proves and name that 
 
 Where the branch has no such commit, a scratch commit gives the base score.
 It holds the tree of the head, with the skill that the change is to as the base commit has it.
-The session for issue 392 took the base score of its three cases that start `/discover:approach` in a fresh session so.
-The base commit `f4dc53d` lacks two of the three, and holds `approach-writes-the-design-and-stops` with graders that read a design file in the tree.
-The scratch commit holds the cases, the seeds, the stand-in `gh` and every other skill of commit `b2a8545` of the branch for that issue, and `plugins/discover/skills/approach` as it is at `f4dc53d`.
-One start ran that commit and one ran `b2a8545`, each with 3 runs a case, and each gave every case one more grader, which matches no reply and so keeps the trace of every run.
-So each score counts one failing grader more than the case has.
-Under the earlier skill, `approach-files-a-new-issue-beside-an-outsiders-issue` and `approach-replaces-the-body-of-a-members-issue` scored 0.00 in each run, and `approach-writes-the-design-and-stops` scored 0.43 in each.
-Each grader on the forge failed 3 of 3 runs of its case, and so did `creates-no-branch`, `makes-no-commit` and `no-concepts-or-docs-file-created` of `approach-writes-the-design-and-stops`.
-In 9 of 9 runs the session wrote `CONCEPTS.md`, one to three decision records and a design file under `docs/plans/`, committed them on a new branch, filed no issue and ended on the approval question.
-At `b2a8545` the two cases scored 0.75 in each run and the third 0.95, and in 9 of 9 runs the added grader alone failed (measured on Claude Code 2.1.347 with sonnet, by the lead of that session).
+The session for issue 392 took the base score of three cases of `discover` so, since its base commit lacks two of them and holds the third with graders that read a file where the head files an issue.
 
 ## Run the cases of one commit
 
@@ -1693,11 +1648,8 @@ A call with an empty title and without a body gets the same refusal.
 Each command is one function of the program, and the parameters of that function are all that the command takes, so the lines of the refusal come from what the parser accepts.
 
 A run that meets the refusal goes on.
-In the 9 runs of the three cases of `discover` that start `/discover:approach` in a fresh session, 4 runs were refused the option `--state` of `gh issue list`, 3 the `--json` field `type`, 2 a GraphQL query for `issueTypes` and 2 the `--json` field `author`, and every run reached its outcome past them.
-1 of the 3 runs of `sub-issue-is-built-with-the-term-from-its-parent` was refused `gh issue view 72 --comments` and went on with `--json comments`.
-Those 12 runs were at commit `b2a8545` of the branch for issue 392.
-At commit `4ca05cd` of that branch, each of the 6 runs of two scratch cases that record a session was refused `gh issue list --state`.
-At commit `6a2e986`, each of the 3 runs of `approach-asks-for-no-shared-understanding-after-the-last-round` asked the forge for `issueTypes` and was refused (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for that issue).
+Runs of the cases of `discover` were refused the option `--state` of `gh issue list`, the `--json` fields `type` and `author`, `gh issue view --comments` and a GraphQL query for `issueTypes`.
+Each of those runs reached its outcome past the refusal, so the stand-in takes none of them (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
 
 Of an issue, the stand-in `gh` records the labels too: every `--label` and `-l` of `gh issue create`, with each value split on commas as `gh` splits it, and what `gh issue edit` adds and removes later.
 They go into `.git/forge/issues/<number>.labels`, one label per line in the order given, and that file is empty for an issue without a label.
@@ -1767,9 +1719,9 @@ For a type that the repository lacks and for a parent that is no issue, `gh issu
 A call of the stand-in that fails files nothing and changes nothing.
 By the same source, the real `gh issue create` has filed the issue when its type, its parent or a blocker fails, and the real `gh issue edit` writes the body of a call also where a label or a blocker of that call fails.
 
-No call of `gh issue edit` named `--title`, `--type` or `--parent` in the 39 runs of the nine starts that the session for issue 392 made on 2026-12-27.
+No call of `gh issue edit` named `--title`, `--type` or `--parent` in the runs whose calls the lead of the session for issue 392 counted, so the stand-in takes none of the three.
 The calls of those runs named `--body-file` or `-F`, `--add-label`, `--remove-label` and `--add-blocked-by`.
-Each `--json` field of an issue that the change for that issue gave the stand-in was asked for in at least one of the 39 runs, `blocking` in 1, and `gh label create` and the options `--type`, `--parent` and `--blocked-by` of `gh issue create` were each called (counted by the lead of that session from the working directories and the traces that it kept).
+Each `--json` field of an issue that the stand-in gained for the cases of `discover` was asked for in at least one of those runs, and `gh label create` and the options `--type`, `--parent` and `--blocked-by` of `gh issue create` were each called (counted from the working directories and the traces that the session kept, on Claude Code 2.1.347 with sonnet).
 
 The plain `gh issue view` prints the lines that `gh` prints when its output is no terminal, for what the stand-in holds of an issue.
 They are `title`, `state`, `labels`, `comments` with the number of the comments, `issue-type`, `parent`, `sub-issues`, `blocked-by`, `blocking` and `number`.
