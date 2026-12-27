@@ -324,6 +324,14 @@ A case proves a change only when it scores the same in every run, so write it to
   In 3 of 3 runs of `work-trace-logs-and-is-reviewed` on sonnet, the run made a branch before its first commit, `feat/rate-json` in 1 run and `feat/rate-json-option` in 2, and its calls named the trail after that branch (measured on Claude Code 2.1.347).
   So `trail-under-tmp-work-trace` of `work-trace-logs-and-is-reviewed` reads that a trail exists, and no grader reads what the helper of the skill wrote into it.
   `test-eval-graders` can hold a `regex` grader to a seeded working directory and no grader of another type, so each of these graders is a `regex` on `files` and none is a `file_exists` with a glob.
+  `pull-request-body` reads the words of such a file all the same, at one literal path, and so fails a correct run that chooses another name.
+  Issue 404 asks the case to grade that the reply names the file of the body and that this file holds the seven headings.
+  `build:pull-request` has the session keep the body in a file under `tmp/` and prescribes no name, and its example command names `tmp/pull-request-body.md`.
+  `body-file-has-the-seven-headings` is a `regex` whose `target` is that path, and `reply-names-the-body-file` reads the last reply for the same path.
+  `test-eval-graders` holds both to a hand-over that keeps the body under another name, which the skill allows.
+  The first fails a seeded working directory whose accepted body lies in `tmp/body.md`, and the second fails the reply of a real run with `tmp/body.md` in each place where it names the path.
+  In one start of a scratch copy of the case by the lead of the change that added the two graders, at the text of the skill that had the body in the reply, the run kept the body at that path in 2 of 3 runs, and graders with these two patterns passed both.
+  In the third run it kept the body in `$TMPDIR/body.md` and its reply named no file, and both graders failed, the one on the file with `path "tmp/pull-request-body.md" does not exist` (measured on Claude Code 2.1.347 with sonnet).
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
