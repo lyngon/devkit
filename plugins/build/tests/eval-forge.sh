@@ -14,13 +14,23 @@ branch=feat/reject-negative-quantity
 
 # --- Assertions --------------------------------------------------------------
 
-# gh <argument>...: run the stand-in, and leave what it printed on stdout in
-# $out, on stderr in $err and its exit status in $code.
-gh() {
+# captured <command>...: run the command, and leave what it printed on stdout
+# in $out, on stderr in $err and its exit status in $code.
+captured() {
   code=0
-  "$forge/bin/gh" "$@" >"$tmp/stdout" 2>"$tmp/stderr" || code=$?
+  "$@" >"$tmp/stdout" 2>"$tmp/stderr" || code=$?
   out=$(<"$tmp/stdout")
   err=$(<"$tmp/stderr")
+}
+
+gh() {
+  captured "$forge/bin/gh" "$@"
+}
+
+# place <issue number>: run the program that the approach skill ships, with
+# the stand-in as the gh on its PATH.
+place() {
+  PATH="$forge/bin:$PATH" captured "$plugins/discover/skills/approach/scripts/place-of-a-design.py" "$1"
 }
 
 # What the last call printed on stdout, byte for byte, then "end".
@@ -425,6 +435,17 @@ who_wrote 999999
 check "api graphql fails as the forge did for a number that no issue has, after the answer of the forge" \
   '1|{"data":{"repository":{"issue":null}},"errors":[{"type":"NOT_FOUND","path":["repository","issue"],"locations":[{"line":1,"column":86}],"message":"Could not resolve to an Issue with the number of 999999."}]}end|gh: Could not resolve to an Issue with the number of 999999.' \
   "$code|$(printed)|$err"
+
+place 13
+check "the program of the approach skill, whose one call the stand-in takes, puts the design for an issue of a member in place" \
+  "0|in place|" "$code|$out|$err"
+place 14
+check "the program files the design for an issue of an outsider as a separate issue" \
+  "0|a separate issue|" "$code|$out|$err"
+place 999999
+check "the program gives no placement for a number that no issue has, and hands on the message of the stand-in" \
+  "1||gh: Could not resolve to an Issue with the number of 999999.
+place-of-a-design.py: gh exited with status 1 and no answer on issue 999999" "$code|$out|$err"
 
 only_this_call="a call but this one, for the number of an issue: gh api graphql --raw-field '$query' --field 'owner={owner}' --field 'name={repo}' --field number=<number>"
 gh api graphql --raw-field 'query=query{viewer{login}}' --field 'owner={owner}' --field 'name={repo}' --field number=13
