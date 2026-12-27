@@ -273,10 +273,10 @@ check "in-place: the design in place, and a second issue filed for it: fails" \
   "fails files-no-other-issue" "$(verdict "${in_place_graders[@]}")"
 
 enter_a_seeded_workspace "$in_place"
-gh_of_the_seed issue edit 64 --remove-label ready --title "Retry a fetch that fails" --body "Design of the retry.
+gh_of_the_seed issue edit 64 --remove-label ready --body "Design of the retry.
 
 $design"
-check "in-place: one edit that takes ready off, gives a new title and puts a design that opens with a line before its Goal, a call that the skill forbids and that no grader tells from two calls, since a grader reads what the run left: passes" \
+check "in-place: one edit that takes ready off and puts a design that opens with a line before its Goal, a call that the skill forbids and that no grader tells from two calls, since a grader reads what the run left: passes" \
   "passes" "$(verdict "${in_place_graders[@]}")"
 
 enter_a_seeded_workspace "$in_place"

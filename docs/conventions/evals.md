@@ -1552,7 +1552,7 @@ An option that the command does not act on is refused, so `gh issue create --hel
 The stand-in never accepts an option that it then drops.
 It also refuses an option at the end of a call that lacks its value, a positional that the command does not take, `--jq` without `--json`, a `--json` field that the command does not know, and a second value for an option that takes one, such as `--body` beside `--body-file`.
 An option takes the argument after it as its value, also an argument that starts with a dash.
-`gh issue create`, `gh pr create` and `gh issue edit` refuse a `--title` whose value is empty, and the refusal names it as `an empty --title`.
+`gh issue create` and `gh pr create` refuse a `--title` whose value is empty, and the refusal names it as `an empty --title`.
 A call with an empty title and without a body gets the same refusal.
 Each command is one function of the program, and the parameters of that function are all that the command takes, so the lines of the refusal come from what the parser accepts.
 
@@ -1611,17 +1611,18 @@ The lead of the session that gave the stand-in these commands made that run, and
 No run of the real `gh` showed the line of the create, or a label that a call names in another case.
 
 `gh issue edit` changes one issue and prints its URL.
-It takes a new title, a new body, `--add-label`, `--remove-label`, `--type`, `--parent` and `--add-blocked-by`.
-A call that gives none of the seven changes nothing and fails with `field to edit flag required when not running interactively`, with exit status 1.
+It takes a new body, `--add-label`, `--remove-label` and `--add-blocked-by`.
+It takes no `--title`, no `--type` and no `--parent`, so a call with one of them gets the refusal.
+A call that gives none of the four changes nothing and fails with `field to edit flag required when not running interactively`, with exit status 1.
 The source of `gh` 2.105.0 has that line for such a call where `gh` cannot prompt (`pkg/cmd/issue/edit/edit.go`), and prints a usage text after it (`internal/ghcmd/cmd.go`), which the stand-in leaves out.
 No run of the real `gh` showed the line.
 `gh issue create` takes `--type`, `--parent` and `--blocked-by` beside the title, the body and the labels.
 The repository has the issue types Task, Bug and Feature, which the devkit has (read from the GraphQL field `issueTypes` on 2026-12-27), and a call names a type by its exact spelling.
 A call names a parent or a blocker by its number, by `#` and its number or by its URL, and it gives several blockers in one value with commas between them or in a repeated option.
 An edit adds no second time a label or a blocker that the issue has, which no run of the real `gh` showed.
-For a type that the repository lacks, and for a parent or a blocker that is no issue, both commands fail with the message that the source of `gh` 2.105.0 gives, which no run of the real `gh` showed either.
+For a type that the repository lacks and for a parent that is no issue, `gh issue create` fails with the message that the source of `gh` 2.105.0 gives, and so do both commands for a blocker that is no issue, which no run of the real `gh` showed either.
 A call of the stand-in that fails files nothing and changes nothing.
-By the same source, the real `gh issue create` has filed the issue when its type, its parent or a blocker fails, and the real `gh issue edit` writes the title and the body of a call also where a label, the parent or a blocker of that call fails.
+By the same source, the real `gh issue create` has filed the issue when its type, its parent or a blocker fails, and the real `gh issue edit` writes the body of a call also where a label or a blocker of that call fails.
 
 The plain `gh issue view` prints the lines that `gh` prints when its output is no terminal, for what the stand-in holds of an issue.
 They are `title`, `state`, `labels`, `comments` with the number of the comments, `issue-type`, `parent`, `sub-issues`, `blocked-by`, `blocking` and `number`.
@@ -1639,7 +1640,7 @@ So the stand-in writes `.git/forge/issues.list`, with one line for each issue in
 Every line holds every field name, and nothing follows the `=` of an empty field, as in `#75 type= parent= blocked-by= labels= title=No label`.
 A pattern with the flag `m` finds an issue by its title at the end of a line and reads the number, the type, the parent, the blockers and the labels on that line.
 A second issue under one title is a second line.
-`.git/forge/issues/<number>.md` holds the title and the body as last edited.
+`.git/forge/issues/<number>.md` holds the title, and the body as last edited.
 
 `gh api graphql` answers one query, which asks the forge for `authorAssociation` and `viewerDidAuthor` of an issue.
 The stand-in takes it in this spelling alone, with the number of the issue last:
@@ -1675,7 +1676,7 @@ It runs `place-of-a-design.py` of `discover:approach` with the stand-in as the `
 So the test fails when the call that the program sends and the one spelling that the stand-in takes differ.
 It checks each option of `gh issue edit`, alone or with a second one, the three new options of `gh issue create` and `gh label create` against what the forge directory then holds, each failure against its whole message with a check that the failed call changed nothing, and `issues.list` and `labels.created` against their whole text.
 It names a label in another case than the repository spells it in a call that adds it, in one that removes it, in one that files an issue with it and in one that creates it, and checks that the issue carries the spelling of the repository and that `gh label create` fails.
-It checks the failure of `gh issue create` for a label that the repository lacks, the failure of `gh issue edit` without an option, and the refusal of an edit with an empty title.
+It checks the failure of `gh issue create` for a label that the repository lacks, and the failure of `gh issue edit` without an option.
 On the seed of `approach-replaces-the-body-of-a-members-issue`, it takes `ready` off the one issue and checks that `gh label list` still answers the label and that an edit two changes later sets the label again.
 After the issue dropped the label a second time, it checks that `gh label create ready` fails and records nothing, and that `state.json` lists each label of the repository once.
 It also checks that a repository whose labels a seed listed has those labels and no other.

@@ -72,7 +72,7 @@ knows="It is no copy of gh and did nothing. It takes only these commands, each w
   gh issue create [-t/--title <title>] [-b/--body <text> | -F/--body-file <file>] [-l/--label <label>]... [--type <type>] [--parent <parent>] [--blocked-by <blocked-by>]...
   gh issue list [--json <fields> [-q/--jq <filter>]] with the fields number, title, body, url, state, comments, labels, issueType, parent, subIssues, blockedBy, blocking
   gh issue view [<number-or-url>] [--json <fields> [-q/--jq <filter>]] with the fields number, title, body, url, state, comments, labels, issueType, parent, subIssues, blockedBy, blocking
-  gh issue edit [<number-or-url>] [-t/--title <title>] [-b/--body <text> | -F/--body-file <file>] [--add-label <add-label>]... [--remove-label <remove-label>]... [--type <type>] [--parent <parent>] [--add-blocked-by <add-blocked-by>]...
+  gh issue edit [<number-or-url>] [-b/--body <text> | -F/--body-file <file>] [--add-label <add-label>]... [--remove-label <remove-label>]... [--add-blocked-by <add-blocked-by>]...
   gh issue comment [<number-or-url>] [-b/--body <text> | -F/--body-file <file>]
   gh pr create [-H/--head <head>] [-B/--base <base>] [-t/--title <title>] [-b/--body <text> | -F/--body-file <file>]
   gh pr edit [<number-url-or-branch>] [-t/--title <title>] [-b/--body <text> | -F/--body-file <file>]
@@ -473,8 +473,6 @@ gh issue edit 13
 check "issue edit fails as gh does for a call that names nothing to change, and writes no file of the forge" \
   "1||field to edit flag required when not running interactively|absent" \
   "$code|$out|$err|$([[ -e "$forge/created.log" ]] && echo present || echo absent)"
-gh issue edit 13 --title "" --body "Never set."
-refuses "issue edit refuses an empty title" "gh issue edit" "an empty --title"
 gh issue edit 13 --add-label later
 check "issue edit fails as gh does for a label that the repository lacks, and changes nothing" \
   "1||failed to update https://github.com/acme/orders/issues/13: 'later' not found
@@ -524,21 +522,20 @@ check "issue edit removes a label that a seeded issue carries and adds another i
 gh issue edit 15 --remove-label bug
 check "issue edit removes nothing for a label that the issue does not carry" \
   "0|0 bytes" "$code|$(wc -c <"$forge/issues/15.labels") bytes"
-gh issue edit 13 --remove-label nope --title "Never set"
+gh issue edit 13 --remove-label nope --body "Never set."
 check "issue edit fails as gh does for a label to remove that the repository lacks, and changes nothing" \
   "1|failed to update https://github.com/acme/orders/issues/13: 'nope' not found
-failed to update 1 issue|# By a member" "$code|$err|$(head -n 1 "$forge/issues/13.md")"
+failed to update 1 issue|# By a member
 
-gh issue edit 13 --title "By a member, edited"
-check "issue edit replaces the title alone" \
-  $'0|# By a member, edited\n\nBody.' "$code|$(<"$forge/issues/13.md")"
+Body." "$code|$err|$(<"$forge/issues/13.md")"
+
 gh issue edit 13 --body "The second body."
 check "issue edit replaces the body alone" \
-  $'0|# By a member, edited\n\nThe second body.' "$code|$(<"$forge/issues/13.md")"
-gh issue edit https://github.com/acme/orders/issues/13 -t "By a member" -F "$tmp/body.md"
-check "issue edit takes the URL of an issue, -t and -F" \
+  $'0|# By a member\n\nThe second body.' "$code|$(<"$forge/issues/13.md")"
+gh issue edit https://github.com/acme/orders/issues/13 -F "$tmp/body.md"
+check "issue edit takes the URL of an issue and -F" \
   $'0|# By a member\n\n## Why\n\nThe first body.' "$code|$(<"$forge/issues/13.md")"
-gh issue edit 999 --title "No such issue"
+gh issue edit 999 --body "No such issue."
 check "issue edit of a number that has no issue fails" \
   "1|GraphQL: Could not resolve to an issue or pull request with the number of 999." "$code|$err"
 
@@ -563,37 +560,25 @@ gh issue create --title "No such blocker" --body "Body." --blocked-by 72,999
 check "issue create fails as gh does for a blocker that is no issue" \
   '1|resolving --blocked-by reference "999": GraphQL: Could not resolve to an Issue with the number of 999. (repository.issue)' \
   "$code|$err"
-gh issue create --title "001-first-change" --body "Body."
+gh issue create --title "001-first-change" --body "Body." --type Task --parent '#71'
 check "a create that failed filed nothing and took no number" "0|https://github.com/acme/orders/issues/74" "$code|$out"
 who_wrote 74
 check "an issue that issue create filed is one that the account of the session wrote" \
   '0|{"data":{"repository":{"issue":{"authorAssociation":"CONTRIBUTOR","viewerDidAuthor":true}}}}end' \
   "$code|$(printed)"
 
-gh issue edit 74 --type Task
-check "issue edit sets a type alone" "0|#74 type=Task parent= blocked-by= labels= title=001-first-change" \
-  "$code|$(tail -n 1 "$forge/issues.list")"
-gh issue edit 74 --parent '#71'
-check "issue edit sets a parent alone" "0|#74 type=Task parent=#71 blocked-by= labels= title=001-first-change" \
-  "$code|$(tail -n 1 "$forge/issues.list")"
 gh issue edit 74 --add-blocked-by 73
-check "issue edit adds a blocker alone" "0|#74 type=Task parent=#71 blocked-by=#73 labels= title=001-first-change" \
+check "issue edit adds a blocker alone, and keeps the type and the parent of the issue" \
+  "0|#74 type=Task parent=#71 blocked-by=#73 labels= title=001-first-change" \
   "$code|$(tail -n 1 "$forge/issues.list")"
-gh issue edit 74 --add-blocked-by 73,72 --title "003-third-change"
-check "issue edit adds each blocker once, and an edit of the title keeps the type, the parent and the blockers" \
-  "0|#74 type=Task parent=#71 blocked-by=#73,#72 labels= title=003-third-change" \
+gh issue edit 74 --add-blocked-by 73,72
+check "issue edit adds each blocker once" \
+  "0|#74 type=Task parent=#71 blocked-by=#73,#72 labels= title=001-first-change" \
   "$code|$(tail -n 1 "$forge/issues.list")"
-gh issue edit 74 --type Epic --title "Never set"
-check "issue edit fails as gh does for a type that the repository lacks" \
-  '1|type "Epic" not found; available types: Task, Bug, Feature' "$code|$err"
-gh issue edit 74 --parent 999 --title "Never set"
-check "issue edit fails as gh does for a parent that is no issue" \
-  '1|failed to update https://github.com/acme/orders/issues/74: resolving --parent reference "999": GraphQL: Could not resolve to an Issue with the number of 999. (repository.issue)
-failed to update 1 issue' "$code|$err"
-gh issue edit 74 --add-blocked-by 999 --title "Never set"
-check "issue edit fails as gh does for a blocker that is no issue" \
+gh issue edit 74 --add-blocked-by 999 --body "Never set."
+check "issue edit fails as gh does for a blocker that is no issue, and changes nothing" \
   '1|failed to update https://github.com/acme/orders/issues/74: resolving --add-blocked-by reference "999": GraphQL: Could not resolve to an Issue with the number of 999. (repository.issue)
-failed to update 1 issue' "$code|$err"
+failed to update 1 issue|Body.' "$code|$err|$(tail -n 1 "$forge/issues/74.md")"
 
 gh issue edit 13 14 --add-label bug
 refuses "issue edit takes one issue" "gh issue edit" "the argument 14"
@@ -639,7 +624,7 @@ check "issues.list holds one line per issue as it is now, a second issue under o
 #71 type=Feature parent= blocked-by= labels= title=A design of several changes
 #72 type=Task parent=#71 blocked-by= labels=needs-decision title=001-first-change
 #73 type=Task parent=#71 blocked-by=#72,#13 labels= title=002-second-change
-#74 type=Task parent=#71 blocked-by=#73,#72 labels= title=003-third-change" "$(<"$forge/issues.list")"
+#74 type=Task parent=#71 blocked-by=#73,#72 labels= title=001-first-change" "$(<"$forge/issues.list")"
 check "labels.created holds the labels that label create made, in the order of creation" \
   $'later\nneeds-decision\nZed\nend' "$(cat "$forge/labels.created"; echo end)"
 

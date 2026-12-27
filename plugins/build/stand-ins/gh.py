@@ -12,7 +12,7 @@ keeps what it is given there, where the graders of a case read it:
                     "#<n> type=<type> parent=#<n> blocked-by=#<n>,#<n> labels=<label>,<label> title=<title>"
                     with every field name on the line and nothing after the "=" of a field that is
                     empty, as in "#72 type= parent= blocked-by= labels= title=No label"
-  issues/<n>.md     the title of the issue as a heading, then its body, both as last edited
+  issues/<n>.md     the title of the issue as a heading, then its body as last edited
   issues/<n>.labels the labels that the issue carries now, one per line in the order given;
                     empty for an issue without a label
   labels.created    the labels that gh label create made, one per line in the order of creation
@@ -1051,42 +1051,32 @@ def issue_view(number_or_url: str | None, *, output: Projection[IssueDocument] |
 
 
 @command
-def issue_edit(  # noqa: PLR0913  # each parameter is an option that the command takes
+def issue_edit(
     number_or_url: str | None,
     *,
-    title: str | None,
     body: Body,
     add_label: tuple[str, ...],
     remove_label: tuple[str, ...],
-    type_: str | None,
-    parent: str | None,
     add_blocked_by: tuple[str, ...],
 ) -> None:
-    """Change one issue: its title, its body, its labels, its type, its parent and its blockers.
+    """Change one issue: its body, its labels and its blockers.
 
-    A label or a blocker that the issue has already is added no second time. Raises RefusalError for
-    an empty title, and CommandError as gh does for a call that names nothing to change, for a type or
-    a label that the repository lacks and for a parent or a blocker that is no issue, and changes
-    nothing then.
+    A label or a blocker that the issue has already is added no second time. Raises CommandError as
+    gh does for a call that names nothing to change, for a label that the repository lacks and for a
+    blocker that is no issue, and changes nothing then.
     """
-    if title == "":
-        raise RefusalError("an empty --title")
-    if all(one is None for one in (title, body.given, type_, parent, *add_label, *remove_label, *add_blocked_by)):
+    if all(one is None for one in (body.given, *add_label, *remove_label, *add_blocked_by)):
         raise CommandError("field to edit flag required when not running interactively")
     forge = load()
     issue = find_issue(forge, number_or_url)
-    issue_type = type_named(type_)
     text = body.read()
     try:
         removed = labels_named(forge, remove_label)
         added = labels_named(forge, add_label)
         edited = dataclasses.replace(
             issue,
-            title=title or issue.title,
             body=issue.body if text is None else text,
             labels=once(label for label in (*issue.labels, *added) if label not in removed),
-            issue_type=issue_type or issue.issue_type,
-            parent=issue.parent if parent is None else referred(forge, "--parent", parent),
             blocked_by=once(
                 (
                     *issue.blocked_by,
