@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: sub-issue-is-built-with-the-term-from-its-parent
+context:
+  scaffold_script: seed-workspace.sh

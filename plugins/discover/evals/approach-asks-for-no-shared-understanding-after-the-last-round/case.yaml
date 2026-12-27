@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: approach-asks-for-no-shared-understanding-after-the-last-round
+context:
+  scaffold_script: seed-workspace.sh
+  history_file: history.jsonl

@@ -8,13 +8,22 @@ keeps what it is given there, where the graders of a case read it:
                     stands in for, as acme/orders
   created.log       one line per issue or pull request in the order of creation, either
                     "issue #<n> <title>" or "pull #<n> <head branch> <title>"
-  issues/<n>.md     the title of the issue as a heading, then its body
-  issues/<n>.labels the labels that the issue was created with, one per line in the order given;
+  issues.list       one line per issue in the order of creation, as the issue is now:
+                    "#<n> type=<type> parent=#<n> blocked-by=#<n>,#<n> labels=<label>,<label> title=<title>"
+                    with every field name on the line and nothing after the "=" of a field that is
+                    empty, as in "#72 type= parent= blocked-by= labels= title=No label"
+  issues/<n>.md     the title of the issue as a heading, then its body as last edited
+  issues/<n>.labels the labels that the issue carries now, one per line in the order given;
                     empty for an issue without a label
+  labels.created    the labels that gh label create made, one per line in the order of creation
   pulls/<head>.md   the body of the pull request from that branch, as it was last created or edited
   pulls/<head>.comments.md
                     its comments in order, each after a line "<!-- comment <n> -->"
-  state.json        all of it, which the next call reads back
+  state.json        all of it and the labels of the repository, which the next call reads back
+
+A seed may write state.json. Of an issue there it may leave out the labels, the type, the parent,
+the blockers and what the forge says of its author, and of the forge its labels and the created
+ones.
 """
 
 import collections.abc as ct
@@ -30,6 +39,13 @@ import typing as t
 
 FORGE: t.Final = pathlib.Path(__file__).resolve().parent.parent
 FIRST_NUMBER: t.Final = 71
+ISSUE_TYPES: t.Final = ("Task", "Bug", "Feature")
+COLOR_OF_A_LABEL_WITHOUT_ONE: t.Final = "ededed"
+WHO_WROTE_AN_ISSUE: t.Final = (
+    "query=query($owner:String!,$name:String!,$number:Int!)"
+    "{repository(owner:$owner,name:$name){issue(number:$number){authorAssociation viewerDidAuthor}}}"
+)
+IN_THE_REPOSITORY: t.Final = ("owner={owner}", "name={repo}")
 NOT_INTERACTIVE: t.Final = "must provide `--title` and `--body` (or `--fill`) when not running interactively"
 NO_COPY: t.Final = "It is no copy of gh and did nothing. It takes only these commands, each with what its line names:"
 SHORT: t.Final[ct.Mapping[str, str]] = {
@@ -78,6 +94,28 @@ class CommentDocument(t.TypedDict):
     body: str
 
 
+class IssueTypeName(t.TypedDict):
+    """The type of an issue as gh answers it."""
+
+    name: str
+
+
+class LinkedIssue(t.TypedDict):
+    """An issue that another issue names as its parent, its sub-issue or its blocker, as gh answers it."""
+
+    number: int
+    state: str
+    title: str
+    url: str
+
+
+class LinkedIssues(t.TypedDict):
+    """The issues on one side of a link, as gh answers them."""
+
+    nodes: list[LinkedIssue]
+    totalCount: int
+
+
 class IssueDocument(t.TypedDict):
     """The --json fields of an issue."""
 
@@ -88,6 +126,11 @@ class IssueDocument(t.TypedDict):
     state: str
     comments: list[CommentDocument]
     labels: list[LabelName]
+    issueType: IssueTypeName | None
+    parent: LinkedIssue | None
+    subIssues: LinkedIssues
+    blockedBy: LinkedIssues
+    blocking: LinkedIssues
 
 
 class PullDocument(t.TypedDict):
@@ -120,21 +163,47 @@ LABEL_THAT_THE_STAND_IN_ADDS: t.Final[LabelDocument] = {
     "description": 'Its "Not before" condition does not hold',
     "color": "BFD4F2",
 }
-LABELS_OF_A_SEEDED_REPOSITORY: t.Final[tuple[LabelDocument, ...]] = (
-    *LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY,
-    LABEL_THAT_THE_STAND_IN_ADDS,
-)
+DESCRIBED_LABELS: t.Final[ct.Mapping[str, LabelDocument]] = {
+    label["name"]: label for label in (*LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY, LABEL_THAT_THE_STAND_IN_ADDS)
+}
+LABELS_OF_A_SEEDED_REPOSITORY: t.Final = tuple(DESCRIBED_LABELS)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class Author:
+    """What the forge says of who wrote an issue, in the GraphQL fields authorAssociation and viewerDidAuthor."""
+
+    association: str
+    viewer_did_author: bool
+
+
+THE_SESSION: t.Final = Author("CONTRIBUTOR", viewer_did_author=True)
+WHAT_A_SEED_MAY_LEAVE_OUT_OF_AN_ISSUE: t.Final[ct.Mapping[str, object]] = {
+    "labels": [],
+    "type": None,
+    "parent": None,
+    "blockedBy": [],
+    "authorAssociation": THE_SESSION.association,
+    "viewerDidAuthor": THE_SESSION.viewer_did_author,
+}
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Issue:
-    """An issue, and what a write leaves of it in the forge directory."""
+    """An issue, and what a write leaves of it in the forge directory.
+
+    The parent and the blockers are the numbers of other issues.
+    """
 
     number: int
     title: str
     body: str
     labels: tuple[str, ...]
     comments: tuple[str, ...]
+    issue_type: str | None
+    parent: int | None
+    blocked_by: tuple[int, ...]
+    author: Author
     url_part: t.ClassVar[str] = "issues"
 
     def record(self) -> dict[str, object]:
@@ -146,11 +215,25 @@ class Issue:
             "labels": [*self.labels],
             "number": self.number,
             "comments": [*self.comments],
+            "type": self.issue_type,
+            "parent": self.parent,
+            "blockedBy": [*self.blocked_by],
+            "authorAssociation": self.author.association,
+            "viewerDidAuthor": self.author.viewer_did_author,
         }
 
     def created(self) -> str:
         """Return the line of the issue in created.log."""
         return f"issue #{self.number} {self.title}"
+
+    def listed(self) -> str:
+        """Return the line of the issue in issues.list."""
+        parent = "" if self.parent is None else f"#{self.parent}"
+        blockers = ",".join(f"#{number}" for number in self.blocked_by)
+        return (
+            f"#{self.number} type={self.issue_type or ''} parent={parent} blocked-by={blockers}"
+            f" labels={','.join(self.labels)} title={self.title}"
+        )
 
     def views(self) -> dict[str, str]:
         """Return the files of the issue that the graders read, by their paths in the forge directory."""
@@ -197,16 +280,44 @@ class Pull:
         }
 
 
+def label_document(name: str) -> LabelDocument:
+    """Return the --json fields of a label of the repository, of which the stand-in holds the name alone but for ten."""
+    return DESCRIBED_LABELS.get(name) or {"name": name, "description": "", "color": COLOR_OF_A_LABEL_WITHOUT_ONE}
+
+
 @dataclasses.dataclass(frozen=True, slots=True)
 class Forge:
-    """Every issue and pull request in the order of creation, and the number that the next one gets."""
+    """Every issue and pull request in the order of creation, the number of the next one, and the labels.
+
+    The labels are those of the repository, and an issue carries none that is not among them. The
+    created labels are those of them that gh label create made, in the order of creation.
+    """
 
     next_number: int
     items: tuple[Issue | Pull, ...]
+    labels: tuple[str, ...]
+    created_labels: tuple[str, ...]
 
     def issues(self) -> tuple[Issue, ...]:
         """Return the issues in the order of creation."""
         return tuple(item for item in self.items if isinstance(item, Issue))
+
+    def issue_numbered(self, number: str) -> Issue | None:
+        """Return the issue with a number, and None when no issue has it."""
+        return next((issue for issue in self.issues() if str(issue.number) == number), None)
+
+    def label_spelled(self, name: str) -> str | None:
+        """Return the label of the repository that a name spells in any case, and None when there is none.
+
+        gh matches the name of a label with strings.EqualFold and sends the forge the label that it
+        found (LabelsToIDs in api/queries_repo.go of gh 2.105.0), so an issue carries the label as the
+        repository spells it.
+        """
+        return next((label for label in self.labels if label.casefold() == name.casefold()), None)
+
+    def with_label(self, name: str) -> t.Self:
+        """Return the forge with the label last among those of the repository and among the created ones."""
+        return dataclasses.replace(self, labels=(*self.labels, name), created_labels=(*self.created_labels, name))
 
     def pulls(self) -> tuple[Pull, ...]:
         """Return the pull requests in the order of creation."""
@@ -239,14 +350,37 @@ def texts(value: object) -> tuple[str, ...]:
 
 
 def item_of(raw: object) -> Issue | Pull:
-    """Return one item of state.json as an issue or a pull request, an issue without labels as one with none.
+    """Return one item of state.json as an issue or a pull request.
 
+    An issue without one of WHAT_A_SEED_MAY_LEAVE_OUT_OF_AN_ISSUE is one with the value that stands there.
     Raises ValueError for anything else.
     """
     if is_object(raw):
-        match raw:
-            case {"kind": "issue", "number": int(number), "title": str(title), "body": str(body), "comments": comments}:
-                return Issue(number, title, body, texts(raw.get("labels", [])), texts(comments))
+        match {**WHAT_A_SEED_MAY_LEAVE_OUT_OF_AN_ISSUE, **raw}:
+            case {
+                "kind": "issue",
+                "number": int(number),
+                "title": str(title),
+                "body": str(body),
+                "comments": comments,
+                "labels": labels,
+                "type": str() | None as issue_type,
+                "parent": int() | None as parent,
+                "blockedBy": blocked_by,
+                "authorAssociation": str(association),
+                "viewerDidAuthor": bool(viewer_did_author),
+            }:
+                return Issue(
+                    number,
+                    title,
+                    body,
+                    texts(labels),
+                    texts(comments),
+                    issue_type,
+                    parent,
+                    tuple(int(text) for text in texts(blocked_by)),
+                    Author(association, viewer_did_author=viewer_did_author),
+                )
             case {
                 "kind": "pull",
                 "number": int(number),
@@ -265,16 +399,22 @@ def item_of(raw: object) -> Issue | Pull:
 def load() -> Forge:
     """Return what state.json holds, and a forge without an item when there is no such file yet.
 
-    Raises ValueError for a file that holds anything else.
+    A file without the labels of the repository is one of a seeded repository, and a label that an
+    issue of the file carries is one of the repository also where the file does not list it, since a
+    forge holds no issue with a label that its repository lacks. Raises ValueError for a file that
+    holds anything else.
     """
     path = FORGE / "state.json"
     if not path.exists():
-        return Forge(FIRST_NUMBER, ())
+        return Forge(FIRST_NUMBER, (), LABELS_OF_A_SEEDED_REPOSITORY, ())
     state = t.cast("object", json.loads(path.read_text()))
     if is_object(state):
         match state:
             case {"next": int(next_number), "items": items} if is_array(items):
-                return Forge(next_number, tuple(item_of(item) for item in items))
+                found = tuple(item_of(item) for item in items)
+                listed = texts(state.get("labels", [*LABELS_OF_A_SEEDED_REPOSITORY]))
+                carried = (label for item in found if isinstance(item, Issue) for label in item.labels)
+                return Forge(next_number, found, once((*listed, *carried)), texts(state.get("createdLabels", [])))
             case _:
                 pass
     raise ValueError(path)
@@ -286,11 +426,18 @@ def files_of(forge: Forge) -> dict[str, str]:
     state.json comes first and every other file follows from it, so the write after one that stopped
     halfway puts each file right.
     """
-    records = [item.record() for item in forge.items]
-    files = {"state.json": json.dumps({"next": forge.next_number, "items": records}, indent=2)}
+    state = {
+        "next": forge.next_number,
+        "labels": [*forge.labels],
+        "createdLabels": [*forge.created_labels],
+        "items": [item.record() for item in forge.items],
+    }
+    files = {"state.json": json.dumps(state, indent=2)}
     for item in forge.items:
         files.update(item.views())
     files["created.log"] = "".join(f"{item.created()}\n" for item in forge.items)
+    files["issues.list"] = "".join(f"{issue.listed()}\n" for issue in forge.issues())
+    files["labels.created"] = "".join(f"{label}\n" for label in forge.created_labels)
     return files
 
 
@@ -344,10 +491,10 @@ def number_in(selector: str) -> str:
 def find_issue(forge: Forge, number_or_url: str | None) -> Issue:
     """Return the issue that a number, #<number> or a URL selects. Raises CommandError when there is none."""
     number = number_in(named_or_current(number_or_url))
-    for issue in forge.issues():
-        if str(issue.number) == number:
-            return issue
-    raise CommandError(f"GraphQL: Could not resolve to an issue or pull request with the number of {number}.")
+    issue = forge.issue_numbered(number)
+    if issue is None:
+        raise CommandError(f"GraphQL: Could not resolve to an issue or pull request with the number of {number}.")
+    return issue
 
 
 def find_pull(forge: Forge, number_url_or_branch: str | None) -> Pull:
@@ -362,8 +509,62 @@ def find_pull(forge: Forge, number_url_or_branch: str | None) -> Pull:
     raise CommandError(f'no pull requests found for branch "{wanted}"')
 
 
-def issue_document(issue: Issue) -> IssueDocument:
-    """Return every --json field of an issue."""
+def separated(values: ct.Iterable[str]) -> tuple[str, ...]:
+    """Return every value that an option gave, each of its values split on commas as gh splits it."""
+    return tuple(name for value in values for name in value.split(","))
+
+
+def referred(forge: Forge, option: str, reference: str) -> int:
+    """Return the number of the issue that a value of an option names by a number, #<number> or a URL.
+
+    Raises CommandError as gh does when there is none.
+    """
+    number = number_in(reference)
+    issue = forge.issue_numbered(number)
+    if issue is None:
+        not_found = f"GraphQL: Could not resolve to an Issue with the number of {number}. (repository.issue)"
+        raise CommandError(f'resolving {option} reference "{reference}": {not_found}')
+    return issue.number
+
+
+def type_named(name: str | None) -> str | None:
+    """Return the issue type that a call names, and None when it names none.
+
+    Raises CommandError as gh does for a name that is no type of the repository.
+    """
+    if name is None or name in ISSUE_TYPES:
+        return name
+    raise CommandError(f'type "{name}" not found; available types: {", ".join(ISSUE_TYPES)}')
+
+
+def labels_named(forge: Forge, values: ct.Iterable[str]) -> tuple[str, ...]:
+    """Return the labels that the values of an option name, each as the repository spells it.
+
+    Raises CommandError as gh does for a name that is no label of the repository.
+    """
+    found: list[str] = []
+    for name in separated(values):
+        label = forge.label_spelled(name)
+        if label is None:
+            raise CommandError(f"'{name}' not found")
+        found.append(label)
+    return tuple(found)
+
+
+def linked(issue: Issue) -> LinkedIssue:
+    """Return an issue as gh answers it on a link of another issue."""
+    return {"number": issue.number, "state": "OPEN", "title": issue.title, "url": url_of(issue)}
+
+
+def all_linked(issues: ct.Iterable[Issue]) -> LinkedIssues:
+    """Return the issues on one side of a link as gh answers them."""
+    nodes = [linked(issue) for issue in issues]
+    return {"nodes": nodes, "totalCount": len(nodes)}
+
+
+def issue_document(forge: Forge, issue: Issue) -> IssueDocument:
+    """Return every --json field of an issue, its links as the issues of the forge make them."""
+    others = forge.issues()
     return {
         "number": issue.number,
         "title": issue.title,
@@ -372,6 +573,11 @@ def issue_document(issue: Issue) -> IssueDocument:
         "state": "OPEN",
         "comments": [{"body": comment} for comment in issue.comments],
         "labels": [{"name": label} for label in issue.labels],
+        "issueType": None if issue.issue_type is None else {"name": issue.issue_type},
+        "parent": next((linked(other) for other in others if other.number == issue.parent), None),
+        "subIssues": all_linked(other for other in others if other.parent == issue.number),
+        "blockedBy": all_linked(other for other in others if other.number in issue.blocked_by),
+        "blocking": all_linked(other for other in others if issue.number in other.blocked_by),
     }
 
 
@@ -390,9 +596,48 @@ def pull_document(pull: Pull) -> PullDocument:
     }
 
 
-def print_plainly(item: Issue | Pull) -> None:
+def print_plainly(lines: ct.Mapping[str, str], body: str) -> None:
     """Print an issue or a pull request as gh view does without --json when its output is no terminal."""
-    print(f"title:\t{item.title}\nstate:\tOPEN\nnumber:\t{item.number}\nurl:\t{url_of(item)}\n--\n{item.body}")
+    print("".join(f"{name}:\t{value}\n" for name, value in lines.items()) + f"--\n{body}")
+
+
+def print_issue(document: IssueDocument) -> None:
+    """Print an issue with the lines of gh issue view for what the stand-in holds of it, and its URL."""
+    name = repository()
+
+    def references(issues: ct.Iterable[LinkedIssue]) -> str:
+        return ", ".join(f"{name}#{issue['number']}" for issue in issues)
+
+    issue_type, parent = document["issueType"], document["parent"]
+    lines = {
+        "title": document["title"],
+        "state": document["state"],
+        "labels": ", ".join(sorted((label["name"] for label in document["labels"]), key=str.lower)),
+        "comments": str(len(document["comments"])),
+        "issue-type": "" if issue_type is None else issue_type["name"],
+        "parent": references(() if parent is None else (parent,)),
+        "sub-issues": references(document["subIssues"]["nodes"]),
+        "blocked-by": references(document["blockedBy"]["nodes"]),
+        "blocking": references(document["blocking"]["nodes"]),
+        "number": str(document["number"]),
+        "url": document["url"],
+    }
+    print_plainly(lines, document["body"])
+
+
+def print_pull(pull: Pull) -> None:
+    """Print a pull request with the lines of gh pr view that the stand-in holds."""
+    print_plainly({"title": pull.title, "state": "OPEN", "number": str(pull.number), "url": url_of(pull)}, pull.body)
+
+
+def once[T](values: ct.Iterable[T]) -> tuple[T, ...]:
+    """Return the values in their order, each at its first place only."""
+    return tuple(dict.fromkeys(values))
+
+
+def print_compactly(document: object) -> None:
+    """Print a document as the forge sends it, without a space and without a line end."""
+    _ = sys.stdout.write(json.dumps(document, separators=(",", ":")))
 
 
 def print_json(document: object, jq: str | None) -> None:
@@ -484,8 +729,8 @@ class Parameter:
 
 
 def dashed(name: str) -> str:
-    """Return the name of a parameter as a command line spells it."""
-    return name.replace("_", "-")
+    """Return the name of a parameter as a command line spells it, type_ as type since type is a name of Python."""
+    return name.rstrip("_").replace("_", "-")
 
 
 def shown(option: str) -> str:
@@ -691,22 +936,93 @@ def repo_view(*, output: Projection[RepositoryDocument] | None) -> None:
 
 
 @command
-def label_list(*, output: Projection[LabelDocument] | None) -> None:
-    """Print the labels of the repository, as gh label list does when its output is no terminal."""
-    if output is None:
-        for label in LABELS_OF_A_SEEDED_REPOSITORY:
-            print(f"{label['name']}\t{label['description']}\t#{label['color']}")
-    else:
-        output.show_each(LABELS_OF_A_SEEDED_REPOSITORY)
+def api_graphql(*, raw_field: tuple[str, ...], field: tuple[str, ...]) -> None:
+    """Answer the query WHO_WROTE_AN_ISSUE for the number of an issue, as the forge answers it.
+
+    The call is taken in one spelling. Raises RefusalError for any other, and CommandError after the
+    answer of the forge for a number that no issue has.
+    """
+    number = field[-1].removeprefix("number=") if field else ""
+    one_spelling = ((WHO_WROTE_AN_ISSUE,), (*IN_THE_REPOSITORY, f"number={number}"))
+    if (raw_field, field) != one_spelling or not number.isdecimal():
+        fields = " ".join(f"--field '{one}'" for one in IN_THE_REPOSITORY)
+        spelling = f"gh api graphql --raw-field '{WHO_WROTE_AN_ISSUE}' {fields} --field number=<number>"
+        raise RefusalError(f"a call but this one, for the number of an issue: {spelling}")
+    issue = load().issue_numbered(number)
+    if issue is None:
+        message = f"Could not resolve to an Issue with the number of {number}."
+        error = {
+            "type": "NOT_FOUND",
+            "path": ["repository", "issue"],
+            "locations": [{"line": 1, "column": 86}],
+            "message": message,
+        }
+        print_compactly({"data": {"repository": {"issue": None}}, "errors": [error]})
+        raise CommandError(f"gh: {message}")
+    author = {"authorAssociation": issue.author.association, "viewerDidAuthor": issue.author.viewer_did_author}
+    print_compactly({"data": {"repository": {"issue": author}}})
 
 
 @command
-def issue_create(*, title: str | None, body: Body, label: tuple[str, ...]) -> None:
-    """File an issue with every label that the call gave, each --label split on commas as gh splits it."""
+def label_list(*, output: Projection[LabelDocument] | None) -> None:
+    """Print the labels of the repository, as gh label list does when its output is no terminal."""
+    labels = [label_document(name) for name in load().labels]
+    if output is None:
+        for label in labels:
+            print(f"{label['name']}\t{label['description']}\t#{label['color']}")
+    else:
+        output.show_each(labels)
+
+
+@command
+def label_create(name: str | None) -> None:
+    """Give the repository a label by its name alone, and print nothing, as gh does when its output is no terminal.
+
+    Raises CommandError as gh does for a call without a name and for a label that the repository has.
+    """
+    if name is None:
+        raise CommandError("cannot create label: name argument required")
+    forge = load()
+    if forge.label_spelled(name) is not None:
+        raise CommandError(
+            f'label with name "{name}" already exists; use `--force` to update its color and description'
+        )
+    save(forge.with_label(name))
+
+
+@command
+def issue_create(  # noqa: PLR0913  # each parameter is an option that the command takes
+    *,
+    title: str | None,
+    body: Body,
+    label: tuple[str, ...],
+    type_: str | None,
+    parent: str | None,
+    blocked_by: tuple[str, ...],
+) -> None:
+    """File an issue, as one that the account of the session wrote.
+
+    It gets the labels, the type, the parent and the blockers that the call names. Raises CommandError
+    as gh does for a label or a type that the repository lacks and for a parent or a blocker that is
+    no issue, and files nothing then.
+    """
     heading, text = title_and_text(title, body)
     forge = load()
-    labels = tuple(name for value in label for name in value.split(","))
-    issue = Issue(forge.next_number, heading, text, labels, comments=())
+    try:
+        labels = labels_named(forge, label)
+    except CommandError as failure:
+        raise CommandError(f"could not add label: {failure}") from failure
+    issue = Issue(
+        forge.next_number,
+        heading,
+        text,
+        labels,
+        comments=(),
+        issue_type=type_named(type_),
+        parent=None if parent is None else referred(forge, "--parent", parent),
+        blocked_by=once(referred(forge, "--blocked-by", blocker) for blocker in separated(blocked_by)),
+        author=THE_SESSION,
+    )
     save(forge.with_new(issue))
     print(url_of(issue))
 
@@ -714,22 +1030,64 @@ def issue_create(*, title: str | None, body: Body, label: tuple[str, ...]) -> No
 @command
 def issue_list(*, output: Projection[IssueDocument] | None) -> None:
     """List the issues."""
-    issues = load().issues()
+    forge = load()
+    issues = forge.issues()
     if output is None:
         for issue in issues:
             print(f"{issue.number}\t{issue.title}\t\tOPEN")
     else:
-        output.show_each(issue_document(issue) for issue in issues)
+        output.show_each(issue_document(forge, issue) for issue in issues)
 
 
 @command
 def issue_view(number_or_url: str | None, *, output: Projection[IssueDocument] | None) -> None:
     """Show one issue."""
-    issue = find_issue(load(), number_or_url)
+    forge = load()
+    document = issue_document(forge, find_issue(forge, number_or_url))
     if output is None:
-        print_plainly(issue)
+        print_issue(document)
     else:
-        output.show(issue_document(issue))
+        output.show(document)
+
+
+@command
+def issue_edit(
+    number_or_url: str | None,
+    *,
+    body: Body,
+    add_label: tuple[str, ...],
+    remove_label: tuple[str, ...],
+    add_blocked_by: tuple[str, ...],
+) -> None:
+    """Change one issue: its body, its labels and its blockers.
+
+    A label or a blocker that the issue has already is added no second time. Raises CommandError as
+    gh does for a call that names nothing to change, for a label that the repository lacks and for a
+    blocker that is no issue, and changes nothing then.
+    """
+    if all(one is None for one in (body.given, *add_label, *remove_label, *add_blocked_by)):
+        raise CommandError("field to edit flag required when not running interactively")
+    forge = load()
+    issue = find_issue(forge, number_or_url)
+    text = body.read()
+    try:
+        removed = labels_named(forge, remove_label)
+        added = labels_named(forge, add_label)
+        edited = dataclasses.replace(
+            issue,
+            body=issue.body if text is None else text,
+            labels=once(label for label in (*issue.labels, *added) if label not in removed),
+            blocked_by=once(
+                (
+                    *issue.blocked_by,
+                    *(referred(forge, "--add-blocked-by", blocker) for blocker in separated(add_blocked_by)),
+                )
+            ),
+        )
+    except CommandError as failure:
+        raise CommandError(f"failed to update {url_of(issue)}: {failure}\nfailed to update 1 issue") from failure
+    save(forge.with_changed(issue, edited))
+    print(url_of(edited))
 
 
 @command
@@ -774,7 +1132,7 @@ def pr_view(number_url_or_branch: str | None, *, output: Projection[PullDocument
     """Show one pull request, that of the current branch when the call names none."""
     pull = find_pull(load(), number_url_or_branch)
     if output is None:
-        print_plainly(pull)
+        print_pull(pull)
     else:
         output.show(pull_document(pull))
 

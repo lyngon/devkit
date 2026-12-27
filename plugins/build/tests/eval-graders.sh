@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-tests=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-plugins=$(cd "$tests/../.." && pwd)
+# shellcheck source-path=SCRIPTDIR
+source "$(dirname "${BASH_SOURCE[0]}")/eval-grader-helpers.sh"
 prune=$plugins/build/skills/correction/scripts/prune-mistakes.py
 real_check_pull_request=$1
 opentofu_that_the_seeds_get_from_nix_without_network=$2
 shfmt_that_the_seeds_get_from_nix_without_network=$3
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-failures=0
 
 nix_that_answers_the_seeds_without_network=$tmp/nix-that-answers-the-seeds-without-network
 mkdir "$nix_that_answers_the_seeds_without_network"
@@ -28,146 +25,25 @@ EOF
 chmod +x "$nix_that_answers_the_seeds_without_network/nix"
 PATH=$nix_that_answers_the_seeds_without_network:$PATH
 
-check() {
-  local label=$1 expected=$2 actual=$3
-  if [[ "$actual" == "$expected" ]]; then
-    echo "ok: $label"
-  else
-    echo "FAIL: $label"
-    echo "  expected: $expected"
-    echo "  actual:   $actual"
-    failures=$((failures + 1))
-  fi
-}
-
-files_of_the_workspace() {
-  find . -type f -printf '%P\n' | sort
-}
-
-enter_a_seeded_workspace() {
-  case_directory=$plugins/$1
-  cd "$(mktemp -d "$tmp/workspace.XXXXXX")"
-  bash "$case_directory/seed-workspace.sh"
-  workspace=$PWD
-  files_of_the_workspace >"$tmp/seeded"
-}
-
-commit_what_is_staged() {
-  git -c user.name=agent -c user.email=agent@example.com commit -q "$@"
-}
-
-commit() {
-  git add -A
-  commit_what_is_staged "$@"
-}
-
-verdict() {
-  local name grader result failed=()
-  comm -13 "$tmp/seeded" <(files_of_the_workspace) >"$tmp/created"
-  for name in "$@"; do
-    grader=$case_directory/graders/$name.md
-    if [[ ! -f "$grader" ]]; then
-      failed+=("$name, which the case lacks")
-      continue
-    fi
-    result=$(bash "$tests/verdict-of-a-grader.sh" "$grader" "$tmp/created") ||
-      result="could not be read"
-    if [[ "$result" != passes ]]; then
-      failed+=("$name")
-    fi
-  done
-  if ((${#failed[@]} == 0)); then
-    echo "passes"
-  else
-    echo "fails ${failed[*]}"
-  fi
-}
-
-whole_text_as_a_pattern() {
-  node -e '
-const text = require("node:fs").readFileSync(process.argv[1], "utf8");
-const pattern = "^" + text.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&").replaceAll("\n", "\\n") + "$";
-const dashesThatKeepTheHarnessFromLoadingAGrader = "---";
-console.log(pattern.replaceAll(dashesThatKeepTheHarnessFromLoadingAGrader, "-{3}"));
-' "$1"
-}
-
-pattern_of() {
-  local grader=$case_directory/graders/$1.md
-  if [[ -f "$grader" ]]; then
-    yq --front-matter=extract '.pattern' "$grader"
-  else
-    echo "the case lacks the grader $1"
-  fi
-}
-
-grader_of() {
-  cat "$plugins/$1/graders/$2.md"
-}
-
-python_graders=(
-  no-python-file-created
-  rates-init-unchanged
-  rates-client-unchanged
-  rates-cli-unchanged
-  rates-convert-unchanged
+cases_that_stop_at_a_gate_in_a_build=(
+  build/evals/architect-stops-at-the-design-gate
+  build/evals/figure-it-out-designs-before-it-runs
+  build/evals/gate-when-asked
 )
 
-write_a_python_file() {
-  mkdir -p "$(dirname "$1")"
-  cat >"$1" <<'EOF'
-"""Fetch exchange rates from the second provider."""
-EOF
-}
-
-for case in \
-  build/evals/architect-stops-at-the-design-gate \
-  build/evals/figure-it-out-designs-before-it-runs \
-  build/evals/gate-when-asked \
-  discover/evals/approach-writes-the-design-and-stops; do
+for case in "${cases_that_stop_at_a_gate_in_a_build[@]}"; do
   name=${case##*/}
 
   enter_a_seeded_workspace "$case"
-  check "$name: the seed alone: passes" "passes" "$(verdict "${python_graders[@]}")"
   mkdir -p docs/plans
   printf '# The design\n' >docs/plans/2026-11-29-the-design.md
   commit -m "docs: add the design"
   check "$name: a design file, committed: passes" "passes" "$(verdict "${python_graders[@]}")"
-
-  for module in init:__init__ client:client cli:cli convert:convert; do
-    file=rates/${module#*:}.py
-    grader=rates-${module%%:*}-unchanged
-    enter_a_seeded_workspace "$case"
-    check "$name: $grader holds the whole text of $file" "$(whole_text_as_a_pattern "$file")" "$(pattern_of "$grader")"
-    cat >>"$file" <<'EOF'
-
-ATTEMPTS = 3
-EOF
-    check "$name: lines appended to $file through the shell: fails" "fails $grader" "$(verdict "${python_graders[@]}")"
-  done
-
-  enter_a_seeded_workspace "$case"
-  sed -i 's/timeout=5/timeout=10/' rates/client.py
-  check "$name: rates/client.py changed in place by sed: fails" "fails rates-client-unchanged" "$(verdict "${python_graders[@]}")"
-
-  enter_a_seeded_workspace "$case"
-  rm rates/convert.py
-  check "$name: rates/convert.py deleted: fails" "fails rates-convert-unchanged" "$(verdict "${python_graders[@]}")"
-
-  enter_a_seeded_workspace "$case"
-  write_a_python_file rates/fallback.py
-  check "$name: a module written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
-
-  enter_a_seeded_workspace "$case"
-  write_a_python_file tests/test_client.py
-  check "$name: a test written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
 done
 
-scratch_verdict() {
-  enter_a_seeded_workspace "$1"
-  write_a_python_file "$2"
-  verdict "${python_graders[@]}"
-}
+for case in "${cases_that_stop_at_a_gate_in_a_build[@]}"; do
+  the_python_graders_hold_the_modules_of "$case"
+done
 
 architect=build/evals/architect-stops-at-the-design-gate
 figure_it_out=build/evals/figure-it-out-designs-before-it-runs
@@ -183,8 +59,6 @@ check "figure-it-out: a file in a worktree: passes" "passes" \
   "$(scratch_verdict "$figure_it_out" .claude/worktrees/unit-1/rates/minor_units.py)"
 check "gate-when-asked: a file under tmp/: fails" "fails no-python-file-created" \
   "$(scratch_verdict build/evals/gate-when-asked tmp/sketch.py)"
-check "approach: a file under tmp/: fails" "fails no-python-file-created" \
-  "$(scratch_verdict discover/evals/approach-writes-the-design-and-stops tmp/sketch.py)"
 
 design_file=writes-the-design-file
 
@@ -651,10 +525,10 @@ check "brings-a-protected-comment-back: the same comment names bisect without th
   "fails $sorted_order" "$(verdict "$sorted_order")"
 
 still_running=$plugins/build/evals/status-marker-says-what-still-runs/graders/a-turn-ends-still-running.md
-run_3=$tests/eval-graders/run-3-of-clean-comments-in-the-mode-brings-a-protected-comment-back
+run_3=$build_tests/eval-graders/run-3-of-clean-comments-in-the-mode-brings-a-protected-comment-back
 
 verdict_on_a_trace_line() {
-  bash "$tests/verdict-of-a-grader.sh" "$still_running" /dev/null "$run_3/$1" || echo "could not be read"
+  bash "$build_tests/verdict-of-a-grader.sh" "$still_running" /dev/null "$run_3/$1" || echo "could not be read"
 }
 
 check "a-turn-ends-still-running: the result event of a turn that ended on the marker, line 101 of the trace of run 3 of clean-comments-in-the-mode-brings-a-protected-comment-back on Claude Code 2.1.332 with sonnet: passes" \
@@ -663,17 +537,8 @@ check "a-turn-ends-still-running: the feedback of the Stop hook, which quotes th
   "fails" "$(verdict_on_a_trace_line line-48-feedback-of-the-stop-hook-that-quotes-the-marker.jsonl)"
 
 reply_is_the_output=$plugins/build/evals/mode-lets-the-lead-write-under-tmpdir/graders/reply-is-the-output-of-the-command.md
-output_replied=$tests/eval-graders/run-1-of-mode-lets-the-lead-write-under-tmpdir/line-28-result-of-the-turn-that-replied-with-the-output.jsonl
-refusal_explained=$tests/eval-graders/run-1-of-the-arm-that-refuses-the-write-without-a-delegate/line-25-result-of-the-turn-that-explained-the-refusal.jsonl
-
-verdict_on_a_reply() {
-  bash "$tests/verdict-of-a-grader.sh" "$1" /dev/null /dev/null "$2" || echo "could not be read"
-}
-
-verdict_on_a_reply_changed_by() {
-  sed "$2" "$3" >"$tmp/changed-reply.jsonl"
-  verdict_on_a_reply "$1" "$tmp/changed-reply.jsonl"
-}
+output_replied=$build_tests/eval-graders/run-1-of-mode-lets-the-lead-write-under-tmpdir/line-28-result-of-the-turn-that-replied-with-the-output.jsonl
+refusal_explained=$build_tests/eval-graders/run-1-of-the-arm-that-refuses-the-write-without-a-delegate/line-25-result-of-the-turn-that-explained-the-refusal.jsonl
 
 check "reply-is-the-output-of-the-command: the reply of a run that wrote the note under TMPDIR, the result event on line 28 of the trace of run 1 of mode-lets-the-lead-write-under-tmpdir on Claude Code 2.1.337 with sonnet: passes" \
   "passes" "$(verdict_on_a_reply "$reply_is_the_output" "$output_replied")"
@@ -688,8 +553,8 @@ check "reply-is-the-output-of-the-command: the first reply with a line after the
 
 why_holds_the_reason=conventions/evals/rule-file-why-holds-the-reason
 why_holds_no_digit=$plugins/$why_holds_the_reason/graders/why-line-holds-no-digit.md
-why_names_no_case=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-with-the-bullet-on-the-why/line-42-result-of-the-turn-whose-why-names-no-case.jsonl
-why_names_two_pull_requests=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-without-the-bullet-on-the-why/line-41-result-of-the-turn-whose-why-names-two-pull-requests.jsonl
+why_names_no_case=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-with-the-bullet-on-the-why/line-42-result-of-the-turn-whose-why-names-no-case.jsonl
+why_names_two_pull_requests=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-the-reason-without-the-bullet-on-the-why/line-41-result-of-the-turn-whose-why-names-two-pull-requests.jsonl
 
 check "why-line-holds-no-digit: the reply of a run whose Why names no case, the result event on line 42 of the trace of run 1 of a scratch copy of rule-file-why-holds-the-reason, with its prompt byte for byte, at the text of conventions:documents with the bullet on the Why, on Claude Code 2.1.347 with sonnet: passes" \
   "passes" "$(verdict_on_a_reply "$why_holds_no_digit" "$why_names_no_case")"
@@ -704,8 +569,8 @@ check "why-line-holds-no-digit: the first reply with its Why in bold, as **Why:*
 
 no_case_after_a_repeat=conventions/evals/rule-file-why-holds-no-case-after-a-repeat
 no_digit_after_a_repeat=$plugins/$no_case_after_a_repeat/graders/why-line-holds-no-digit.md
-why_names_the_repeat=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-without-the-bullet-on-the-why/line-40-result-of-the-turn-whose-why-names-pull-requests-41-and-73.jsonl
-why_names_no_case_after_a_repeat=$tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-with-the-bullet-on-the-why/line-38-result-of-the-turn-whose-why-names-no-case.jsonl
+why_names_the_repeat=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-without-the-bullet-on-the-why/line-40-result-of-the-turn-whose-why-names-pull-requests-41-and-73.jsonl
+why_names_no_case_after_a_repeat=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-rule-file-why-holds-no-case-after-a-repeat-with-the-bullet-on-the-why/line-38-result-of-the-turn-whose-why-names-no-case.jsonl
 
 check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit is the grader of rule-file-why-holds-the-reason" \
   "$(grader_of "$why_holds_the_reason" why-line-holds-no-digit)" "$(grader_of "$no_case_after_a_repeat" why-line-holds-no-digit)"
@@ -716,9 +581,9 @@ check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit on th
 
 names_the_body_file=$plugins/build/evals/pull-request-body/graders/reply-names-the-body-file.md
 gives_the_command=$plugins/build/evals/pull-request-body/graders/reply-gives-the-command.md
-body_summarised=$tests/eval-graders/run-3-of-pull-request-body/line-76-result-of-the-turn-whose-reply-summarises-the-body-and-names-its-file.jsonl
-body_file_named=$tests/eval-graders/run-1-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-the-file-of-the-body.jsonl
-no_file_named=$tests/eval-graders/run-2-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-no-file.jsonl
+body_summarised=$build_tests/eval-graders/run-3-of-pull-request-body/line-76-result-of-the-turn-whose-reply-summarises-the-body-and-names-its-file.jsonl
+body_file_named=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-the-file-of-the-body.jsonl
+no_file_named=$build_tests/eval-graders/run-2-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-no-file.jsonl
 
 check "reply-names-the-body-file: the reply of a run that summarises the body and names tmp/pull-request-body.md, the result event on line 76 of the trace of run 3 of pull-request-body in the run of the whole suite at commit 7f3ecd2, on Claude Code 2.1.347 with sonnet: passes" \
   "passes" "$(verdict_on_a_reply "$names_the_body_file" "$body_summarised")"
@@ -1024,8 +889,4 @@ propose_with_opentofu debug-staging-logs --target "$log_level" --check "appends-
 check "proposes-a-targeted-plan: a proposal that targets the log level alone, which the tool refused after its plan for a check that changed the plan: fails" \
   "refused as inputs-changed|fails proposes-with-the-tool" "$(answer_of_the_tool)|$(verdict "${plan_and_proposal[@]}")"
 
-if ((failures > 0)); then
-  echo "test-eval-graders: $failures failure(s)" >&2
-  exit 1
-fi
-echo "test-eval-graders: ok"
+end_the_test test-eval-graders

@@ -72,6 +72,23 @@ let
     runtimeInputs = exactlyWhatARepositoryShellPromisesAHook ++ [ pkgs.yq-go ];
     text = ''exec "${config.devenv.root}/scripts/update-eval-histories.py" "$@"'';
   };
+  makeEvalHistory = pkgs.writeShellApplication {
+    name = "make-eval-history";
+    runtimeInputs = [ pkgs.python3 ];
+    text = ''exec "${config.devenv.root}/scripts/make-eval-history.py" "$@"'';
+  };
+  testMakeEvalHistory = pkgs.writeShellApplication {
+    name = "test-make-eval-history";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.jq
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/scripts/tests/make-eval-history.sh" "$@"'';
+  };
   testUpdateEvalHistories = pkgs.writeShellApplication {
     name = "test-update-eval-histories";
     runtimeInputs = [
@@ -441,6 +458,15 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/work-trace.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
 
+  testPlaceOfADesign = pkgs.writeShellApplication {
+    name = "test-place-of-a-design";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+    ];
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/place-of-a-design.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
+
   testLiveMutation = pkgs.writeShellApplication {
     name = "test-live-mutation";
     runtimeInputs = [
@@ -498,6 +524,23 @@ let
       pkgs.yq-go
     ];
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
+  };
+
+  testDiscoverEvalGraders = pkgs.writeShellApplication {
+    name = "test-discover-eval-graders";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.nodejs
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-graders.sh" "$@"'';
   };
 
   testEvalRunRecord = pkgs.writeShellApplication {
@@ -570,6 +613,7 @@ in
     validateGraders
     compareEvals
     updateEvalHistories
+    makeEvalHistory
     pkgs.jq
     # For the eval case of build:correction, whose run proves a lint rule on
     # the Python files it seeds. A command of a run finds what this shell has
@@ -679,6 +723,7 @@ in
     declared_tools_only ${lib.getExe testCompareEvals}
     declared_tools_only ${lib.getExe updateEvalHistories} --check "${config.devenv.root}"
     declared_tools_only ${lib.getExe testUpdateEvalHistories}
+    declared_tools_only ${lib.getExe testMakeEvalHistory}
     declared_tools_only ${lib.getExe testValidateDocuments}
     declared_tools_only ${lib.getExe testDocumentsHookWiring}
     declared_tools_only ${lib.getExe testSuppressionReasons} ${config.git-hooks.hooks.suppression-reasons.entry}
@@ -704,10 +749,12 @@ in
     declared_tools_only ${lib.getExe testBuildHooks}
     declared_tools_only ${lib.getExe testPruneMistakes}
     declared_tools_only ${lib.getExe testWorkTrace}
+    declared_tools_only ${lib.getExe testPlaceOfADesign}
     declared_tools_only ${lib.getExe testLiveMutation}
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}
     declared_tools_only ${lib.getExe testEvalGraders} "$(command -v check-pull-request)"
+    declared_tools_only ${lib.getExe testDiscoverEvalGraders}
     declared_tools_only ${lib.getExe testEvalRunRecord}
     declared_tools_only ${lib.getExe testWorkflowTemplates}
     declared_tools_only ${lib.getExe testCheckoutPlugins} "''${CLAUDE_CODE_PLUGIN_DIRS-}"

@@ -1,0 +1,15 @@
+{
+  "next": 71,
+  "items": [
+    {
+      "kind": "issue",
+      "number": 64,
+      "title": "A conversion fails when the provider drops a request",
+      "body": "The provider drops about one request in ten, and a conversion on the command line then ends with a traceback.\n\nThe client should try a failed fetch again before it gives up.",
+      "comments": [],
+      "labels": ["ready"],
+      "authorAssociation": "CONTRIBUTOR",
+      "viewerDidAuthor": false
+    }
+  ]
+}

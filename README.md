@@ -47,7 +47,7 @@ What this repository is for, for whom, and what done means is in [INTENT.md](INT
 │       └── <upstream>.md   provenance record for everything vendored from one upstream
 ├── shared/                 shared documents and upstream licenses, symlinked into the plugins that use them
 ├── devenv/                 the shared devenv module every Lyngon repository imports
-├── scripts/                validation and generation run by git hooks and CI, and the eval comparison
+├── scripts/                validation and generation run by git hooks and CI, and the programs for evals
 ├── .claude/
 │   ├── CLAUDE.md           imports INTENT.md into every agent session
 │   └── rules/              this repository's principles, one per file, loaded by path
@@ -68,7 +68,7 @@ Generated from the marketplace manifest by `scripts/render-plugin-list.sh`; do n
 | --- | --- | --- |
 | `all` | bundle of `repo`, `discover`, `build`, `writing`, `conventions`, `principles` | Every plugin a Lyngon repository uses, installed with one command. A bundle: it has no skills of its own. |
 | `repo` | `/repo:add-package`, `/repo:init` | Set up or adopt a repository to Lyngon conventions (interview, INTENT.md, the agent file, README, CONCEPTS.md, decision records, devenv, git hooks) and create packages in the kind-first layout. |
-| `discover` | `/discover:approach`, `/discover:brainstorm`, `/discover:domain-model`, `/discover:explanation`, `/discover:how`, `/discover:interview`, `/discover:why` | Discovery before building: toss ideas around without writing anything, settle a design with the owner in a relentless interview that writes CONCEPTS.md terms and decision records as they crystallise and ends at the owner's approval, find out how code works and why it is the way it is, or have both explained plainly. |
+| `discover` | `/discover:approach`, `/discover:brainstorm`, `/discover:domain-model`, `/discover:explanation`, `/discover:how`, `/discover:interview`, `/discover:why` | Discovery before building: toss ideas around without writing anything, settle a design with the owner in a relentless interview that files the design as an issue and ends at the owner's approval, find out how code works and why it is the way it is, or have both explained plainly. |
 | `build` | `/build:architect`, `/build:arena`, `/build:auto`, `/build:benchmark`, `/build:clean-comments`, `/build:correction`, `/build:figure-it-out`, `/build:live-mutation`, `/build:pull-request`, `/build:review`, `/build:tdd`, `/build:work-trace` | How a change is built and handed over: the standing instructions in every session, a mode the operator switches on for one task with playbooks and a delegate that writes the code, bugs fixed test first, and the pull request as the one commit a change lands as. On request, a design sketched as competing candidates and built against the chosen one, several attempts at one task grafted into the best, and an adversarial review by reviewers on different models. For work no narrower skill fits, a phase list designed before the run and kept honest by a decision trail. A performance number vetted before it is reported, and the comments of a change cut to those the code cannot say. A correction is recorded in the mistake ledger, and a mistake that repeats becomes a check. |
 | `devkit` | `/devkit:add-skill` | Maintain the Lyngon devkit itself: add third-party or new skills to the marketplace with vetting, provenance and placement by concern. |
 | `writing` | `/writing:simpler`, `/writing:technical`, `/writing:unslop` | Prose quality: write technical documents to a standard that is understood on the first read, edit documentation, READMEs, posts and other non-code text so it reads as written by a person, and restate a message in plain words. |
@@ -127,7 +127,7 @@ And the way of working in it, in the order things happen:
 
 - `/repo:init` once, to set the repository up or bring an existing one onto the baseline; it writes the Lyngon documents, the baseline and the workflow, and asks whether the repository adopts the structure.
 - `/repo:add-package` whenever a package is needed; it decides the directory from the package kind, writes the package files and registers the package in its workspace. Agents invoke it on their own.
-- `/discover:approach` when the owner wants to settle a design before anything is built; terms land in CONCEPTS.md and decisions in decision records as they settle, and the work waits for the owner's approval of the design file.
+- `/discover:approach` when the owner wants to settle a design before anything is built; it files the design as an issue, or as a parent issue with one sub-issue per change, changes no tracked file, and the work waits for the owner's approval of that issue. The change that builds the issue writes its terms into CONCEPTS.md and its decisions into decision records.
 - A decision record only for a decision that passes the admission test in [DECISION-RECORD-FORMAT.md](shared/DECISION-RECORD-FORMAT.md), and only while the decision holds; a decision a check can carry becomes the check.
 - `/discover:why` when a reason is needed: it answers from the decision records, the deleted ones included, and from git, pull requests and issues, and says what it found, what it inferred and what it could not find out.
 - `/discover:how` when the question is how code works, and `/discover:explanation` to have a change or a subsystem explained plainly, from what `how` and `why` find.
@@ -281,17 +281,25 @@ Evals run on the author's machine and never in CI, and every run is a model call
 Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
-compare-evals origin/main --plugin discover --allow-tools Write
+compare-evals origin/main --plugin conventions --allow-tools Write
 ```
 
 Run the cases of that plugin at one commit, without the working tree:
 
 ```sh
-compare-evals --at origin/main --plugin discover --allow-tools Write
+compare-evals --at origin/main --plugin conventions --allow-tools Write
 ```
+
+`--allow-tools` names each gated tool that a case of the plugin lists in its `allowed_tools`, which is `Write` alone for `conventions`.
 
 A start that names no plugin and no case runs the whole suite, which only an owner starts.
 By the estimate in [Compare a base commit with the working tree](docs/conventions/evals.md#compare-a-base-commit-with-the-working-tree), a comparison of the whole suite does not fit the default ceiling.
+
+A case can go on from a recorded session, whose transcript it keeps as its history.
+`make-eval-history` makes that history from the transcript of the recording.
+It writes the paths of the recording machine as a run has them, drops the records that only the recording session needs, and lists what still looks like a machine or an account, for a person to read before the history is committed.
+`update-eval-histories` writes into each history what the hooks print at head, and `devenv test` fails a history that it would change.
+[Resume a recorded session](docs/conventions/evals.md#resume-a-recorded-session) says how to record a session and what a history owes.
 
 [Writing and running evals](docs/conventions/evals.md) says how to write a case, how to run the suite by hand, how to narrow a start, what the ceiling of a start does, how to read what a start prints, how to run the whole suite, and how to prepare the machine for a run that grants Bash.
 

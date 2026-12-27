@@ -154,6 +154,16 @@ _Avoid_: checkpoint, approval step, hold point
 **Proof**:
 Something a reviewer can rerun or read that shows a claim holds.
 
+**Design**:
+What `/discover:approach` files for an owner to approve before a change is built: the goal, the done check, the constraints, each decision with its reason, the terms and the rejected alternatives.
+It is one issue, or a parent issue with one sub-issue per change.
+_Avoid_: plan, specification, design file, design (for a sketch or a phase list that an owner approves at a gate in a build)
+
+**Done check**:
+The lines of an issue that say when its work is finished.
+A reviewer can rerun or read each line, and each passes or fails.
+_Avoid_: acceptance criteria, definition of done
+
 **Live mutation**:
 An action that changes a running system, or the state a tool keeps of one, outside the repository and its forge: an OpenTofu apply, a deploy, a data migration. Reading is never one.
 _Avoid_: live action, operation, deployment (for the general case)
@@ -228,6 +238,8 @@ _Avoid_: flaky eval, apparatus issue
 - A **Mode** has one **Playbook** for each kind of task it routes.
 - A **Gate** that is not the one that always holds exists only where an **Owner** asked for it.
 - A **Change** carries the **Proof** of what it claims in its pull request.
+- A **Design** holds one **Done check** for each **Change** that it asks for.
+- The **Proof** of a **Change** that builds an issue is measured against the **Done check** of that issue.
 - A **Live mutation** of a **Protected target**, or one that cannot be undone, runs only on a **Go-ahead** for its **Proposal**.
 - An **Eval case** claims one **Outcome**, and each **Grader** of the case reads that **Outcome** in a **Run**.
 - A **Change** that alters an **Outcome** owes an **Eval case**, and a change to a sentence of procedure owes none.

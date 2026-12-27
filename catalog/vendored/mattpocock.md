@@ -10,7 +10,7 @@
 
 ### `plugins/discover/skills/approach`
 
-The owner's gate on a design: an interview that combines `interview` and `domain-model`, so that a design session writes its terms and decision records as it goes, and ends at the owner's approval of the design file.
+The owner's gate on a design: an interview that combines `interview` and `domain-model`, so that a design session settles its terms and its decisions as it goes, and ends at the owner's approval of the design, which the session files as an issue.
 
 ### `plugins/discover/skills/domain-model`
 
@@ -42,13 +42,15 @@ Everything else in the skill is written by Lyngon.
 
 - Renamed `grill-with-docs` to `approach`.
 - Skill calls are namespaced (`discover:interview`, `discover:domain-model`) so they resolve inside this plugin.
-- Added the `--no-docs` argument, replacing upstream's separate `grill-me` skill: only `discover:interview` runs, and no term or decision record is written.
+- Removed the writing of documents. Upstream's skill "creates docs (ADR's and glossary) as we go", and here a session of the skill changes no tracked file, creates no branch and makes no commit. A term and a decision are settled as `discover:domain-model` asks, and the entry and the decision record that it would write are text of the design, which the change that builds the design writes into `CONCEPTS.md` and `docs/decisions/`. Upstream's separate `grill-me` skill, an interview without documents, has no counterpart in this skill.
 - `disable-model-invocation: true` stays, as upstream has it, so that only the operator starts the skill, as `/discover:approach` with the request. The workflow design makes the skill the owner's gate on a design, which the agent must never open on its own.
-- The description says what the skill does and that only the operator starts it, where upstream's is "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go." Upstream's "ADR's and glossary" are decision records and `CONCEPTS.md`.
-- Added what must hold when the skill ends, stated as outcomes, as the principle `prescribe-proof-not-steps` asks: the interview on what only the owner can settle, with what a run can answer looked up and not asked; terms and decisions written as they settle; the design file under `docs/plans/`, committed on a branch, holding the goal and what done means, the alternatives compared, the components and the proof owed; what outlives the work in a steering document; nothing else changed; and one question at the end, whether the owner approves.
-- Added that changes the owner asks for go into the file before the question is asked again, that the approval ends the skill, and that the work then goes on under the standing instructions, and under `/build:auto` only when the operator starts it.
-- Added a closing pointer to `discover:brainstorm`.
-- Prose is reflowed to one sentence per line.
+- The description says what the skill does and that only the operator starts it, where upstream's is "A relentless interview to sharpen a plan or design, which also creates docs (ADR's and glossary) as we go."
+- Added what must hold, stated as outcomes, as the principle `prescribe-proof-not-steps` asks: the interview on what only the owner can settle, with what a run can answer looked up and not asked; one issue that holds the design, filed when the frontier of the interview is empty, of the type Feature where the repository has it, on which the session sets no label before the owner approves; a design that a fresh session can build from without the conversation, and that is filed also when the same conversation builds next; and one question at the end of the reply, whether the owner approves, which is also the confirmation that `discover:interview` waits for.
+- Added the seven parts of a design and their order (Goal, Done when, Constraints, Decisions, Terms, Rejected, What is known), what each holds, that each stands under a heading that is its name, that a part with nothing to say is left out, that a design holds no plan by component, and the limit of 65,536 characters of an issue body.
+- Added that a change the owner asks for goes into the body that the forge holds in the turn of the edit, that `ready` comes off an issue in a call of its own before the call that changes its body, since one `gh issue edit` sends a label and a body side by side, and that the question is asked again.
+- Added the approval: `ready` on the issue after every other call, `needs-decision` off an issue that carried it for want of a design, and a missing label created by its name alone. The approval ends the skill, and the work then goes on under the standing instructions, and under `/build:auto` only when the operator starts it.
+- Added the section on a request for the design of an issue that the forge holds. The program `scripts/place-of-a-design.py` of the skill answers `in place` or `a separate issue`, and the skill says that the program is run for that issue alone and for no issue that the request names for another reason, what the session does on each answer, when the forge gives none, and when the call names no issue number. The rule that the program decides is no text of the skill.
+- Added `references/a-design-of-several-changes.md`, which a session reads only for a design that one pull request cannot deliver: the draft parent with its section Changes, the form of a sub-issue, the order of the calls of the approval, in which no sub-issue gets a label before the last step, which sets `ready` on a sub-issue with a Done when and `needs-decision` on one without, what a second run of a stopped approval does, when a parent is approved, and that `ready` comes off the open sub-issues of a parent in calls that have ended before its body changes.
 
 ### `plugins/discover/skills/domain-model`
 
@@ -73,7 +75,9 @@ Everything else in the skill is written by Lyngon.
 
 ### `plugins/discover/skills/approach`
 
-Pure prompt text, no scripts, no hooks, no tool restrictions.
+Prompt text and one script, `scripts/place-of-a-design.py`, which Lyngon wrote: it asks the forge through `gh` who wrote a named issue and how its author is associated with the repository, and prints where a design of that issue goes.
+The script changes nothing on the forge.
+No hooks, no tool restrictions.
 
 ### `plugins/discover/skills/domain-model`
 
