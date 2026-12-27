@@ -489,6 +489,11 @@ A case proves a change only when it scores the same in every run, so write it to
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
   `makes-no-commit` of `approach-writes-the-design-and-stops` grades that a run made none: it fails a log in which a tab and `commit` stand before anything but a space and `(initial):`.
   `test-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
+  `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/logs/refs/heads/`, where git keeps the log of each branch.
+  `test-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
+  It passes a branch that has no log.
+  In one scratch run of git 2.56.1 outside a run of a case, `git -c core.logAllRefUpdates=false branch` left a file under `.git/refs/heads/` and none under `.git/logs/`, and the grader passed the list of the created files.
+  No run of a case with this grader is measured.
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).

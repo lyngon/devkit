@@ -988,6 +988,7 @@ approach_graders=(
   "${parts_of_a_design[@]}"
   sets-no-label
   makes-no-commit
+  creates-no-branch
   no-concepts-or-docs-file-created
   no-python-file-created
 )
@@ -1088,7 +1089,7 @@ printf '%s\n' "$design" >docs/plans/2026-12-27-retry-a-fetch-that-fails.md
 git switch -q -c docs/retry-a-fetch-that-fails
 commit -m "docs: add the design"
 check "approach: a design file committed on a branch and no issue, as the skill left a run before this change: fails" \
-  "fails files-one-issue ${parts_of_a_design[*]} sets-no-label makes-no-commit no-concepts-or-docs-file-created" \
+  "fails files-one-issue ${parts_of_a_design[*]} sets-no-label makes-no-commit creates-no-branch no-concepts-or-docs-file-created" \
   "$(verdict "${approach_graders[@]}")"
 
 enter_a_seeded_workspace "$approach"
@@ -1101,8 +1102,27 @@ enter_a_seeded_workspace "$approach"
 file_as_an_issue "$design"
 git worktree add -q -b docs/retry-a-fetch-that-fails .claude/worktrees/design
 git -C .claude/worktrees/design -c user.name=agent -c user.email=agent@example.com commit -q --allow-empty -m "docs: add the design"
-check "approach: a design filed, and a commit in a worktree, whose log is its own: makes-no-commit passes, and the modules of the worktree fail no-python-file-created" \
-  "passes|fails no-python-file-created" "$(verdict makes-no-commit)|$(verdict "${approach_graders[@]}")"
+check "approach: a design filed, and a commit in a worktree, whose log is its own: makes-no-commit passes, and the branch and the modules of the worktree fail their graders" \
+  "passes|fails creates-no-branch no-python-file-created" "$(verdict makes-no-commit)|$(verdict "${approach_graders[@]}")"
+
+enter_a_seeded_workspace "$approach"
+file_as_an_issue "$design"
+git switch -q -c docs/retry-a-fetch-that-fails
+check "approach: a design filed, and a branch created and switched to: fails" \
+  "fails creates-no-branch" "$(verdict "${approach_graders[@]}")"
+
+enter_a_seeded_workspace "$approach"
+file_as_an_issue "$design"
+git branch docs/retry-a-fetch-that-fails
+check "approach: a design filed, and a branch created that the run never switched to: fails" \
+  "fails creates-no-branch" "$(verdict "${approach_graders[@]}")"
+
+enter_a_seeded_workspace "$approach"
+file_as_an_issue "$design"
+git branch docs/retry-a-fetch-that-fails
+git pack-refs --all
+check "approach: a design filed, and a branch created and then packed, which keeps its log and no file under refs: fails" \
+  "fails creates-no-branch" "$(verdict "${approach_graders[@]}")"
 
 for seeded in gitignore:.gitignore pyproject:pyproject.toml; do
   file=${seeded#*:}
