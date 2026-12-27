@@ -8,7 +8,6 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
 
-# The paths of a made-up recording, laid out as a start of compare-evals lays them out.
 start=/run/user/4242/scratch/compare-evals-ab_12
 checkout=$start/0a1b2c3
 sandbox=$start/tmp/claude-eval-Zz9
@@ -16,8 +15,6 @@ home=$sandbox/home
 login=$(id -un)
 host=$(uname -n)
 
-# write_transcript <file>: a transcript with one record of each shape that Claude Code 2.1.347 writes and the
-# program reads, every value made up.
 write_transcript() {
   cat >"$1" <<'EOF'
 {"type":"api-request-route","provider":"anthropic","credential":"login","sessionId":"5e55"}
@@ -146,9 +143,6 @@ check "each --replace swaps its text, the first before the second" \
   "Count the totals. The tool is ~/devkit/plugins/one/tool.py." \
   "$(jq --raw-output 'select(.uuid == "u1") | .message.content' "$tmp/swapped-twice.jsonl")"
 
-# Two things that none of the kept transcripts of Claude Code 2.1.347 showed: a text with the three characters
-# beyond the line feed that Unicode ends a line on, each of which JSON allows in a text as it is, and a path as
-# the key of an object.
 line_ends=$'one\xe2\x80\xa8two\xe2\x80\xa9three\xc2\x85four'
 printf '%s\n' "{\"parentUuid\":null,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"$line_ends\"},\"uuid\":\"u1\",\"sessionId\":\"5e55\"}" \
   '{"type":"snapshot","sessionId":"5e55","files":{"/home/the-recorder/named-by-a-key.txt":{"version":1}}}' >"$tmp/unusual.jsonl"

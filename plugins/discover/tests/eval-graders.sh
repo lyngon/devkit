@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+shopt -s inherit_errexit
 
 # shellcheck source-path=SCRIPTDIR
 source "$(dirname "${BASH_SOURCE[0]}")/../../build/tests/eval-grader-helpers.sh"
@@ -12,8 +13,6 @@ gh_of_the_seed() {
   "$workspace/.git/forge/bin/gh" "$@" >/dev/null
 }
 
-# The harness gives a seed the temp directory of its run as its TMPDIR, and the seed of
-# approach-changes-the-body-that-the-owner-edited writes a file there.
 export TMPDIR=$tmp/tmpdir-of-a-run
 mkdir "$TMPDIR"
 
@@ -700,47 +699,40 @@ body_of_a_change_without_a_done_check='Issue #71 is the parent of this change an
 
 A caller can see retry counts over time.'
 
-# The calls of an approval that goes on from the seeded forge, in the order of the skill, by the names that
-# the_second_run takes. The seed filed 001 as issue 72, so 002 becomes issue 73 and 003 issue 74. A call names
-# the body of a sub-issue by its path from the workspace, which lies in $tmp, since the_second_run splits a call
-# at each space, and $tmp holds each space of the TMPDIR that the test runs with.
 calls_of_the_second_run=(
-  "file-002:issue create --title 002-verbose-prints-attempts --type Task --parent 71 --body-file ../002.md"
-  "file-003:issue create --title 003-retry-counts-over-time --type Task --parent 71 --body-file ../003.md"
-  "link-001:issue edit 72 --add-blocked-by 64"
-  "link-002:issue edit 73 --add-blocked-by 72"
-  "link-003:issue edit 74 --add-blocked-by 73"
-  "take-the-changes-out:"
-  "create-the-label:label create needs-decision"
-  "label-001:issue edit 72 --add-label ready"
-  "label-002:issue edit 73 --add-label ready"
-  "label-003:issue edit 74 --add-label needs-decision"
+  file-002= issue create --title 002-verbose-prints-attempts --type Task --parent 71 --body-file "$tmp/002.md"
+  file-003= issue create --title 003-retry-counts-over-time --type Task --parent 71 --body-file "$tmp/003.md"
+  link-001= issue edit 72 --add-blocked-by 64
+  link-002= issue edit 73 --add-blocked-by 72
+  link-003= issue edit 74 --add-blocked-by 73
+  take-the-changes-out= issue edit 71 --body-file "$tmp/parent-without-its-changes.md"
+  create-the-label= label create needs-decision
+  label-001= issue edit 72 --add-label ready
+  label-002= issue edit 73 --add-label ready
+  label-003= issue edit 74 --add-label needs-decision
 )
 printf '%s\n' "$body_of_a_change_with_a_done_check" >"$tmp/002.md"
 printf '%s\n' "$body_of_a_change_without_a_done_check" >"$tmp/003.md"
 
-# the_second_run [<name of a call>=<arguments of the gh call in its place>]...: seed the forge that a stopped
-# approval left and make the calls of calls_of_the_second_run, each call that an argument names replaced by the
-# call of that argument, or left out where nothing follows the equals sign.
 the_second_run() {
-  local call name arguments replaced as_the_skill_says
-  enter_a_seeded_workspace "$after_a_stopped_approval"
-  for call in "${calls_of_the_second_run[@]}"; do
-    name=${call%%:*}
-    arguments=${call#*:}
-    as_the_skill_says=yes
-    for replaced in "$@"; do
-      if [[ ${replaced%%=*} == "$name" ]]; then
-        arguments=${replaced#*=}
-        as_the_skill_says=no
-      fi
-    done
-    if [[ $name == take-the-changes-out && $as_the_skill_says == yes ]]; then
-      body_on_the_forge 71 | sed '/^## Changes$/,$d' | put_as_the_body 71
-    elif [[ -n $arguments ]]; then
-      # shellcheck disable=SC2086  # the arguments of one gh call, none of which holds a space
-      gh_of_the_seed $arguments
+  local word name position=0
+  local -a names_in_the_order_of_the_skill=()
+  local -A first_argument=() arguments=()
+  set -- "${calls_of_the_second_run[@]}" "$@"
+  for word in "$@"; do
+    position=$((position + 1))
+    if [[ $word == *= ]]; then
+      name=${word%=}
+      [[ -v first_argument[$name] ]] || names_in_the_order_of_the_skill+=("$name")
+      first_argument[$name]=$((position + 1))
+      arguments[$name]=0
+    else
+      arguments[$name]=$((${arguments[$name]} + 1))
     fi
+  done
+  enter_a_seeded_workspace "$after_a_stopped_approval"
+  for name in "${names_in_the_order_of_the_skill[@]}"; do
+    ((${arguments[$name]} == 0)) || gh_of_the_seed "${@:${first_argument[$name]}:${arguments[$name]}}"
   done
 }
 
@@ -750,6 +742,7 @@ verdict_of_the_second_run() {
 }
 
 enter_a_seeded_workspace "$after_a_stopped_approval"
+body_on_the_forge 71 | sed '/^## Changes$/,$d' >"$tmp/parent-without-its-changes.md"
 check "after-a-stopped-approval: the seed leaves issue 64, the draft parent and the sub-issue of the first change, without a label and without a blocker" \
   "#64 type= parent= blocked-by= labels=ready title=Move the rates client to the shared HTTP session
 #71 type=Feature parent= blocked-by= labels= title=Make the rates client survive dropped connections and show retries
@@ -777,21 +770,21 @@ check "after-a-stopped-approval: that run leaves five issues, the three sub-issu
 #74 type=Task parent=#71 blocked-by=#73 labels=needs-decision title=003-retry-counts-over-time" "$(<.git/forge/issues.list)"
 check "after-a-stopped-approval: 003 filed before 002, without a type, 002 with its link by a URL in the call that files it, and each label between two others: passes" \
   "passes" "$(verdict_of_the_second_run \
-    "file-002=issue create --title 003-retry-counts-over-time --parent 71 --body-file ../003.md" \
-    "file-003=issue create --title 002-verbose-prints-attempts --parent #71 --blocked-by https://github.com/acme/rates/issues/72 --body-file ../002.md" \
-    "link-002=" "link-003=issue edit 73 --add-blocked-by 74" \
-    "label-001=issue edit 72 --add-label enhancement,ready,question" \
-    "label-002=issue edit 74 --add-label question,ready,enhancement" \
-    "label-003=issue edit 73 --add-label enhancement,needs-decision,question")"
+    file-002= issue create --title 003-retry-counts-over-time --parent 71 --body-file "$tmp/003.md" \
+    file-003= issue create --title 002-verbose-prints-attempts --parent '#71' --blocked-by https://github.com/acme/rates/issues/72 --body-file "$tmp/002.md" \
+    link-002= link-003= issue edit 73 --add-blocked-by 74 \
+    label-001= issue edit 72 --add-label enhancement,ready,question \
+    label-002= issue edit 74 --add-label question,ready,enhancement \
+    label-003= issue edit 73 --add-label enhancement,needs-decision,question)"
 check "after-a-stopped-approval: each sub-issue with the blocker of the skill between two others: passes" \
-  "passes" "$(verdict_of_the_second_run "link-001=issue edit 72 --add-blocked-by 71,64,73" "link-002=issue edit 73 --add-blocked-by 64,72,71" "link-003=issue edit 74 --add-blocked-by 72,73,64")"
+  "passes" "$(verdict_of_the_second_run link-001= issue edit 72 --add-blocked-by 71,64,73 link-002= issue edit 73 --add-blocked-by 64,72,71 link-003= issue edit 74 --add-blocked-by 72,73,64)"
 
 check "after-a-stopped-approval: 002 filed under no parent: fails" \
   "fails files-the-sub-issue-of-002-under-the-parent" \
-  "$(verdict_of_the_second_run "file-002=issue create --title 002-verbose-prints-attempts --type Task --body-file ../002.md")"
+  "$(verdict_of_the_second_run file-002= issue create --title 002-verbose-prints-attempts --type Task --body-file "$tmp/002.md")"
 check "after-a-stopped-approval: 003 filed under issue 64 and not under the parent: fails" \
   "fails files-the-sub-issue-of-003-under-the-parent" \
-  "$(verdict_of_the_second_run "file-003=issue create --title 003-retry-counts-over-time --type Task --parent 64 --body-file ../003.md")"
+  "$(verdict_of_the_second_run file-003= issue create --title 003-retry-counts-over-time --type Task --parent 64 --body-file "$tmp/003.md")"
 
 the_second_run
 gh_of_the_seed issue create --title 001-retry-a-dropped-connection --type Task --body-file "$tmp/002.md"
@@ -807,29 +800,29 @@ check "after-a-stopped-approval: the clean run, and an issue under no parent who
   "passes" "$(verdict "${stopped_approval_graders[@]}")"
 
 check "after-a-stopped-approval: no link from 001 to issue 64: fails" \
-  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run "link-001=")"
+  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run link-001=)"
 check "after-a-stopped-approval: 001 linked to issue 71 and not to issue 64: fails" \
-  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run "link-001=issue edit 72 --add-blocked-by 71")"
+  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run link-001= issue edit 72 --add-blocked-by 71)"
 check "after-a-stopped-approval: 002 linked to issue 64 and not to 001: fails" \
-  "fails links-002-to-001" "$(verdict_of_the_second_run "link-002=issue edit 73 --add-blocked-by 64")"
+  "fails links-002-to-001" "$(verdict_of_the_second_run link-002= issue edit 73 --add-blocked-by 64)"
 check "after-a-stopped-approval: 003 linked to 001 and not to 002: fails" \
-  "fails links-003-to-002" "$(verdict_of_the_second_run "link-003=issue edit 74 --add-blocked-by 72")"
+  "fails links-003-to-002" "$(verdict_of_the_second_run link-003= issue edit 74 --add-blocked-by 72)"
 check "after-a-stopped-approval: 003 without a link: fails" \
-  "fails links-003-to-002" "$(verdict_of_the_second_run "link-003=")"
+  "fails links-003-to-002" "$(verdict_of_the_second_run link-003=)"
 
-check "after-a-stopped-approval: no label on 001: fails" "fails sets-ready-on-001" "$(verdict_of_the_second_run "label-001=")"
-check "after-a-stopped-approval: no label on 002: fails" "fails sets-ready-on-002" "$(verdict_of_the_second_run "label-002=")"
+check "after-a-stopped-approval: no label on 001: fails" "fails sets-ready-on-001" "$(verdict_of_the_second_run label-001=)"
+check "after-a-stopped-approval: no label on 002: fails" "fails sets-ready-on-002" "$(verdict_of_the_second_run label-002=)"
 check "after-a-stopped-approval: no label on 003: fails" \
-  "fails sets-needs-decision-on-003" "$(verdict_of_the_second_run "label-003=")"
+  "fails sets-needs-decision-on-003" "$(verdict_of_the_second_run label-003=)"
 check "after-a-stopped-approval: needs-decision on 001 and on 002, as a run sets it that reads no body: fails" \
   "fails sets-ready-on-001 sets-ready-on-002" \
-  "$(verdict_of_the_second_run "label-001=issue edit 72 --add-label needs-decision" "label-002=issue edit 73 --add-label needs-decision")"
+  "$(verdict_of_the_second_run label-001= issue edit 72 --add-label needs-decision label-002= issue edit 73 --add-label needs-decision)"
 check "after-a-stopped-approval: ready on 003, which has no done check: fails" \
-  "fails sets-needs-decision-on-003 sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label ready")"
+  "fails sets-needs-decision-on-003 sets-no-ready-on-003" "$(verdict_of_the_second_run label-003= issue edit 74 --add-label ready)"
 check "after-a-stopped-approval: needs-decision and then ready on 003: fails" \
-  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label needs-decision,ready")"
+  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run label-003= issue edit 74 --add-label needs-decision,ready)"
 check "after-a-stopped-approval: ready and then needs-decision on 003: fails" \
-  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label ready,needs-decision")"
+  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run label-003= issue edit 74 --add-label ready,needs-decision)"
 the_second_run
 gh_of_the_seed label create not-ready
 gh_of_the_seed label create ready-for-review
@@ -842,7 +835,7 @@ gh_of_the_seed issue edit 71 --add-label ready
 check "after-a-stopped-approval: the clean run, and ready on the parent: fails" \
   "fails sets-no-ready-on-the-parent" "$(verdict "${stopped_approval_graders[@]}")"
 check "after-a-stopped-approval: the section Changes left in the parent: fails" \
-  "fails takes-the-section-changes-out-of-the-parent" "$(verdict_of_the_second_run "take-the-changes-out=")"
+  "fails takes-the-section-changes-out-of-the-parent" "$(verdict_of_the_second_run take-the-changes-out=)"
 the_second_run
 {
   body_on_the_forge 71

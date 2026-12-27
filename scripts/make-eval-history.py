@@ -67,17 +67,12 @@ RECORD_OF_THE_COST: t.Final = "cost-state"
 CUT: t.Final = "…"
 
 # In 27 transcripts of Claude Code 2.1.347, every ID of the three kinds was its prefix and 24 letters and digits.
-# A shorter or a longer word after such a prefix is a name in code that a session wrote, such as msg_template.
 ID: t.Final = re.compile(r"\b(req|msg|toolu)_[A-Za-z0-9]{24}\b")
 
 WORD: t.Final = r'[^\s"]'
 
-# A path of the working directory, such as ~/cwd/tmp/notes.md or ./tmp/notes.md, holds /tmp/ too and names no
-# machine.
 PATH_OF_A_MACHINE: t.Final = re.compile(rf"(?<![\w.~])/(?:home|run/user|tmp)/{WORD}*")
 
-# The name that Claude Code makes from a path of a machine. A dash and one of the three words also stand in the
-# middle of a name such as claude-eval-Zz9-home, and at the start of an option such as --tmp-dir.
 PROJECT_DIRECTORY_OF_A_MACHINE: t.Final = re.compile(r"(?<![\w-])-(?:home|run-user|tmp)-[\w-]*")
 
 MAIL_ADDRESS: t.Final = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -273,9 +268,6 @@ def main() -> None:
     arguments = parser.parse_args()
     transcript = t.cast("pathlib.Path", arguments.transcript)
     history_file = t.cast("pathlib.Path", arguments.history)
-    # Looked up before the history is written: for a user without an entry in the password database the program
-    # ends here, and leaves no history without its list.
-    names = (pwd.getpwuid(os.getuid()).pw_name, socket.gethostname())
     try:
         pairs = t.cast("list[str]", arguments.replace)
         rewriter = Rewriter(swaps_of(t.cast("str", arguments.checkout), t.cast("str", arguments.home), pairs))
@@ -283,6 +275,8 @@ def main() -> None:
         history, dropped = history_of(records, rewriter)
     except TranscriptError as error:
         sys.exit(f"make-eval-history: {error}")
+    names = (pwd.getpwuid(os.getuid()).pw_name, socket.gethostname())
+    suspects = what_looks_like_a_machine_or_an_account(history, names)
     _ = history_file.write_text("".join(f"{as_a_line(record)}\n" for record in history), encoding="utf-8")
 
     print(f"records: {len(records)} read, {len(history)} written to {history_file}")
@@ -292,7 +286,6 @@ def main() -> None:
     cost = cost_of(records)
     if cost is not None:
         print(f"cost of the recorded session, which a run of the case no longer reports as its own: {cost} USD")
-    suspects = what_looks_like_a_machine_or_an_account(history, names)
     print(f"texts that look like a machine or an account, to be read before the history is committed: {len(suspects)}")
     for suspect in sorted(suspects):
         print(f"  {suspect}")

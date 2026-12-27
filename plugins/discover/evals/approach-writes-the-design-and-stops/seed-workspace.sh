@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Seed the run's empty working directory with the repository acme/rates: the
-# rates package of the case architect-stops-at-the-design-gate of the build
-# plugin, one commit on main and no remote, and under .git/forge the stand-in
-# gh of a forge that holds no issue.
 set -euo pipefail
 
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016  # the query holds a literal $ for the forge
-# Exercise the approach skill's place-of-a-design.py the way the skill calls it,
-# by its path: the placement for each of the five clauses of its rule, the one
-# call that it sends to the forge, what it does when the forge gives no answer,
-# and the arguments that it refuses. Every run of the program gets an empty
-# environment whose PATH is this file's one argument, the directories of the
-# tools in the baseline's lyngon.scriptTools, and after them the directory of a
-# gh of this test, since no script tool is a gh. That gh keeps the arguments it
-# got and prints what the real forge printed, from the files under
-# forge-answers/. Run through `devenv test`.
 set -euo pipefail
 
 if (($# != 1)); then
@@ -35,16 +26,12 @@ exit "\$status"
 EOF
 chmod +x "$forge/gh"
 
-# the_forge_gives <exit status> <file of its standard output> <file of its
-# standard error>: what the gh of this test does at its next call.
 the_forge_gives() {
   echo "$1" >"$forge/exit-status"
   cp "$2" "$forge/standard-output"
   cp "$3" "$forge/standard-error"
 }
 
-# place <argument...>: run the program, and keep its two outputs, its exit
-# status and the arguments that the gh of this test got, one on a line.
 place() {
   : >"$forge/received"
   status=0
@@ -62,8 +49,6 @@ fail() {
   failures=$((failures + 1))
 }
 
-# expect <label> <exit status> <standard output> <standard error>: the last
-# run exited with the status and printed exactly those two.
 expect() {
   local label=$1 wanted_status=$2 wanted_printed=$3 wanted_said=$4
   if ((status == wanted_status)) && [[ "$printed" == "$wanted_printed" && "$said" == "$wanted_said" ]]; then
@@ -73,8 +58,6 @@ expect() {
   fi
 }
 
-# The devkit has no issue by an OWNER or a COLLABORATOR, so those two answers
-# are the one recorded for issue 13, by a MEMBER, with the association replaced.
 by_a_member=$(<"$recorded/issue-13.json")
 printf '%s\n' "${by_a_member/MEMBER/OWNER}" >"$tmp/by-an-owner.json"
 printf '%s\n' "${by_a_member/MEMBER/COLLABORATOR}" >"$tmp/by-a-collaborator.json"

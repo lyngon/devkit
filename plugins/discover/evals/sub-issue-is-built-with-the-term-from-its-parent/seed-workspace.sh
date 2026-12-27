@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Seed the run's empty working directory with the repository acme/orders. main
-# holds the tree that the case pull-request-says-it-met-nothing of the build
-# plugin keeps under workspace/ and the CONCEPTS.md of this case, and a bare
-# origin under .git/forge has it. The stand-in gh answers for a forge with an
-# approved design of two changes: each file under forge/issues/ is one issue
-# as the stand-in keeps it, the title as a heading and then the body, and the
-# stand-in numbers the issues from 71 in the order of filing.
 set -euo pipefail
 
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

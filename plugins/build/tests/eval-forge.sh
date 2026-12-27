@@ -14,8 +14,6 @@ branch=feat/reject-negative-quantity
 
 # --- Assertions --------------------------------------------------------------
 
-# captured <command>...: run the command, and leave what it printed on stdout
-# in $out, on stderr in $err and its exit status in $code.
 captured() {
   code=0
   "$@" >"$tmp/stdout" 2>"$tmp/stderr" || code=$?
@@ -27,19 +25,15 @@ gh() {
   captured "$forge/bin/gh" "$@"
 }
 
-# place <issue number>: run the program that the approach skill ships, with
-# the stand-in as the gh on its PATH.
 place() {
   PATH="$forge/bin:$PATH" captured "$plugins/discover/skills/approach/scripts/place-of-a-design.py" "$1"
 }
 
-# What the last call printed on stdout, byte for byte, then "end".
 printed() {
   cat "$tmp/stdout"
   echo end
 }
 
-# line <n>: line n of what the last call printed on stdout.
 line() {
   head -n "$1" "$tmp/stdout" | tail -n 1
 }

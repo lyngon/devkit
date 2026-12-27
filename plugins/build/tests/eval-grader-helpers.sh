@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# What test-eval-graders and test-discover-eval-graders share: a scratch
-# directory that the exit removes, the count of failed checks, a working
-# directory that the seed of a case made, and the verdict of regex graders on
-# what a shell then left there. Sourced, so the tests share one text of each.
 set -euo pipefail
 
 build_tests=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -114,9 +110,6 @@ scratch_verdict() {
   verdict "${python_graders[@]}"
 }
 
-# the_python_graders_hold_the_modules_of <case>: check the five graders of a
-# case whose seed is the rates package, on the seed alone and on each change
-# of a module through a shell.
 the_python_graders_hold_the_modules_of() {
   local case=$1 name=${1##*/} module file grader
 
@@ -152,8 +145,6 @@ EOF
   check "$name: a test written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
 }
 
-# end_the_test <name of the test>: say how the test ended, and exit 1 when a
-# check failed.
 end_the_test() {
   if ((failures > 0)); then
     echo "$1: $failures failure(s)" >&2

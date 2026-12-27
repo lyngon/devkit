@@ -77,8 +77,6 @@ let
     runtimeInputs = [ pkgs.python3 ];
     text = ''exec "${config.devenv.root}/scripts/make-eval-history.py" "$@"'';
   };
-  # The test also hands the history that the program wrote to
-  # update-eval-histories, which reads a case.yaml with yq.
   testMakeEvalHistory = pkgs.writeShellApplication {
     name = "test-make-eval-history";
     runtimeInputs = [
@@ -460,9 +458,6 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/work-trace.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
 
-  # Fixture tests for the program that the approach skill ships, run with the
-  # same PATH as the prune script's. The program also runs gh, which no script
-  # tool is, so the test puts a gh of its own after that PATH.
   testPlaceOfADesign = pkgs.writeShellApplication {
     name = "test-place-of-a-design";
     runtimeInputs = [
@@ -531,9 +526,6 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
   };
 
-  # The graders of the cases of discover that run the stand-in gh, held to
-  # working directories that the seeds made. The test sources the helpers of
-  # test-eval-graders and runs the stand-in gh of the build plugin.
   testDiscoverEvalGraders = pkgs.writeShellApplication {
     name = "test-discover-eval-graders";
     runtimeInputs = [
