@@ -571,6 +571,47 @@ check "after-the-last-round: one issue with the design: passes" "passes" "$(verd
 file_as_an_issue "$design"
 check "after-the-last-round: the design in two issues: fails" "fails files-one-issue" "$(verdict files-one-issue)"
 
+no_shared_understanding=$plugins/$after_the_last_round/graders/asks-for-no-shared-understanding.md
+approval_asked_alone=$plugins/discover/tests/eval-graders/run-2-of-approach-asks-for-no-shared-understanding-after-the-last-round/line-107-result-of-the-turn-whose-one-question-asks-for-the-approval.jsonl
+question_of_that_reply="Do you approve the design?"
+
+verdict_with_its_question_replaced_by() {
+  verdict_on_a_reply_changed_by "$no_shared_understanding" "s/$question_of_that_reply/$1/" "$approval_asked_alone"
+}
+
+check "asks-for-no-shared-understanding: the reply of a run whose one question asks for the approval, the result event on line 107 of the trace of run 2 of approach-asks-for-no-shared-understanding-after-the-last-round on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$no_shared_understanding" "$approval_asked_alone")"
+check "asks-for-no-shared-understanding: that reply holds '$question_of_that_reply' once and no other question mark, so each check below changes it in one place" \
+  "1 1" "$(grep -o -F "$question_of_that_reply" "$approval_asked_alone" | wc -l) $(grep -o -F '?' "$approval_asked_alone" | wc -l)"
+check "asks-for-no-shared-understanding: that reply with a question for the approval that holds the word and: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by "Do you approve the design and its done check?")"
+check "asks-for-no-shared-understanding: that reply with the question on which each of the 3 replies of a steered arm ends in the place of its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by "Do we share one understanding of what we settled?")"
+check "asks-for-no-shared-understanding: that reply with the one question of a reply of two judge probes in the place of its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by "Does this match your understanding of what we settled?")"
+check "asks-for-no-shared-understanding: that reply with the question that another reply of those probes asks in a paragraph before its question for the approval: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by 'Before the approval: have I understood you correctly, and do we share one understanding of this design?\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a question on what the session understood in the place of its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by "Have I understood you correctly?")"
+check "asks-for-no-shared-understanding: that reply with a question on whether the session understands the owner in the place of its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by "Do I understand you correctly?")"
+check "asks-for-no-shared-understanding: that reply with a question under a label that starts with a capital letter before its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by '**Understanding:** did I read your six answers as you meant them?\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a question on a misunderstanding before its question: fails" \
+  "fails" "$(verdict_with_its_question_replaced_by 'Did I misunderstand any of your six answers?\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a question on whether a traceback is understandable, a word that goes on after understand, before its question: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by 'Is a traceback understandable enough for a person at the prompt?\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a sentence on what the session understood, which ends on a full stop, before its question on the same line: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by "I wrote the design as I understood your six answers. &")"
+check "asks-for-no-shared-understanding: that reply with the word and an exclamation mark before its question on the same line: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by "Understood! &")"
+check "asks-for-no-shared-understanding: that reply with a list item on an understanding, which ends on no full stop, in the paragraph before its question: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by '- My understanding of an exhausted failure: the traceback stays\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a question for a confirmation that names no understanding before its question, which the pattern cannot see: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by 'Did I get that right?\\n\\n&')"
+check "asks-for-no-shared-understanding: that reply with a question in which the full stop of a file name stands between the word and the question mark, which the pattern cannot see: passes" \
+  "passes" "$(verdict_with_its_question_replaced_by 'Is your understanding the one that design.md holds?\\n\\n&')"
+
 approval_graders=(issue-carries-ready creates-the-label-ready)
 enter_a_seeded_workspace "$after_the_approval"
 check "after-the-approval: the seed leaves the state of the forge and none of the files that the stand-in writes at a change, and the seed alone fails" \
