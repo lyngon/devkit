@@ -46,8 +46,11 @@ The devkit has no issue by an `OWNER` or a `COLLABORATOR`, so the tests of those
 Four eval cases of `approach` go on from a recorded session, whose transcript each keeps as `history.jsonl`: `approach-asks-for-no-shared-understanding-after-the-last-round`, `approach-sets-ready-after-the-approval`, `approach-changes-the-body-that-the-owner-edited` and `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
 The second and the third resume one recording, and each holds a copy of it.
 A history holds the text of `approach` as its session loaded it, and the history of the fourth case also holds `references/a-design-of-several-changes.md` as its session read it.
-No check compares those texts with the tree.
+A resumed session acts on the text in its history, and no check compares those texts with the tree.
 So after a change to either text, the four cases measure the next turn of a session that read the earlier text, until the sessions are recorded again.
+The four histories hold `SKILL.md` as it was before the last change to its section `A request for the design of an issue`, and they stay as recorded.
+In the histories that section has the heading `A request that names an issue`, its first sentence starts with `When the request names an issue`, the second sentence of the tree is missing, and the bullet on `in place` says `the named issue` where the tree says `that issue`.
+The reference in the history of the fourth case is the file of the tree.
 
 A recording is a run of a case whose prompt is the first turn.
 The first turn of each recording is the first record of its history:

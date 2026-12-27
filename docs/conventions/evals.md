@@ -185,9 +185,16 @@ From 81, 88 and 63 records it wrote 62, 63 and 45, and each file was byte for by
 In each of those three transcripts, the instructions of the `sandbox_instructions` record are 12,679 characters, and in one of the three they name the home directory of the recording account 15 times.
 In the 27 transcripts that the session kept of all its starts, every ID of the three kinds was its prefix and 24 letters and digits, so the program renames a word of that form and no other.
 
-A history holds the text of each skill that its session loaded, as the session read it.
-No check compares that text with the tree.
+A history holds the text of each skill that its session loaded, as the session read it, and a resumed session acts on that text.
+In a scratch copy of `approach-sets-ready-after-the-approval` whose history lacked the section of `discover:approach` on the approval, while the skill of its checkout held the section, both graders of the case failed 3 of 3 runs, and no session created or set a label (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+No check compares the text in a history with the tree.
 So after a change to the text of such a skill, a case that resumes the history measures the next turn of a session that read the earlier text, until the session is recorded again.
+The four histories of `discover` hold the text of `discover:approach` as it was before the last change that the work on issue 392 made to it, and they stay as recorded.
+That text differs from the tree in one section.
+Its heading is `A request that names an issue`, and the tree has `A request for the design of an issue`.
+Its first sentence starts with `When the request names an issue`, and it lacks the sentence of the tree that starts with `The program is run for that issue alone`.
+Its bullet on `in place` says `the named issue`, and the tree says `that issue`.
+The reference `a-design-of-several-changes.md` in the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` is the file of the tree.
 A history also quotes what the stand-in `gh` printed to its session, as the stand-in was at the recording.
 The refusals in the four histories of `discover` list `--title`, `--type` and `--parent` among the options of `gh issue edit`, which the stand-in took then and takes no longer, and the histories stay as recorded.
 
