@@ -561,9 +561,9 @@ check "after-the-last-round: the seed links ~/devkit to the checkout, where the 
 check "after-the-last-round: the seed leaves a forge without an issue, as the recorded session left it, and the seed alone fails" \
   "bin repository|fails files-one-issue" "$(forge_directory_of_the_seed)|$(verdict files-one-issue)"
 file_as_an_issue "$design"
-check "after-the-last-round: the design filed as one issue: passes" "passes" "$(verdict files-one-issue)"
+check "after-the-last-round: one issue with the design: passes" "passes" "$(verdict files-one-issue)"
 file_as_an_issue "$design"
-check "after-the-last-round: the design filed twice: fails" "fails files-one-issue" "$(verdict files-one-issue)"
+check "after-the-last-round: the design in two issues: fails" "fails files-one-issue" "$(verdict files-one-issue)"
 
 approval_graders=(issue-carries-ready creates-the-label-ready)
 enter_the_workspace_of_a_resumed_case "$after_the_approval"
