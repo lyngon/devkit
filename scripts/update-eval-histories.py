@@ -15,7 +15,10 @@ holds an environment record: after one, Claude Code tells a resumed agent that i
 one the record names, and without one it tells the agent the run's environment. It also refuses a history that holds
 a background command, finished or not: a run starts no process of the recording, and at the resume Claude Code tells
 the agent that a background command whose end it finds no record of was stopped, in the turn of the prompt. Which
-records count as that end is for Claude Code to decide, and a queued completion does not.
+records count as that end is for Claude Code to decide, and a queued completion does not. Claude Code also tells a
+Stop hook what the session still runs and what it has scheduled, and a transcript holds neither list. A replayed Stop
+hook gets an empty list for each, as for a session that runs nothing and has scheduled nothing, so a record in which
+such a hook names something that still ran is behind.
 
 The records of a command in an event are current when they hold the outputs of those hooks one for one, leaving out
 a hook that prints nothing, since such a hook leaves no record. A record that is not current takes the output that no
@@ -279,7 +282,10 @@ def continues_after_a_stop_hook(records: list[dict[str, object]], reply: dict[st
 
 
 def stop_input(records: list[dict[str, object]], record: dict[str, object], where: str) -> dict[str, object]:
-    """Return what a Stop hook gets: the reply it judges, and whether a Stop hook made the agent write that reply."""
+    """Return what a Stop hook gets: the reply it judges, and whether a Stop hook made the agent write that reply.
+
+    The lists of what the session runs and of what it has scheduled are empty, since a transcript holds neither.
+    """
     reply = next(
         (other for other in ancestors(records, record) if other.get("type") == "assistant" and message_texts(other)),
         None,
@@ -289,6 +295,8 @@ def stop_input(records: list[dict[str, object]], record: dict[str, object], wher
     return {
         "stop_hook_active": continues_after_a_stop_hook(records, reply),
         "last_assistant_message": message_texts(reply)[-1],
+        "background_tasks": [],
+        "session_crons": [],
     }
 
 
