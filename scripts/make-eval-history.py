@@ -11,8 +11,9 @@ each of these to a transcript:
 - It writes the checkout of the recording as ~/devkit and the home of the recording as ~, so the working
   directory, which is `cwd` in that home, reads ~/cwd.
 - It writes the project directory of the recording as -cwd. Claude Code keeps the transcripts and the memory of
-  a working directory under a name that it makes from the path of that directory, with a dash for each character
-  that is no letter and no digit.
+  a working directory under a name that it makes from the path of that directory. The program puts a dash for
+  each character of the path that is no letter and no digit. That Claude Code does so was read for a slash, an
+  underscore and a dot, and is inferred for every other character, as project_directory_of says.
 - It drops the two records in which Claude Code told the session about its machine: the environment record, after
   which a resumed agent hears that its working directory moved, and the instructions of the sandbox, which list
   paths of the home of whoever recorded. A record that hung off a dropped one gets the parent of that one.

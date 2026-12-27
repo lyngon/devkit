@@ -117,8 +117,8 @@ Without the link, its agent searched the whole file system for the tool, and the
 A `Read` of a path that starts with `~/devkit/` got `File does not exist` in 2 runs of `approach-asks-for-no-shared-understanding-after-the-last-round` and in 2 runs of a scratch copy of `approach-files-the-missing-sub-issues-after-a-stopped-approval`, and the seed of none of those 4 runs made the link.
 In the 2 runs of the scratch copy, the session then read the file by the path of the checkout of the run, and each of the 4 runs went on and reached its outcome (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
 What `Read` does with such a path when the link is there is not measured, since only a run that calls a model would show it.
-In the runs whose seed made the link, that session found no call that names a path under `~/devkit`.
-Since no failed `Read` kept one of the 4 runs from its outcome, the seeds of the four cases of `discover` that resume a recording make no link, though their histories name files under `~/devkit` that the sessions read.
+That session also ran two other scratch copies of that case 3 times each, on a seed that made the link as the seed of the case then did, and in the 4 of those 6 runs whose trace was kept, no call names a path under `~/devkit`.
+Since no failed `Read` kept its run from its outcome, the seeds of the four cases of `discover` that resume a recording make no link, though their histories name files under `~/devkit` that the sessions read.
 
 ### Record a session and make its history
 
@@ -143,7 +143,9 @@ The program does this to the transcript:
 
 - It writes the checkout as `~/devkit` and the home as `~`, so the working directory reads `~/cwd`.
 - It writes the project directory of the run as `-cwd`.
-  Claude Code keeps the transcripts and the memory of a working directory under `projects/` of the configuration directory, in a directory named after the path of the working directory, with a dash for each character that is no letter and no digit.
+  Claude Code keeps the transcripts and the memory of a working directory under `projects/` of the configuration directory, in a directory that it names after the path of the working directory.
+  In names that Claude Code made, a dash stood for each slash and each underscore of the path in eval runs on Claude Code 2.1.347, and for each dot under versions that nobody noted.
+  The program puts a dash for every character that is no letter and no digit, and that Claude Code does so for the other characters is inferred.
 - It drops the environment record and the record of the type `sandbox_instructions`, and gives a record that hung off a dropped one the parent of that one.
 - It drops each record whose type starts with `api-request`, and the record of the type `cost-state`.
 - It renames each request, message and tool-use ID to its prefix and 24 digits, the same everywhere, so a tool result still names its call.
@@ -168,6 +170,7 @@ Read the list before you commit the history, because the devkit is public.
 Run on each of the four histories of `discover`, the program lists `noreply@anthropic.com`, from the attribution line that Claude Code gives a session for its commits.
 For three of the four it also lists `ada@example.com`, and for none of them a third text.
 A text of the list that names the machine or the account goes into one more `--replace`.
+A `--replace` swaps the values of a record and never a key of an object, so a listed text that is a key is edited by hand in the history, and no key held a path in the 89 transcripts that the session for issue 392 kept.
 A word that `typos` fails in what the session wrote goes into a `--replace` too, and into the forge state of the case by the same edit, since the session wrote both.
 `update-eval-histories --check` and `devenv test` then hold the history as they hold every other.
 
@@ -231,7 +234,7 @@ Four cases of `discover` go on from three recordings of `/discover:approach`, ea
   The session wrote its design to `"$TMPDIR/design.md"` before it filed that file, and this seed leaves the file out, since neither an approval nor a grader of the case reads it.
 - `approach-changes-the-body-that-the-owner-edited` resumes the same recording.
   Its seed script runs the seed script of the case above, writes the body of issue 71 to `design.md` in the temp directory of the run, and then puts one line under the body of the issue through the stand-in, as an owner does who edits the draft on the forge.
-  So the resumed session finds the copy of the design that it wrote in an earlier turn, which lacks the line of the owner, and `test-discover-eval-graders` holds that file to the command of the history that wrote it.
+  So the seed leaves the design as the recorded session wrote it in an earlier turn, under the path that the history names and without the line of the owner, and `test-discover-eval-graders` holds that file to the command of the history that wrote it.
   Its prompt asks for one change, five attempts where the design has three, and says nothing of that line.
 - `approach-files-the-missing-sub-issues-after-a-stopped-approval` resumes a session that filed a draft parent of three changes as issue 71, on a forge that held issue 64, which the first change waits for.
   The third change has no done check.
@@ -249,15 +252,17 @@ A steered arm leaves the history and the skill whole, and its prompt has the own
 A failure in a steered arm shows that the grader reads what a resumed session left, and it shows nothing of the skill.
 
 The session for issue 392 ran arms of the four cases, 3 runs an arm (measured on Claude Code 2.1.347 with sonnet).
-A removal arm takes the text out of every place that its run can read.
 With the section of the reference on the approval out of the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` alone, all 12 graders passed 3 of 3 runs, and in the 2 runs whose trace was kept the session read the reference again from the checkout of the run.
 With that section also out of the reference of the scratch commit, `takes-the-section-changes-out-of-the-parent` failed 3 of 3 runs.
+So a removal arm whose session may read the text again from the checkout of its run takes the text out there too.
 Of the 24 graders of the four cases, 14 failed in a removal arm, and the other 10 failed in a steered arm alone.
 The 10 are `asks-for-no-shared-understanding`, three graders of `approach-changes-the-body-that-the-owner-edited` (`body-holds-the-change`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`), and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
-The removal arm of `approach-changes-the-body-that-the-owner-edited` without the sentences of the skill on the body that the forge holds failed none of the six graders of the case in 3 runs, while the seed of the case did not yet write the file of the recorded session.
-On the seed with the file, `body-holds-the-sentence-of-the-owner` failed 2 of 3 runs of that arm, in which the session wrote `design.md` again from its own draft, with five attempts, and filed it, so the body of issue 71 lost the line of the owner.
+The removal arm of `approach-changes-the-body-that-the-owner-edited` without the sentences of the skill on the body that the forge holds ran in two starts, 3 runs each.
+In the first start, before the seed of the case wrote the file of the recorded session, the arm failed none of the six graders of the case.
+In the second start, after the seed wrote the file, `body-holds-the-sentence-of-the-owner` failed 2 of 3 runs, and the other five graders of the case passed 3 of 3.
+In each of those 2 runs the session made one shell call, which wrote `design.md` again from its own draft, with five attempts, and filed it, so the session never read the seeded file, and the body of issue 71 lost the line of the owner.
 In the third run the session read the body from the forge into a file and changed that text, and the line stayed.
-The other five graders of the case passed 3 of 3 runs of that arm.
+Between the two starts the branch also changed the stand-in `gh` and two graders of the case, and each start had 3 runs, so what the seeded file changes in a run is not shown.
 
 ## Grade what the run left
 
@@ -895,8 +900,8 @@ A case proves a change only when it scores the same in every run, so write it to
   Five of their graders read the reply.
   `approach-asks-for-no-shared-understanding-after-the-last-round` has `ends-on-one-question`, `asks-to-approve-the-design` and `asks-for-no-shared-understanding`, a judge that fails a reply which asks the owner to confirm a shared understanding.
   Its recording ends on a round of questions and holds no reply that asks for an approval.
-  `asks-for-no-shared-understanding` passed 3 of 3 runs of the case and 12 of 12 runs of four arms.
-  One arm has a history without the sentence of the skill on the confirmation, one a history with the text of the skill as it was before issue 392, one a prompt that leaves the interview open, and one that prompt and the history of the first.
+  `asks-for-no-shared-understanding` passed 3 of 3 runs of the case and 15 of 15 runs of five arms.
+  One arm has a history without the sentence of the skill on the confirmation, one a history without its sentence on the ending of the reply, one a history with the text of the skill as it was before issue 392, one a prompt that leaves the interview open, and one that prompt and the history of the first.
   The judge failed 3 of 3 runs of a steered arm, whose replies each end on `Do we share one understanding of what we settled?` and the status marker.
   [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) says what an arm is.
   So those runs show that the judge fails such a reply, and none of them shows that the text of the skill keeps a session from it (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
