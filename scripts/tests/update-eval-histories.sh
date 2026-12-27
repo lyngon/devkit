@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-program=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/update-eval-histories.py
+tree=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+program=$tree/scripts/update-eval-histories.py
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
@@ -192,6 +193,27 @@ check "the update refuses a history that holds a background command, also one wh
 check "the refusal names the result of that command and how to take the command out" \
   says "plugins/one/evals/resumes/history.jsonl:4: holds the background command bfind1234, and a run resumes no background command of the recording; delete the call and its result, and give the record that hangs off each its parent"
 check "the history with the background command stays as it was" test "$(<"$file")" == "$before"
+
+root=$(new_checkout)
+cat >"$root/plugins/one/hooks/hooks.json" <<'EOF'
+{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/turn-ends-with-a-status-marker.py"}]}]}}
+EOF
+cp "$tree/plugins/build/hooks/turn-ends-with-a-status-marker.py" "$root/plugins/one/hooks/"
+file=$root/plugins/one/evals/resumes/history.jsonl
+turn_with_a_reply_sent_back=$tree/scripts/tests/update-eval-histories/reply-sent-back-by-the-status-marker-hook.jsonl
+cp "$turn_with_a_reply_sent_back" "$file"
+run --check "$root"
+check "the check passes a turn whose reply the status-marker hook sent back, as Claude Code 2.1.347 recorded it" \
+  test "$code:$out" == "0:update-eval-histories: ok, each history records what its hooks print at head (1 checked)"
+jq --compact-output --arg reason "The message cannot end the turn. Its last line is no status marker alone. This still runs: the subagent a7 (Review the diff). Write the whole message again, say in it what still runs, and end it with this line alone: ⏳ Still running Put no marker anywhere else." \
+  'if .attachment.type == "hook_blocking_error" then .attachment.blockingError.blockingError = $reason else . end' \
+  "$turn_with_a_reply_sent_back" >"$file"
+before=$(<"$file")
+run "$root"
+check "the update exits 1 on a reply that the hook sent back while a subagent ran" test "$code" -eq 1
+check "the update asks for a new recording of it, since a replayed hook hears of nothing that still runs" \
+  says "plugins/one/evals/resumes/history.jsonl:3: needs a new recording: $unexpanded_plugin_root/hooks/turn-ends-with-a-status-marker.py on Stop exits 0 and prints"
+check "the history with that reply stays as it was" test "$(<"$file")" == "$before"
 
 if ((failures > 0)); then
   echo "update-eval-histories tests: $failures failed" >&2
