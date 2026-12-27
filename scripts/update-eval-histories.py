@@ -282,10 +282,7 @@ def continues_after_a_stop_hook(records: list[dict[str, object]], reply: dict[st
 
 
 def stop_input(records: list[dict[str, object]], record: dict[str, object], where: str) -> dict[str, object]:
-    """Return what a Stop hook gets: the reply it judges, and whether a Stop hook made the agent write that reply.
-
-    The lists of what the session runs and of what it has scheduled are empty, since a transcript holds neither.
-    """
+    """Return what a Stop hook gets: the reply it judges, and whether a Stop hook made the agent write that reply."""
     reply = next(
         (other for other in ancestors(records, record) if other.get("type") == "assistant" and message_texts(other)),
         None,
