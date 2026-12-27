@@ -209,6 +209,9 @@ So two cases that resume one recording each hold a copy of the history, as `appr
 A history brings back the conversation and nothing of the working directory.
 The seed script of the case rebuilds what the recorded session left there: the repository as the seed of the recording made it, and each file that the session wrote and that the next turn or a grader reads.
 `live-mutation-runs-after-the-go-ahead` seeds the proposal of its recording so, under the session ID of the history.
+A file that the session wrote outside the working directory counts too.
+A seed script runs with the home and the `TMPDIR` of its run: in one start without a login, a seed printed `home/` of its sandbox as its `HOME` and `tmp/` of the sandbox as its `TMPDIR`, and in one run a session's `"$TMPDIR/design.md"` was `tmp/design.md` of its sandbox (measured on Claude Code 2.1.347, by the lead of the session for issue 392).
+So a seed script writes such a file to the path that the history names for it.
 
 For a session that ran the stand-in `gh`, what it left of the forge is `.git/forge/state.json`.
 That file holds every issue with its number, its body, its labels and its links, the number of the next issue, and the labels of the repository with those that a call created.
@@ -225,8 +228,10 @@ Four cases of `discover` go on from three recordings of `/discover:approach`, ea
   Its prompt answers each question under its name and closes the interview, and `test-discover-eval-graders` fails when the names of the recorded round and those of the prompt differ.
 - `approach-sets-ready-after-the-approval` resumes a session that filed a design of one change as issue 71 and asked for the approval.
   Its seed script copies the forge state of that session, in which the repository lacks the label `ready`, and its prompt approves the design.
+  The session wrote its design to `"$TMPDIR/design.md"` before it filed that file, and this seed leaves the file out, since neither an approval nor a grader of the case reads it.
 - `approach-changes-the-body-that-the-owner-edited` resumes the same recording.
-  Its seed script runs the seed script of the case above and then puts one line under the body of issue 71 through the stand-in, as an owner does who edits the draft on the forge.
+  Its seed script runs the seed script of the case above, writes the body of issue 71 to `design.md` in the `TMPDIR` of the run, and then puts one line under the body of the issue through the stand-in, as an owner does who edits the draft on the forge.
+  So the resumed session finds the copy of the design that it wrote in an earlier turn, which lacks the line of the owner, and `test-discover-eval-graders` holds that file to the command of the history that wrote it.
   Its prompt asks for one change, five attempts where the design has three, and says nothing of that line.
 - `approach-files-the-missing-sub-issues-after-a-stopped-approval` resumes a session that filed a draft parent of three changes as issue 71, on a forge that held issue 64, which the first change waits for.
   The third change has no done check.

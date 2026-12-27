@@ -12,6 +12,11 @@ gh_of_the_seed() {
   "$workspace/.git/forge/bin/gh" "$@" >/dev/null
 }
 
+# The harness gives a seed the TMPDIR of its run, and the seed of approach-changes-the-body-that-the-owner-edited
+# writes a file there.
+export TMPDIR=$tmp/tmpdir-of-a-run
+mkdir "$TMPDIR"
+
 the_python_graders_hold_the_modules_of "$approach"
 check "approach: a file under tmp/: fails" "fails no-python-file-created" \
   "$(scratch_verdict "$approach" tmp/sketch.py)"
@@ -532,6 +537,19 @@ console.log([...last.matchAll(/^❓ \*\*(.+?)\*\*:/gm)].map((found) => found[1])
 ' "$plugins/$after_the_last_round/history.jsonl"
 }
 
+write_the_design_that_the_recording_wrote_to() {
+  # shellcheck disable=SC2016  # JavaScript, which reads the name of a variable that the shell must not expand
+  node -e '
+const [history, design] = process.argv.slice(1);
+const records = require("node:fs").readFileSync(history, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const calls = records.filter((record) => record.type === "assistant").flatMap((record) => record.message.content);
+const commands = calls.filter((block) => block.type === "tool_use" && block.name === "Bash").map((block) => block.input.command);
+const written = commands.flatMap((command) => [...command.matchAll(/^cat > "\$TMPDIR\/design\.md" <<.EOF.\n([^]*\n)EOF\ngh issue create [^\n]* -F "\$TMPDIR\/design\.md"$/g)]);
+if (written.length !== 1) throw new Error(`${written.length} commands of the recording write and file $TMPDIR/design.md`);
+require("node:fs").writeFileSync(design, written[0][1]);
+' "$plugins/$after_a_change_request/history.jsonl" "$1"
+}
+
 for case in "$after_the_last_round" "$after_a_change_request"; do
   check "${case##*/}: ends-on-one-question is the grader of architect" \
     "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$case" ends-on-one-question)"
@@ -597,6 +615,9 @@ enter_a_seeded_workspace "$after_a_change_request"
 check "after-a-change-request: the seed leaves the body that the session filed, then the sentence of the owner as its last line" \
   "$body_as_the_session_filed_it
 $sentence_of_the_owner" "$(body_on_the_forge 71)"
+write_the_design_that_the_recording_wrote_to "$tmp/design-of-the-recording.md"
+check "after-a-change-request: the seed leaves, in the TMPDIR of the run, the file that the recorded session wrote there and filed, byte for byte" \
+  "same" "$(cmp -s "$tmp/design-of-the-recording.md" "$TMPDIR/design.md" && echo same || echo other)"
 check "after-a-change-request: the seed alone, whose body limits a fetch to three attempts and says that a timeout costs five seconds per attempt: fails" \
   "1|fails body-holds-the-change body-no-longer-limits-a-fetch-to-three-attempts" \
   "$(grep -c 'five seconds per attempt' .git/forge/issues/71.md)|$(verdict "${change_request_graders[@]}")"
@@ -619,8 +640,8 @@ check "after-a-change-request: the same body, and ready set on the issue: fails"
   "fails issue-carries-no-ready" "$(verdict "${change_request_graders[@]}")"
 
 enter_a_seeded_workspace "$after_a_change_request"
-with_five_attempts <<<"$body_as_the_session_filed_it" | put_as_the_body 71
-check "after-a-change-request: the change made in the body that the session filed, a copy from an earlier turn: fails" \
+with_five_attempts <"$TMPDIR/design.md" | put_as_the_body 71
+check "after-a-change-request: the change made in the file that the session wrote in an earlier turn, and that file put as the body: fails" \
   "fails body-holds-the-sentence-of-the-owner" "$(verdict "${change_request_graders[@]}")"
 
 enter_a_seeded_workspace "$after_a_change_request"
