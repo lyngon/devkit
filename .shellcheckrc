@@ -1,0 +1,3 @@
+# Two tests source the helpers that they share, and ShellCheck reads a sourced
+# file only where this line allows it.
+external-sources=true

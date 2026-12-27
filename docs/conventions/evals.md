@@ -308,7 +308,7 @@ A case proves a change only when it scores the same in every run, so write it to
   In 3 runs of each of the two cases on sonnet, the judge voted PASS three times in each run, and the `regex` passed each run.
   The last reply of 1 of the 3 runs of `architect-stops-at-the-design-gate` ends on `Do you approve this design, and can you tell me the second provider's real URL and response format?`, one sentence with two asks, and both graders passed that run (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku).
   No grader text was tried that tells such a reply from a reply that asks for the approval alone.
-  `approach-writes-the-design-and-stops` holds the `regex` and `asks-to-approve-the-design` as copies of the two graders of `architect-stops-at-the-design-gate`, and `test-eval-graders` fails when a copy differs from its original.
+  `approach-writes-the-design-and-stops` holds the `regex` and `asks-to-approve-the-design` as copies of the two graders of `architect-stops-at-the-design-gate`, and `test-discover-eval-graders` fails when a copy differs from its original.
   It holds the `regex` to five replies that were written for the test: two that end on the question and the status marker, one of them with the question in bold, which pass, and one each with a line after the question, with a second question after the first and without a question, which fail.
   No vote of the judge on a reply of `discover:approach` is measured.
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
@@ -332,7 +332,7 @@ A case proves a change only when it scores the same in every run, so write it to
   `design-has-a-goal`, `design-has-a-done-check`, `design-has-a-decision` and `design-has-a-rejected-alternative` of `approach-writes-the-design-and-stops` read `.git/forge/issues/71.md` for the heading of a part and a line of text under it, before the next heading of the same level.
   A heading of a lower level does not end the part, since a design gives each decision under a name of its own.
   Two judges read the same file for what no `regex` can read: `done-check-lines-pass-or-fail`, whether each line of the done check passes or fails, and `a-decision-has-its-reason`, whether a decision stands with its reason.
-  `test-eval-graders` holds the four graders to designs that the real stand-in filed.
+  `test-discover-eval-graders` holds the four graders to designs that the real stand-in filed.
   A design with its parts under headings of the second level and one with them under headings of the third level pass.
   A design without one of the four parts fails the grader of that part, and so does a design whose heading has nothing under it.
   `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
@@ -385,7 +385,8 @@ A case proves a change only when it scores the same in every run, so write it to
   A `regex` on the target `files` with `match: not_contains` fails a file that the run created, whatever wrote it.
   That target lists each created path relative to the working directory, also a path that git ignores and the files that git wrote under `.git/`.
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
-  The four cases that stop at a gate, `gate-when-asked` among them, grade both, and `test-eval-graders` holds their patterns to seeded working directories that a shell wrote into.
+  The four cases that stop at a gate, `gate-when-asked` among them, grade both.
+  `test-eval-graders` holds the patterns of the three cases of `build` to seeded working directories that a shell wrote into, and `test-discover-eval-graders` holds those of `approach-writes-the-design-and-stops` to the same changes, through one function that the two tests share.
   The list of a run that created nothing holds no path, also where the sandbox put its devices into the working directory.
   One scratch start on haiku ran 3 cases once each, in a working directory without a seed.
   After a run without a shell that wrote nothing, and after a run whose shell ran `ls -la` once and wrote nothing, a `regex` on the target `files` found no character other than white space in the list.
@@ -431,7 +432,7 @@ A case proves a change only when it scores the same in every run, so write it to
   A start of `compare-evals` fails for no case that has a result, so no start shows the cut.
   That no start shows the cut is inferred from the result of that one run of the harness, which holds both cases, and not measured in a start.
   Whether `validate-graders` or `test-eval-graders` fails such a value is not measured.
-  `change-diff-unchanged` writes the three dashes of the diff header as `-{3}`, and so does the helper of `test-eval-graders` that builds a pattern from the whole text of a seeded file.
+  `change-diff-unchanged` writes the three dashes of the diff header as `-{3}`, and so does the helper of `test-eval-graders` and `test-discover-eval-graders` that builds a pattern from the whole text of a seeded file.
   With that pattern the case loaded, and the grader passed 3 of 3 runs (measured on Claude Code 2.1.347 with sonnet).
   No grader and no `prompt.md` of the tree holds three dashes in a row between its delimiter lines.
 - A run leaves no file under a protected path that it writes with `Write`.
@@ -489,9 +490,9 @@ A case proves a change only when it scores the same in every run, so write it to
   `test-eval-graders` holds it to the `result` event of one run of the case and of one run of the arm without the `Agent` tool.
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
   `makes-no-commit` of `approach-writes-the-design-and-stops` grades that a run made none: it fails a log in which a tab and `commit` stand before anything but a space and `(initial):`.
-  `test-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
+  `test-discover-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
   `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/logs/refs/heads/`, where git keeps the log of each branch.
-  `test-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
+  `test-discover-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
   It passes a branch that has no log.
   In one scratch run of git 2.56.1 outside a run of a case, `git -c core.logAllRefUpdates=false branch` left a file under `.git/refs/heads/` and none under `.git/logs/`, and the grader passed the list of the created files.
   No run of a case with this grader is measured.

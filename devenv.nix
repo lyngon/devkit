@@ -512,6 +512,26 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
   };
 
+  # The graders of the cases of discover that run the stand-in gh, held to
+  # working directories that the seeds made. The test sources the helpers of
+  # test-eval-graders and runs the stand-in gh of the build plugin.
+  testDiscoverEvalGraders = pkgs.writeShellApplication {
+    name = "test-discover-eval-graders";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.diffutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.nodejs
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-graders.sh" "$@"'';
+  };
+
   testEvalRunRecord = pkgs.writeShellApplication {
     name = "test-eval-run-record";
     runtimeInputs = [
@@ -721,6 +741,7 @@ in
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}
     declared_tools_only ${lib.getExe testEvalGraders} "$(command -v check-pull-request)"
+    declared_tools_only ${lib.getExe testDiscoverEvalGraders}
     declared_tools_only ${lib.getExe testEvalRunRecord}
     declared_tools_only ${lib.getExe testWorkflowTemplates}
     declared_tools_only ${lib.getExe testCheckoutPlugins} "''${CLAUDE_CODE_PLUGIN_DIRS-}"
