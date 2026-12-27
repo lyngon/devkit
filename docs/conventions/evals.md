@@ -705,7 +705,7 @@ A case proves a change only when it scores the same in every run, so write it to
 Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
-compare-evals origin/main --plugin discover --allow-tools Write
+compare-evals origin/main --plugin conventions --allow-tools Write
 ```
 
 `compare-evals` checks the base commit and a commit of the working tree out into temporary clones and runs the harness in each.
@@ -713,6 +713,9 @@ Each run gets `--no-publish`, `--ablation none`, `--trust-plugin` and `--scaffol
 `compare-evals` then removes what it created, except a copy of the trace of each run that scored below 1.00 (see below).
 `--plugin` narrows both runs to the cases of one plugin, and in each of the two, every such case gets 3 runs on sonnet, as [Narrow a start](#narrow-a-start) describes.
 The two share one cost ceiling, as [The cost ceiling of a start](#the-cost-ceiling-of-a-start) describes.
+`--allow-tools` names each gated tool that a selected case lists in its `allowed_tools`, which is `Write` alone for the cases of `conventions`.
+A case runs without a listed tool that the start does not grant, and the comparison then holds a `not granted` note for the case, as [Read a comparison](#read-a-comparison) describes.
+A start that grants `Bash` needs the machine that [Prepare the machine for a run that grants Bash](#prepare-the-machine-for-a-run-that-grants-bash) describes.
 
 Without `--plugin` and `--case` a comparison runs the whole suite at both commits.
 Only an owner starts a run of the whole suite, as [Run the whole suite](#run-the-whole-suite) describes, and a comparison of it does not fit the default ceiling.
@@ -770,7 +773,7 @@ One command line of `compare-evals` is a start.
 A start with `--at` runs the cases of one commit, with no base and without the working tree, here those of one plugin:
 
 ```sh
-compare-evals --at origin/main --plugin discover --allow-tools Write
+compare-evals --at origin/main --plugin conventions --allow-tools Write
 ```
 
 `compare-evals` checks the commit out into a temporary clone and runs the harness there once, as it does for the base commit of a comparison.
@@ -841,11 +844,11 @@ A list of names selects nothing (measured for issue 301 on Claude Code 2.1.332, 
 `--plugin` does:
 
 ```sh
-compare-evals --at origin/main --plugin discover --allow-tools Write
+compare-evals --at origin/main --plugin conventions --allow-tools Write
 ```
 
 The option takes the name of one plugin and refuses a path as a usage error.
-It hands the harness `plugins/discover/evals` as its eval directory, and the target stays the root.
+It hands the harness `plugins/conventions/evals` as its eval directory, and the target stays the root.
 So each case still loads the plugins that its `plugins` line names, and the table still names each case by its path from the root.
 In one comparison, `--plugin scratch` ran the 3 cases of that plugin in both runs, on a checkout that held 69 cases of other plugins (measured on Claude Code 2.1.332).
 The help of the harness calls the value of `--eval-dir` a directory name below the plugin, and `compare-evals` hands it a path from the root, which Claude Code 2.1.332 takes.
@@ -879,7 +882,7 @@ Every start runs under a cost ceiling.
 The default is 25 USD, and `--max-cost-usd` names another for one start:
 
 ```sh
-compare-evals --at origin/main --plugin discover --max-cost-usd 10 --allow-tools Write
+compare-evals --at origin/main --plugin conventions --max-cost-usd 10 --allow-tools Write
 ```
 
 The header of a start names its ceiling, in a line such as `ceiling: 25 USD`.
@@ -1190,10 +1193,10 @@ A run of the whole suite runs every case of one commit.
 An owner starts one by asking a session and gives the ceiling of the run with the request, as [the-whole-suite-runs-only-when-an-owner-starts-it.md](../decisions/the-whole-suite-runs-only-when-an-owner-starts-it.md) describes.
 The session then does three things:
 
-1. It starts the suite one plugin at a time with `--plugin`, each start under what the owner's ceiling has left:
+1. It starts the suite one plugin at a time with `--plugin`, each start under what the owner's ceiling has left and with the gated tools that the cases of its plugin list:
 
    ```sh
-   compare-evals --at origin/main --plugin discover --max-cost-usd 60 --allow-tools Write
+   compare-evals --at origin/main --plugin conventions --max-cost-usd 60 --allow-tools Write
    ```
 
    What is left is the owner's ceiling less the cost line of each start so far.

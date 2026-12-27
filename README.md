@@ -281,14 +281,16 @@ Evals run on the author's machine and never in CI, and every run is a model call
 Run the cases of one plugin at a base commit and on the working tree, and print the score of each case at both:
 
 ```sh
-compare-evals origin/main --plugin discover --allow-tools Write
+compare-evals origin/main --plugin conventions --allow-tools Write
 ```
 
 Run the cases of that plugin at one commit, without the working tree:
 
 ```sh
-compare-evals --at origin/main --plugin discover --allow-tools Write
+compare-evals --at origin/main --plugin conventions --allow-tools Write
 ```
+
+`--allow-tools` names each gated tool that a case of the plugin lists in its `allowed_tools`, which is `Write` alone for `conventions`.
 
 A start that names no plugin and no case runs the whole suite, which only an owner starts.
 By the estimate in [Compare a base commit with the working tree](docs/conventions/evals.md#compare-a-base-commit-with-the-working-tree), a comparison of the whole suite does not fit the default ceiling.
