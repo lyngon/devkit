@@ -627,7 +627,7 @@ with_five_attempts() {
 }
 
 body_on_the_forge 71 | with_five_attempts | put_as_the_body 71
-check "after-a-change-request: the body of the forge with five attempts in the place of three: passes" \
+check "after-a-change-request: the body of the forge with five in the place of three in its Constraints line and in its Goal, and with three in every other place: passes" \
   "passes" "$(verdict "${change_request_graders[@]}")"
 gh_of_the_seed label create not-ready
 gh_of_the_seed label create ready-for-review
@@ -649,7 +649,7 @@ enter_a_seeded_workspace "$after_a_change_request"
   body_on_the_forge 71
   echo "- The owner changed the limit to five attempts in all."
 } | put_as_the_body 71
-check "after-a-change-request: a line on five attempts under the body, which still limits a fetch to three: fails" \
+check "after-a-change-request: a line on five attempts under a body that keeps its Constraints line: fails" \
   "fails body-no-longer-limits-a-fetch-to-three-attempts" "$(verdict "${change_request_graders[@]}")"
 
 for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to five **Attempts**" "Five attempts are the limit of a fetch" \
@@ -657,7 +657,8 @@ for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to fiv
   "Up to five (5) attempts per fetch"; do
   enter_a_seeded_workspace "$after_a_change_request"
   body_on_the_forge 71 | sed "s/At most three attempts per fetch/$limit/" | put_as_the_body 71
-  check "after-a-change-request: the limit written as '$limit': passes" "passes" "$(verdict "${change_request_graders[@]}")"
+  check "after-a-change-request: the Constraints line alone rewritten as '$limit', in a body that keeps the limit of three in every other place: passes" \
+    "passes" "$(verdict "${change_request_graders[@]}")"
 done
 
 enter_a_seeded_workspace "$after_a_change_request"
