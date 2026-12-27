@@ -63,6 +63,7 @@ For the recording of two of the cases, that turn is the prompt of `approach-writ
 The other two recordings ran on the seed of that case, the one of the fourth case with issue 64 of its `forge/state.json` on the forge.
 The names of the six questions, the number of the filed issue and the names of the three changes come from the recorded sessions, and the prompts, the seed scripts and the graders of the four cases name them.
 `tests/eval-graders.sh` fails when the names of the questions, the copies of the history or the changes under the parent differ from what the cases name.
+It also fails when the file that the seed script of the third case writes into the temp directory of the run differs from the file that the recorded session wrote there.
 [Record a session and make its history](../../docs/conventions/evals.md#record-a-session-and-make-its-history) says how to copy the transcript of a run and how `make-eval-history` makes the history from it.
 
 ## Install

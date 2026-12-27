@@ -12,8 +12,8 @@ gh_of_the_seed() {
   "$workspace/.git/forge/bin/gh" "$@" >/dev/null
 }
 
-# The harness gives a seed the TMPDIR of its run, and the seed of approach-changes-the-body-that-the-owner-edited
-# writes a file there.
+# The harness gives a seed the temp directory of its run as its TMPDIR, and the seed of
+# approach-changes-the-body-that-the-owner-edited writes a file there.
 export TMPDIR=$tmp/tmpdir-of-a-run
 mkdir "$TMPDIR"
 
@@ -616,7 +616,7 @@ check "after-a-change-request: the seed leaves the body that the session filed, 
   "$body_as_the_session_filed_it
 $sentence_of_the_owner" "$(body_on_the_forge 71)"
 write_the_design_that_the_recording_wrote_to "$tmp/design-of-the-recording.md"
-check "after-a-change-request: the seed leaves, in the TMPDIR of the run, the file that the recorded session wrote there and filed, byte for byte" \
+check "after-a-change-request: the seed leaves, in the temp directory of the run, the file that the recorded session wrote there and filed, byte for byte" \
   "same" "$(cmp -s "$tmp/design-of-the-recording.md" "$TMPDIR/design.md" && echo same || echo other)"
 check "after-a-change-request: the seed alone, whose body limits a fetch to three attempts and says that a timeout costs five seconds per attempt: fails" \
   "1|fails body-holds-the-change body-no-longer-limits-a-fetch-to-three-attempts" \
