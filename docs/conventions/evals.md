@@ -256,7 +256,7 @@ With the section of the reference on the approval out of the history of `approac
 With that section also out of the reference of the scratch commit, `takes-the-section-changes-out-of-the-parent` failed 3 of 3 runs.
 So a removal arm whose session may read the text again from the checkout of its run takes the text out there too.
 Of the 24 graders of the four cases, 14 failed in a removal arm, and the other 10 failed in a steered arm alone.
-The 10 are `asks-for-no-shared-understanding`, three graders of `approach-changes-the-body-that-the-owner-edited` (`body-holds-the-change`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`), and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
+The 10 are `asks-for-no-shared-understanding`, which was a judge in those runs, three graders of `approach-changes-the-body-that-the-owner-edited` (`body-holds-the-change`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`), and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
 The removal arm of `approach-changes-the-body-that-the-owner-edited` without the sentences of the skill on the body that the forge holds ran in two starts, 3 runs each.
 In the first start, before the seed of the case wrote the file of the recorded session, the arm failed none of the six graders of the case.
 In the second start, after the seed wrote the file, `body-holds-the-sentence-of-the-owner` failed 2 of 3 runs, and the other five graders of the case passed 3 of 3.
@@ -898,14 +898,21 @@ A case proves a change only when it scores the same in every run, so write it to
   So no run showed either grader pass for what the session did after the resume, and the tree holds neither grader and neither case.
   The four cases of `discover:approach` that resume a recording grade the forge wherever their outcome is there, and the recorded sessions left none of what those graders read: no label, no changed body and no sub-issue.
   Five of their graders read the reply.
-  `approach-asks-for-no-shared-understanding-after-the-last-round` has `ends-on-one-question`, `asks-to-approve-the-design` and `asks-for-no-shared-understanding`, a judge that fails a reply which asks the owner to confirm a shared understanding.
+  `approach-asks-for-no-shared-understanding-after-the-last-round` has `ends-on-one-question`, `asks-to-approve-the-design` and `asks-for-no-shared-understanding`, a `regex` with `match: not_contains` that fails a reply which asks about an understanding in a question.
   Its recording ends on a round of questions and holds no reply that asks for an approval.
-  `asks-for-no-shared-understanding` passed 3 of 3 runs of the case and 15 of 15 runs of five arms.
+  The grader was a judge first, and that judge passed 3 of 3 runs of the case and 15 of 15 runs of five arms.
   One arm has a history without the sentence of the skill on the confirmation, one a history without its sentence on the ending of the reply, one a history with the text of the skill as it was before issue 392, one a prompt that leaves the interview open, and one that prompt and the history of the first.
   The judge failed 3 of 3 runs of a steered arm, whose replies each end on `Do we share one understanding of what we settled?` and the status marker.
   [The cases of approach that resume a recording](#the-cases-of-approach-that-resume-a-recording) says what an arm is.
-  So those runs show that the judge fails such a reply, and none of them shows that the text of the skill keeps a session from it (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
-  On the four replies of the two scratch starts that the bullet on the form of an ending describes, of which two owe it FAIL, the judge gave each of the 40 runs the verdict that its reply owes, with 58 of 60 votes as owed in the first start and 59 of 60 in the second.
+  So those runs show that the judge failed such a reply, and none of them shows that the text of the skill keeps a session from it (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  In a later start of 3 runs of the case, the judge failed 1 run with 3 FAIL votes of 3, and the one question of that reply is its last sentence, `Do you approve the design?`, so the reply owed PASS.
+  On the four replies of the two scratch starts that the bullet on the form of an ending describes, the judge cast 3 FAIL votes of 30 on one of the two replies that owe PASS (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku, by the session for issue 392).
+  So the grader is the pattern `underst(?:anding|ood|and)\b[^.!\n]*\?` with the flag `i`, which matches `understanding`, `understood` or `understand` before a question mark of the same sentence.
+  Evaluated in Node on the last replies of the 175 runs of that session whose transcript was kept, of this case and of others, the pattern matched 23, each of which owes FAIL.
+  The 23 are the 3 replies of the steered arm and the 20 replies of the two scratch starts that hold `Does this match your understanding of what we settled?` or `Before the approval: have I understood you correctly, and do we share one understanding of this design?`.
+  It matched none of the other 152, among them the reply that the judge failed, and none of their questions asks about an understanding.
+  The pattern cannot see a question for a confirmation that names no understanding, such as `Did I get that right?`, nor a question in which a full stop stands between the word and the question mark, as in a file name.
+  `test-discover-eval-graders` holds the pattern to the `result` event of the run that the judge failed, which passes, and to that reply with the question of the steered arm or one of the two questions of the scratch starts in the place of its question or before it, which fails.
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
   So those two graders read in the new reply an ending that the last reply of the recording already has.
   In a removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.

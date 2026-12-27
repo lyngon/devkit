@@ -64,6 +64,9 @@ The other two recordings ran on the seed of that case, the one of the fourth cas
 The names of the six questions, the number of the filed issue and the names of the three changes come from the recorded sessions, and the prompts, the seed scripts and the graders of the four cases name them.
 `tests/eval-graders.sh` fails when the names of the questions, the copies of the history or the changes under the parent differ from what the cases name.
 It also fails when the file that the seed script of the third case writes into the temp directory of the run differs from the file that the recorded session wrote there.
+The file under `tests/eval-graders/` is the `result` event of one run of the first case, line 107 of its trace, whose one question asks for the approval (Claude Code 2.1.347 with sonnet).
+`tests/eval-graders.sh` holds `asks-for-no-shared-understanding` of that case, a `regex` on the reply, to that event and to the same event with another question in the place of that question or before it.
+The file ends with a line feed that the trace did not hold and that the hook `end-of-file-fixer` asks for.
 [Record a session and make its history](../../docs/conventions/evals.md#record-a-session-and-make-its-history) says how to copy the transcript of a run and how `make-eval-history` makes the history from it.
 
 ## Install
