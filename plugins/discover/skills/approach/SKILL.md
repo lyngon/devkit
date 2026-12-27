@@ -58,9 +58,10 @@ A label that the repository lacks is created by its name alone, without a descri
 The approval ends this skill.
 The work then goes on under the standing instructions, and under `/build:auto` only when the operator starts it.
 
-## A request that names an issue
+## A request for the design of an issue
 
-When the request names an issue, a program says where the design goes.
+When the request asks for the design of an issue that the forge holds, a program says where the design goes.
+The program is run for that issue alone, and for no issue that the request names for another reason, such as an issue that a change waits for.
 Run it from inside the repository before you file the design.
 
 ```sh
@@ -69,7 +70,7 @@ ${CLAUDE_SKILL_DIR}/scripts/place-of-a-design.py <issue number>
 
 It prints one line.
 
-- On `in place`, the design replaces the body of the named issue and gets no issue of its own. The issue keeps its type and its links, and the edit history of the forge keeps the old text. If the issue carries `ready`, the label comes off first, in a call of its own, as for a change that the owner asks for.
+- On `in place`, the design replaces the body of that issue and gets no issue of its own. The issue keeps its type and its links, and the edit history of the forge keeps the old text. If the issue carries `ready`, the label comes off first, in a call of its own, as for a change that the owner asks for.
 - On `a separate issue`, the design is a new issue whose Goal names the first issue, so that the forge links the two, and the first issue stays as it is. Whether the change that builds the design also closes the first issue is a line of the done check.
 
 When the forge gives no answer, the program prints neither line, passes on the message of the forge and exits with status 1.

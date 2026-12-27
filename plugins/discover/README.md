@@ -20,6 +20,7 @@ The provenance records are [mattpocock.md](../../catalog/vendored/mattpocock.md)
 ## Where the design for a named issue goes
 
 `approach` ships the program `skills/approach/scripts/place-of-a-design.py`, which takes the number of an issue and prints `in place` or `a separate issue`.
+A session runs it for the issue whose design the request asks for, and for no issue that the request names for another reason, such as an issue that a change waits for.
 It prints `in place` for an issue whose author the forge gives as `OWNER`, `MEMBER` or `COLLABORATOR`, and for an issue that the account of the session wrote.
 It prints `a separate issue` for every other issue, also for one by a `CONTRIBUTOR`, because one merged pull request makes an outsider a contributor.
 The program asks the forge once, through `gh api graphql` in the repository of the working directory, with one query for the fields `authorAssociation` and `viewerDidAuthor` of the issue.
