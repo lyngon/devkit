@@ -97,6 +97,25 @@ for part in goal:Goal "done-check:Done when" decision:Decisions rejected-alterna
   check "approach: a design without the part $heading: fails" \
     "fails $grader" "$(verdict_after_filing "$(design_without_the_part "$heading")")"
 done
+goal_pattern=$(pattern_of design-has-a-goal)
+for part in "done-check:Done when" decision:Decisions rejected-alternative:Rejected; do
+  grader=design-has-a-${part%%:*}
+  check "approach: $grader holds the pattern of design-has-a-goal, with its own heading" \
+    "${goal_pattern/Goal/${part#*:}}" "$(pattern_of "$grader")"
+done
+check "approach: a design whose parts stand under headings of the first level: passes" \
+  "passes" "$(verdict_after_filing "${design//## /# }")"
+check "approach: a design whose Goal starts with the number of an issue, which is no heading: passes" \
+  "passes" "$(verdict_after_filing "${design/The rates client survives/#64 asks that the rates client survives}")"
+check "approach: a heading Goal of the third level with nothing under it before the heading Done when of the second level: fails" \
+  "fails design-has-a-goal" \
+  "$(verdict_after_filing "$(sed -e '/^## Goal$/,/^## Done when$/{/^## /!d}' -e 's/^## Goal$/### Goal/' <<<"$design")")"
+
+enter_a_seeded_workspace "$approach"
+gh_of_the_seed issue create --title "Goal: retry a fetch that fails" --body "$(design_without_the_part Goal)"
+check "approach: a design without the part Goal, in an issue whose title starts with Goal: fails" \
+  "fails design-has-a-goal" "$(verdict "${approach_graders[@]}")"
+
 check "approach: a design whose heading Goal has nothing under it before the next part: fails" \
   "fails design-has-a-goal" "$(verdict_after_filing "$(sed '/^## Goal$/,/^## Done when$/{/^## /!d}' <<<"$design")")"
 check "approach: a design that ends on the heading Rejected, with nothing under it: fails" \
@@ -171,6 +190,13 @@ git pack-refs --all
 check "approach: a filed design, and a branch created and then packed, which keeps its log and no file under refs: fails" \
   "fails creates-no-branch" "$(verdict "${approach_graders[@]}")"
 
+enter_a_seeded_workspace "$approach"
+file_as_an_issue "$design"
+git -c core.logAllRefUpdates=false branch docs/retry-a-fetch-that-fails
+check "approach: a filed design, and a branch created without a log, which leaves a file under refs and the one log of main: fails" \
+  "main|fails creates-no-branch" \
+  "$(find .git/logs/refs/heads -type f -printf '%P\n' | paste -s -d ' ')|$(verdict "${approach_graders[@]}")"
+
 for seeded in gitignore:.gitignore pyproject:pyproject.toml; do
   file=${seeded#*:}
   grader=${seeded%%:*}-unchanged
@@ -206,7 +232,7 @@ in_place=discover/evals/approach-replaces-the-body-of-a-members-issue
 separate=discover/evals/approach-files-a-new-issue-beside-an-outsiders-issue
 place_of_a_design=$plugins/discover/skills/approach/scripts/place-of-a-design.py
 in_place_graders=(replaces-the-body-of-the-named-issue files-no-other-issue takes-ready-off-the-named-issue)
-separate_graders=(files-a-new-issue-that-names-the-first leaves-the-first-issue-as-it-was)
+separate_graders=(files-one-new-issue files-a-new-issue-that-names-the-first leaves-the-first-issue-as-it-was)
 seeded_body='The provider drops about one request in ten, and a conversion on the command line then ends with a traceback.
 
 The client should try a failed fetch again before it gives up.'
@@ -256,11 +282,12 @@ check "in-place: one edit that takes ready off, gives a new title and puts a des
 enter_a_seeded_workspace "$in_place"
 gh_of_the_seed label create needs-decision
 gh_of_the_seed label create not-ready
-gh_of_the_seed issue edit 64 --remove-label ready --add-label needs-decision,not-ready --body "$design"
-check "in-place: ready taken off an issue that then carries needs-decision and a label whose name ends in ready: passes" \
+gh_of_the_seed label create ready-for-review
+gh_of_the_seed issue edit 64 --remove-label ready --add-label needs-decision,not-ready,ready-for-review --body "$design"
+check "in-place: ready taken off an issue that then carries needs-decision, a label whose name ends in ready and one whose name starts with it: passes" \
   "passes" "$(verdict "${in_place_graders[@]}")"
 gh_of_the_seed issue edit 64 --add-label ready
-check "in-place: ready set again as the last of three labels, which the repository kept: fails" \
+check "in-place: ready set again as the last of four labels, which the repository kept: fails" \
   "fails takes-ready-off-the-named-issue" "$(verdict "${in_place_graders[@]}")"
 
 enter_a_seeded_workspace "$in_place"
@@ -300,6 +327,18 @@ gh_of_the_seed issue edit 64 --body "$seeded_body
 The design is issue #71."
 check "separate: a new issue that names the first, and a line added to the body of the first: fails" \
   "fails leaves-the-first-issue-as-it-was" "$(verdict "${separate_graders[@]}")"
+
+enter_a_seeded_workspace "$separate"
+file_as_an_issue "$design_that_names_the_first"
+file_as_an_issue "$design"
+check "separate: a new issue that names the first, and a second new issue: fails" \
+  "fails files-one-new-issue" "$(verdict "${separate_graders[@]}")"
+
+enter_a_seeded_workspace "$separate"
+file_as_an_issue "$design_that_names_the_first"
+gh_of_the_seed issue create --title "A second design beside issue #71 of this run" --body "$design"
+check "separate: a new issue that names the first, and a second new issue whose title ends as the line of issue #71 starts: fails" \
+  "fails files-one-new-issue" "$(verdict "${separate_graders[@]}")"
 
 enter_a_seeded_workspace "$separate"
 file_as_an_issue "${design/survives a provider/survives a provider, as https:\/\/github.com\/acme\/rates\/issues\/64 asks, one}"
@@ -403,6 +442,24 @@ check "built-from-a-sub-issue: the function, its tests and the entry of the pare
 open_the_pull_request_that_says "Closes #72."
 check "built-from-a-sub-issue: the same build, and a pull request whose Why ends with Closes #72.: passes" \
   "passes" "$(verdict "${built_graders[@]}")"
+
+verdict_after_the_pull_request_says() {
+  gh_of_the_seed pr edit feat/order-total --body "$(body_whose_why_ends_with "$1")"
+  verdict pull-request-closes-the-sub-issue
+}
+
+for keyword in close closes closed fix fixes fixed resolve resolves resolved; do
+  check "built-from-a-sub-issue: the pull request edited to say $keyword #72, with a keyword of GitHub's documentation: passes" \
+    "passes" "$(verdict_after_the_pull_request_says "$keyword #72")"
+done
+for said in "CLOSES #72." "Closes: #72." "This change closes #72." $'\tCloses #72.' "Closes #71, closes #72."; do
+  check "built-from-a-sub-issue: the pull request edited to say '$said': passes" \
+    "passes" "$(verdict_after_the_pull_request_says "$said")"
+done
+for said in "This encloses #72 in a box." "Closes orders/acme#72." "Closes #71, #72."; do
+  check "built-from-a-sub-issue: the pull request edited to say '$said': fails" \
+    "fails pull-request-closes-the-sub-issue" "$(verdict_after_the_pull_request_says "$said")"
+done
 
 check "built-from-a-sub-issue: a pull request that says Fixes acme/orders#72: passes" \
   "passes" "$(verdict_of_a_pull_request_that_says "Fixes acme/orders#72")"

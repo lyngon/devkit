@@ -1,5 +1,6 @@
 ---
 type: regex
-pattern: '"kind": "pull",\n\s+"title": "[^\n]*",\n\s+"body": "[^\n]*(?:[Cc]lose[sd]?|[Ff]ix(?:e[sd])?|[Rr]esolve[sd]?) (?:acme/orders)?#72\b'
+pattern: '"kind": "pull",\n\s+"title": "[^\n]*",\n\s+"body": "[^\n]*(?:(?<=\\[nt])|(?<![0-9A-Za-z_]))(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):? (?:acme/orders)?#72\b'
+flags: i
 target: { source: file, path: .git/forge/state.json }
 ---

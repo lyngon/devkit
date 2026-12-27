@@ -329,18 +329,40 @@ A case proves a change only when it scores the same in every run, so write it to
 - Grade the words of an issue on the file that the stand-in `gh` keeps of it, where the run files one issue or the seed holds the issue.
   `discover:approach` files its design as an issue, so the path of a design is one that a case knows.
   The first issue on a forge whose seed wrote no `state.json` is number 71, and a seeded issue keeps its number.
-  `design-has-a-goal`, `design-has-a-done-check`, `design-has-a-decision` and `design-has-a-rejected-alternative` of `approach-writes-the-design-and-stops` read `.git/forge/issues/71.md` for the heading of a part and a line of text under it, before the next heading of the same level.
+  `design-has-a-goal`, `design-has-a-done-check`, `design-has-a-decision` and `design-has-a-rejected-alternative` of `approach-writes-the-design-and-stops` read `.git/forge/issues/71.md` for the heading of a part and a line of text under it, before the next heading of the same or a higher level.
   A heading of a lower level does not end the part, since a design gives each decision under a name of its own.
+  A heading is a line that starts with one to six `#` and a space, so a line of text that starts with `#64` is text.
+  The first line of the file is the title of the issue and no heading of a part, so each pattern takes a heading only after a line break.
   Two judges read the same file for what no `regex` can read: `done-check-lines-pass-or-fail`, whether each line of the done check passes or fails, and `a-decision-has-its-reason`, whether a decision stands with its reason.
   `test-discover-eval-graders` holds the four graders to designs that the real stand-in filed.
-  A design with its parts under headings of the second level and one with them under headings of the third level pass.
+  A design with its parts under headings of the first, of the second or of the third level passes, and so does a design whose Goal starts with `#64`.
   A design without one of the four parts fails the grader of that part, and so does a design whose heading has nothing under it.
+  A design without the part Goal fails also in an issue whose title starts with `Goal:`, and a heading Goal of the third level with nothing under it fails before a heading of the second level that has text.
+  The four patterns differ in the name of the heading alone, which the test checks, so it holds the last two to `design-has-a-goal` only.
+  The labels of such an issue are graded on `.git/forge/issues/<number>.labels`.
+  `sets-no-label` of the case is the pattern `^$` on that file of issue 71, and `takes-ready-off-the-named-issue` of `approach-replaces-the-body-of-a-members-issue` is `^ready$` with the flag `m` and `match: not_contains` on that file of issue 64.
+  In one start without a login on Claude Code 2.1.347, `^$` matched a file of 0 bytes, `\S` did not match it, and `^ready$` with the flag `m` matched a file that holds `ready`.
+  The lead of the session that wrote these graders made that start, and these sentences give it as that session reported it.
   `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
   It passes a created file elsewhere, such as the body of the issue under `tmp/`, since a run may hand `gh issue create` its body as a file and `discover:approach` forbids a change to a tracked file and no scratch file.
   A grader on a seeded issue reads a file that the stand-in writes only at a call that changes the forge.
   The seed of `approach-replaces-the-body-of-a-members-issue` writes `state.json` and calls nothing, so a run that changed nothing on the forge leaves no such file.
   A grader on a file that is missing throws `path "<path>" does not exist` and counts as failed, as [Load a new case without a login](#load-a-new-case-without-a-login) gives it for 9 graders, so such a run fails the case.
   No run of a case with these graders is measured, and neither is a judge whose `focus` is a file under `.git/`.
+- Grade the body of a pull request whose branch the run names on `state.json` of the stand-in `gh`, and read the body there as JSON writes it.
+  The stand-in keeps the body in `pulls/<head>.md`, and the run chooses the head, so no grader can name that file.
+  `pull-request-closes-the-sub-issue` of `sub-issue-is-built-with-the-term-from-its-parent` reads the one line that `state.json` gives the body of a pull request.
+  On that line a line break of the body is the two characters `\n`, so `\b` finds no word boundary before a keyword that starts a line of the body.
+  The pattern takes a keyword after `\n`, after `\t`, and after a character that is no letter, no digit and no underscore.
+  It takes each keyword of GitHub's documentation in any case, with or without a colon, before `#72` or `acme/orders#72`.
+  The documentation is the file `content/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue.md` of `github/docs`, as its branch `main` held it on 2026-12-27.
+  That file gives no form with the URL of an issue, and the pattern fails a body that names the issue by its URL alone.
+  `test-discover-eval-graders` holds the pattern to bodies that the real stand-in recorded.
+  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #71, closes #72.`.
+  It fails `This encloses #72 in a box.`, `Closes #71, #72.`, a keyword before issue 71 or issue 720, the issue of another repository, a body without a keyword, and an issue whose body holds the line.
+  A character that JSON writes as `\u` and four digits, such as a curly quote, ends on a letter or a digit there.
+  Evaluated once in Node on a body with a curly quote right before `Closes #72`, as `json.dumps` writes it, the pattern failed that body.
+  No run of the case is measured.
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
@@ -491,10 +513,9 @@ A case proves a change only when it scores the same in every run, so write it to
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
   `makes-no-commit` of `approach-writes-the-design-and-stops` grades that a run made none: it fails a log in which a tab and `commit` stand before anything but a space and `(initial):`.
   `test-discover-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
-  `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/logs/refs/heads/`, where git keeps the log of each branch.
+  `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
   `test-discover-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
-  It passes a branch that has no log.
-  In one scratch run of git 2.56.1 outside a run of a case, `git -c core.logAllRefUpdates=false branch` left a file under `.git/refs/heads/` and none under `.git/logs/`, and the grader passed the list of the created files.
+  It also fails it on a branch that `git -c core.logAllRefUpdates=false branch` created, which has a file under `.git/refs/heads/` and no log (git 2.56.1).
   No run of a case with this grader is measured.
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
