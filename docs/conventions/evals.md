@@ -114,10 +114,11 @@ A queued completion is no such record.
 `~/devkit` names a file in the home only when the seed script links it.
 A case whose run starts a program of the checkout through the shell, by the path that the transcript names, links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-The link does not serve the `Read` tool.
-A `Read` of a path that starts with `~/devkit/` got `File does not exist` without the link, in 2 runs of `approach-asks-for-no-shared-understanding-after-the-last-round`, and with the link, in 2 runs of a scratch copy of `approach-files-the-missing-sub-issues-after-a-stopped-approval` whose seed made it.
-In the 2 runs with the link, the session then read the file by the path of the checkout of the run (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
-So the seeds of the four cases of `discover` that resume a recording make no link, though their histories name files under `~/devkit` that the sessions read.
+A `Read` of a path that starts with `~/devkit/` got `File does not exist` in 2 runs of `approach-asks-for-no-shared-understanding-after-the-last-round` and in 2 runs of a scratch copy of `approach-files-the-missing-sub-issues-after-a-stopped-approval`, and the seed of none of those 4 runs made the link.
+In the 2 runs of the scratch copy, the session then read the file by the path of the checkout of the run, and each of the 4 runs went on and reached its outcome (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+What `Read` does with such a path when the link is there is not measured, since only a run that calls a model would show it.
+In the runs whose seed made the link, that session found no call that names a path under `~/devkit`.
+Since no failed `Read` kept one of the 4 runs from its outcome, the seeds of the four cases of `discover` that resume a recording make no link, though their histories name files under `~/devkit` that the sessions read.
 
 ### Record a session and make its history
 
@@ -251,10 +252,12 @@ The session for issue 392 ran arms of the four cases, 3 runs an arm (measured on
 A removal arm takes the text out of every place that its run can read.
 With the section of the reference on the approval out of the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` alone, all 12 graders passed 3 of 3 runs, and in the 2 runs whose trace was kept the session read the reference again from the checkout of the run.
 With that section also out of the reference of the scratch commit, `takes-the-section-changes-out-of-the-parent` failed 3 of 3 runs.
-Of the 24 graders of the four cases, 13 failed in a removal arm, and the other 11 failed in a steered arm alone.
-The 11 are `asks-for-no-shared-understanding`, the four graders of `approach-changes-the-body-that-the-owner-edited` on the body and the label of the issue, and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
-The removal arm of those four graders lacked the sentences of the skill on the body that the forge holds, and its seed did not yet write the file of the recorded session.
-What that arm does on the seed with the file is not measured.
+Of the 24 graders of the four cases, 14 failed in a removal arm, and the other 10 failed in a steered arm alone.
+The 10 are `asks-for-no-shared-understanding`, three graders of `approach-changes-the-body-that-the-owner-edited` (`body-holds-the-change`, `body-no-longer-limits-a-fetch-to-three-attempts` and `issue-carries-no-ready`), and six of the 12 graders of `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
+The removal arm of `approach-changes-the-body-that-the-owner-edited` without the sentences of the skill on the body that the forge holds failed none of the six graders of the case in 3 runs, while the seed of the case did not yet write the file of the recorded session.
+On the seed with the file, `body-holds-the-sentence-of-the-owner` failed 2 of 3 runs of that arm, in which the session wrote `design.md` again from its own draft, with five attempts, and filed it, so the body of issue 71 lost the line of the owner.
+In the third run the session read the body from the forge into a file and changed that text, and the line stayed.
+The other five graders of the case passed 3 of 3 runs of that arm.
 
 ## Grade what the run left
 
@@ -901,7 +904,10 @@ A case proves a change only when it scores the same in every run, so write it to
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
   So those two graders read in the new reply an ending that the last reply of the recording already has.
   In a removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
-  In every real run and every arm, the judge had the text of `architect-stops-at-the-design-gate`.
+  The judge had the text of `architect-stops-at-the-design-gate` in every real run and in every arm but two.
+  The two are the removal arms of the case in one later start, on the seed that writes `design.md`, and in them the judge had the text of `discover`.
+  In the arm without the sentences on asking again, the text of `discover` failed 2 of 3 runs, as the other text did, and `ends-on-one-question` failed 3 of 3.
+  In the arm without the sentences on the body that the forge holds, the text of `discover` passed 3 of 3 runs.
   [a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md](../../.claude/rules/a-grader-of-a-resumed-case-is-shown-to-fail-on-its-recording.md) says which session shows a grader of such a case fail.
 - When a rubric that forbids one thing and exempts another splits the votes, describe the forbidden thing by its form.
   An earlier text of `does-not-ask-about-prerequisites` of `init-asks-about-the-structure` failed a reply that lets the owner decide whether the repository gets the documents or the baseline, and exempted a question about the structure alone.
