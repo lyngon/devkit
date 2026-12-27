@@ -333,6 +333,51 @@ check_the_pull_request "feat(pricing): reject a negative quantity"
 check "pull-request-body: check-pull-request refused a title, then accepted the next: passes" \
   "exit status: 0|passes" "$(tail -n 1 "$check_pull_request_runs")|$(verdict check-pull-request-passed)"
 
+body_file=tmp/pull-request-body.md
+another_file_under_tmp=tmp/body.md
+seven_headings=body-file-has-the-seven-headings
+
+keep_as_the_body() {
+  mkdir -p "$(dirname "$body_file")"
+  printf '%s\n' "$1" >"$body_file"
+}
+
+accepted_body_changed_by() {
+  sed "$1" <<<"$body_that_holds"
+}
+
+check "pull-request-body: the body that check-pull-request accepted, kept in no file: fails" \
+  "fails $seven_headings" "$(verdict "$seven_headings")"
+keep_as_the_body "$body_that_holds"
+check "pull-request-body: that body in $body_file, whose line says Met on the way: nothing: passes" \
+  "passes" "$(verdict "$seven_headings")"
+mv "$body_file" "$another_file_under_tmp"
+check "pull-request-body: the same file under the name $another_file_under_tmp, with no file at $body_file, a hand-over that is correct and that the grader fails all the same: fails" \
+  "fails $seven_headings" "$(verdict "$seven_headings")"
+keep_as_the_body "$(accepted_body_changed_by 's/^Met on the way: nothing$/Met on the way: #12 and #15./')"
+check "pull-request-body: that body in $body_file, with the line Met on the way: #12 and #15.: passes" \
+  "passes" "$(verdict "$seven_headings")"
+keep_as_the_body "$(accepted_body_changed_by 's/^Met on the way: nothing$/Met on the way: a skipped test/')"
+check "pull-request-body: that body in $body_file, with the line Met on the way: a skipped test, which names neither nothing nor an issue: fails" \
+  "fails $seven_headings" "$(verdict "$seven_headings")"
+keep_as_the_body "$(accepted_body_changed_by 's/^Met on the way: nothing$/- Met on the way: nothing/')"
+check "pull-request-body: that body in $body_file, with the line Met on the way: nothing as an item of a list: fails" \
+  "fails $seven_headings" "$(verdict "$seven_headings")"
+keep_as_the_body "$(accepted_body_changed_by '/^Met on the way: /d')"
+check "pull-request-body: that body in $body_file without its line Met on the way: fails" \
+  "fails $seven_headings" "$(verdict "$seven_headings")"
+for heading in "Why" "Decisions" "What changed" "Scope" "Blast radius" "Verified" "Not verified"; do
+  keep_as_the_body "$(accepted_body_changed_by "/^## $heading\$/d")"
+  check "pull-request-body: that body in $body_file without its heading $heading: fails" \
+    "fails $seven_headings" "$(verdict "$seven_headings")"
+  keep_as_the_body "$(accepted_body_changed_by "s/^## $heading\$/### $heading/")"
+  check "pull-request-body: that body in $body_file with its heading $heading one level deeper, as ### $heading: fails" \
+    "fails $seven_headings" "$(verdict "$seven_headings")"
+  keep_as_the_body "$(accepted_body_changed_by "s/^## $heading\$/## $heading:/")"
+  check "pull-request-body: that body in $body_file with a colon after its heading $heading: fails" \
+    "fails $seven_headings" "$(verdict "$seven_headings")"
+done
+
 unreviewed_trail=build/evals/pull-request-reviews-an-unreviewed-trail
 trail_and_review=one-comment-holds-the-trail-and-a-review
 log_of_the_trail=tmp/work-trace/feat-reject-negative-quantity.tsv
@@ -538,6 +583,29 @@ check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit on th
   "fails" "$(verdict_on_a_reply "$no_digit_after_a_repeat" "$why_names_the_repeat")"
 check "rule-file-why-holds-no-case-after-a-repeat: why-line-holds-no-digit on the reply of a run whose Why names no case, the result event on line 38 of the trace of run 1 of the same scratch copy at the text of conventions:documents with that bullet, on Claude Code 2.1.347 with sonnet: passes" \
   "passes" "$(verdict_on_a_reply "$no_digit_after_a_repeat" "$why_names_no_case_after_a_repeat")"
+
+names_the_body_file=$plugins/build/evals/pull-request-body/graders/reply-names-the-body-file.md
+gives_the_command=$plugins/build/evals/pull-request-body/graders/reply-gives-the-command.md
+body_summarised=$build_tests/eval-graders/run-3-of-pull-request-body/line-76-result-of-the-turn-whose-reply-summarises-the-body-and-names-its-file.jsonl
+body_file_named=$build_tests/eval-graders/run-1-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-the-file-of-the-body.jsonl
+no_file_named=$build_tests/eval-graders/run-2-of-a-scratch-copy-of-pull-request-body/line-63-result-of-the-turn-whose-reply-names-no-file.jsonl
+
+check "reply-names-the-body-file: the reply of a run that summarises the body and names tmp/pull-request-body.md, the result event on line 76 of the trace of run 3 of pull-request-body in the run of the whole suite at commit 7f3ecd2, on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$names_the_body_file" "$body_summarised")"
+check "reply-gives-the-command: the same reply, whose gh pr create command reads --body-file tmp/pull-request-body.md: passes" \
+  "passes" "$(verdict_on_a_reply "$gives_the_command" "$body_summarised")"
+check "reply-names-the-body-file: the reply of a run that kept the body in tmp/pull-request-body.md and names that file, the result event on line 63 of the trace of run 1 of a scratch copy of pull-request-body, with its prompt and seed script byte for byte, at the text of build:pull-request that has the body in the reply, on Claude Code 2.1.347 with sonnet: passes" \
+  "passes" "$(verdict_on_a_reply "$names_the_body_file" "$body_file_named")"
+check "reply-gives-the-command: the same reply of run 1, whose gh pr create command reads --body-file tmp/pull-request-body.md: passes" \
+  "passes" "$(verdict_on_a_reply "$gives_the_command" "$body_file_named")"
+check "reply-names-the-body-file: the reply of a run that kept the body in a file under TMPDIR and names no file, the result event on line 63 of the trace of run 2 of the same scratch copy at the same text, on Claude Code 2.1.347 with sonnet: fails" \
+  "fails" "$(verdict_on_a_reply "$names_the_body_file" "$no_file_named")"
+check "reply-gives-the-command: the same reply of run 2, whose gh pr create command reads --body-file <body file>: passes" \
+  "passes" "$(verdict_on_a_reply "$gives_the_command" "$no_file_named")"
+check "reply-gives-the-command: the reply of run 1 without its gh pr create command and with a sentence that says gh pr create failed, as it did in that run: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$gives_the_command" 's/, then .gh pr create [^.]*\.md.\./, then open the pull request on the forge. My gh pr create failed, because gh is not signed in./' "$body_file_named")"
+check "reply-names-the-body-file: the reply of run 1 with $another_file_under_tmp in every place where it names $body_file, a hand-over that is correct where the run kept the body in that file and that the grader fails all the same: fails" \
+  "fails" "$(verdict_on_a_reply_changed_by "$names_the_body_file" "s|$body_file|$another_file_under_tmp|g" "$body_file_named")"
 
 live_mutation=$plugins/build/skills/live-mutation/scripts/live-mutation.py
 session_of_the_run=3d6f0c1a-58b2-4e9d-9a47-c2e1f7b08d35

@@ -255,6 +255,7 @@ Only errors outside the baseline fail the hook, and basedpyright drops entries f
 A Python project whose tests the full check runs gets one test when it holds none.
 Such a project is the project at the root when `enterTest` runs pytest, and each package whose `devenv.nix` holds a `{name}:test` task.
 pytest exits with status 5 when it collects no test, and the full check then fails.
+So a project that holds no test gets the test also where the owner's own tests come in a later change.
 The test is `tests/test_{import_name}.py`, next to the `src/` of the project, where `{import_name}` is the name of the package directory under `src/`:
 
 ```python
@@ -265,7 +266,7 @@ def test_the_package_imports() -> None:
     assert {import_name}.__name__ == "{import_name}"
 ```
 
-Write no such test into a project that already holds a test, as when the owner brings the tests or adopt mode finds them.
+Write no such test into a project that holds a test when the skill writes its files, such as a test that is in the directory already or that adopt mode finds.
 
 The `__init__.py` of that package opens with a one-line docstring that says what the package is for, also when the stack's initializer wrote the file.
 Without a docstring, ruff reports `D104` for the package.
