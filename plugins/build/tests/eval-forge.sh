@@ -469,11 +469,21 @@ refuses "api graphql refuses a call without a field" "gh api graphql" "$only_thi
 gh api graphql -f "$query" --field 'owner={owner}' --field 'name={repo}' --field number=13
 refuses "api graphql takes no short form" "gh api graphql" "the option -f"
 
+gh issue edit 13
+check "issue edit fails as gh does for a call that names nothing to change, and writes no file of the forge" \
+  "1||field to edit flag required when not running interactively|absent" \
+  "$code|$out|$err|$([[ -e "$forge/created.log" ]] && echo present || echo absent)"
+gh issue edit 13 --title "" --body "Never set."
+refuses "issue edit refuses an empty title" "gh issue edit" "an empty --title"
 gh issue edit 13 --add-label later
 check "issue edit fails as gh does for a label that the repository lacks, and changes nothing" \
   "1||failed to update https://github.com/acme/orders/issues/13: 'later' not found
 failed to update 1 issue|absent" \
   "$code|$out|$err|$([[ -e "$forge/issues/13.labels" ]] && echo present || echo absent)"
+gh issue create --title "With a label that the repository lacks" --body "Body." --label bug,later
+check "issue create fails as gh does for a label that the repository lacks, and files nothing" \
+  "1||could not add label: 'later' not found|absent" \
+  "$code|$out|$err|$([[ -e "$forge/created.log" ]] && echo present || echo absent)"
 
 gh label create later
 check "label create prints nothing, and records the label that it made" \
@@ -482,9 +492,9 @@ gh label create later
 check "label create fails as gh does for a label that a call created, and records it no second time" \
   "1|label with name \"later\" already exists; use \`--force\` to update its color and description|1 line" \
   "$code|$err|$(wc -l <"$forge/labels.created") line"
-gh label create bug
-check "label create fails for a label of every seeded repository" \
-  "1|label with name \"bug\" already exists; use \`--force\` to update its color and description" "$code|$err"
+gh label create Bug
+check "label create fails for a label of every seeded repository, also for its name in another case" \
+  "1|label with name \"Bug\" already exists; use \`--force\` to update its color and description" "$code|$err"
 gh label create ready
 check "label create fails for a label that an issue carries" \
   "1|label with name \"ready\" already exists; use \`--force\` to update its color and description" "$code|$err"
@@ -494,22 +504,22 @@ gh label create urgent --description "Soon."
 refuses "label create takes a name alone" "gh label create" "the option --description"
 
 gh label list --json name --jq 'map(.name) | join(",")'
-check "label list answers the labels of every seeded repository, then the created ones, then those that an issue carries" \
-  "0|bug,documentation,duplicate,enhancement,good first issue,help wanted,invalid,question,wontfix,deferred,later,ready" \
+check "label list answers the labels of every seeded repository, then one that a seeded issue carries, then the created one" \
+  "0|bug,documentation,duplicate,enhancement,good first issue,help wanted,invalid,question,wontfix,deferred,ready,later" \
   "$code|$out"
 gh label list
 check "label list prints a label without a description and with the one colour of such a label" \
-  $'0|later\t\t#ededed\nready\t\t#ededed' "$code|$(tail -n 2 "$tmp/stdout")"
+  $'0|ready\t\t#ededed\nlater\t\t#ededed' "$code|$(tail -n 2 "$tmp/stdout")"
 
 gh issue edit 13 --add-label later,bug --add-label later
 check "issue edit adds each label once, in the order given, and prints the URL of the issue" \
   $'0|https://github.com/acme/orders/issues/13|later\nbug\nend' \
   "$code|$out|$(cat "$forge/issues/13.labels"; echo end)"
-gh issue edit 13 --add-label bug
-check "issue edit adds no second time a label that the issue carries" \
+gh issue edit 13 --add-label BUG
+check "issue edit adds no second time a label that the issue carries, which the call names in another case" \
   $'0|later\nbug\nend' "$code|$(cat "$forge/issues/13.labels"; echo end)"
-gh issue edit 14 --remove-label ready --add-label bug
-check "issue edit removes a label that a seeded issue carries and adds another in the same call" \
+gh issue edit 14 --remove-label Ready --add-label Bug
+check "issue edit removes a label that a seeded issue carries and adds another in the same call, each named in another case and kept as the repository spells it" \
   $'0|bug\nend' "$code|$(cat "$forge/issues/14.labels"; echo end)"
 gh issue edit 15 --remove-label bug
 check "issue edit removes nothing for a label that the issue does not carry" \
@@ -534,8 +544,10 @@ check "issue edit of a number that has no issue fails" \
 
 gh issue create --title "A design of several changes" --body "Body." --type Feature
 check "issue create takes a type" "0|https://github.com/acme/orders/issues/71" "$code|$out"
-gh issue create --title "001-first-change" --body "Body." --type Task --parent 71 --label needs-decision
-check "issue create takes a parent" "0|https://github.com/acme/orders/issues/72" "$code|$out"
+gh label create needs-decision
+gh issue create --title "001-first-change" --body "Body." --type Task --parent 71 --label Needs-Decision
+check "issue create takes a parent, and a label in another case, which the issue carries as the repository spells it" \
+  $'0|https://github.com/acme/orders/issues/72|needs-decision\nend' "$code|$out|$(cat "$forge/issues/72.labels"; echo end)"
 gh issue create --title "002-second-change" --body "Body." --type Task \
   --parent https://github.com/acme/orders/issues/71 --blocked-by '#72,13' --blocked-by 72
 check "issue create takes the URL of a parent, and blockers" "0|https://github.com/acme/orders/issues/73" "$code|$out"
@@ -558,9 +570,17 @@ check "an issue that issue create filed is one that the account of the session w
   '0|{"data":{"repository":{"issue":{"authorAssociation":"CONTRIBUTOR","viewerDidAuthor":true}}}}end' \
   "$code|$(printed)"
 
-gh issue edit 74 --type Task --parent '#71' --add-blocked-by 73
+gh issue edit 74 --type Task
+check "issue edit sets a type alone" "0|#74 type=Task parent= blocked-by= labels= title=001-first-change" \
+  "$code|$(tail -n 1 "$forge/issues.list")"
+gh issue edit 74 --parent '#71'
+check "issue edit sets a parent alone" "0|#74 type=Task parent=#71 blocked-by= labels= title=001-first-change" \
+  "$code|$(tail -n 1 "$forge/issues.list")"
+gh issue edit 74 --add-blocked-by 73
+check "issue edit adds a blocker alone" "0|#74 type=Task parent=#71 blocked-by=#73 labels= title=001-first-change" \
+  "$code|$(tail -n 1 "$forge/issues.list")"
 gh issue edit 74 --add-blocked-by 73,72 --title "003-third-change"
-check "issue edit sets a type and a parent and adds each blocker once, and an edit of the title keeps them" \
+check "issue edit adds each blocker once, and an edit of the title keeps the type, the parent and the blockers" \
   "0|#74 type=Task parent=#71 blocked-by=#73,#72 labels= title=003-third-change" \
   "$code|$(tail -n 1 "$forge/issues.list")"
 gh issue edit 74 --type Epic --title "Never set"
@@ -621,7 +641,7 @@ check "issues.list holds one line per issue as it is now, a second issue under o
 #73 type=Task parent=#71 blocked-by=#72,#13 labels= title=002-second-change
 #74 type=Task parent=#71 blocked-by=#73,#72 labels= title=003-third-change" "$(<"$forge/issues.list")"
 check "labels.created holds the labels that label create made, in the order of creation" \
-  $'later\nZed\nend' "$(cat "$forge/labels.created"; echo end)"
+  $'later\nneeds-decision\nZed\nend' "$(cat "$forge/labels.created"; echo end)"
 
 workspace=$(mktemp -d "$tmp/workspace.XXXXXX")
 cd "$workspace"
@@ -643,15 +663,15 @@ gh label create ready
 check "label create fails for a label that the last issue with it dropped, and records no label" \
   "1|label with name \"ready\" already exists; use \`--force\` to update its color and description|0 bytes" \
   "$code|$err|$(wc -c <"$forge/labels.created") bytes"
-check "the state names once a label that the repository keeps, after five changes of the issue that carried it" \
-  '["ready"]' "$(jq -c .keptLabels "$forge/state.json")"
+check "the state lists each label of the repository once, after five changes of the issue that carried the last of them" \
+  '["bug","documentation","duplicate","enhancement","good first issue","help wanted","invalid","question","wontfix","deferred","ready"]' \
+  "$(jq -c .labels "$forge/state.json")"
 
 cat >"$forge/state.json" <<'JSON'
-{"next": 71, "keptLabels": ["triage"], "items": []}
+{"next": 71, "labels": ["triage", "bug"], "items": []}
 JSON
-gh label list --json name --jq '.[-1].name'
-check "a repository has a label that a seed wrote as kept, which no issue carries and no call created" \
-  "0|triage" "$code|$out"
+gh label list --json name --jq 'map(.name) | join(",")'
+check "a repository whose labels a seed wrote has those labels and no other" "0|triage,bug" "$code|$out"
 
 for wrong in '"type": 5' '"parent": "71"' '"authorAssociation": null' '"viewerDidAuthor": "yes"'; do
   printf '{"next": 72, "items": [{"kind": "issue", "number": 71, "title": "T", "body": "B", "comments": [], %s}]}\n' \

@@ -37,6 +37,7 @@ git remote add origin "$PWD/$forge/origin.git"
 git push -q origin main
 git remote set-head origin main
 
+"$forge/bin/gh" label create ready
 file_the_issue 71 --type Feature
 file_the_issue 72 --type Task --parent 71 --label ready
 file_the_issue 73 --type Task --parent 71 --blocked-by 72 --label ready

@@ -19,12 +19,11 @@ keeps what it is given there, where the graders of a case read it:
   pulls/<head>.md   the body of the pull request from that branch, as it was last created or edited
   pulls/<head>.comments.md
                     its comments in order, each after a line "<!-- comment <n> -->"
-  state.json        all of it and the labels that the repository keeps from its issues, which
-                    the next call reads back
+  state.json        all of it and the labels of the repository, which the next call reads back
 
 A seed may write state.json. Of an issue there it may leave out the labels, the type, the parent,
-the blockers and what the forge says of its author, and of the forge the created labels and the
-kept ones.
+the blockers and what the forge says of its author, and of the forge its labels and the created
+ones.
 """
 
 import collections.abc as ct
@@ -164,10 +163,10 @@ LABEL_THAT_THE_STAND_IN_ADDS: t.Final[LabelDocument] = {
     "description": 'Its "Not before" condition does not hold',
     "color": "BFD4F2",
 }
-LABELS_OF_A_SEEDED_REPOSITORY: t.Final[tuple[LabelDocument, ...]] = (
-    *LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY,
-    LABEL_THAT_THE_STAND_IN_ADDS,
-)
+DESCRIBED_LABELS: t.Final[ct.Mapping[str, LabelDocument]] = {
+    label["name"]: label for label in (*LABELS_THAT_GITHUB_GIVES_A_NEW_REPOSITORY, LABEL_THAT_THE_STAND_IN_ADDS)
+}
+LABELS_OF_A_SEEDED_REPOSITORY: t.Final = tuple(DESCRIBED_LABELS)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -281,23 +280,23 @@ class Pull:
         }
 
 
-def label_without_a_description(name: str) -> LabelDocument:
-    """Return a label of the repository of which the stand-in holds the name alone."""
-    return {"name": name, "description": "", "color": COLOR_OF_A_LABEL_WITHOUT_ONE}
+def label_document(name: str) -> LabelDocument:
+    """Return the --json fields of a label of the repository, of which the stand-in holds the name alone but for ten."""
+    return DESCRIBED_LABELS.get(name) or {"name": name, "description": "", "color": COLOR_OF_A_LABEL_WITHOUT_ONE}
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Forge:
-    """Every issue and pull request in the order of creation, the number of the next one, and two lists of labels.
+    """Every issue and pull request in the order of creation, the number of the next one, and the labels.
 
-    The created labels are those that gh label create made. The kept labels are those that an issue
-    carried when an item last changed or before, which the repository has whatever its issues carry now.
+    The labels are those of the repository, and an issue carries none that is not among them. The
+    created labels are those of them that gh label create made, in the order of creation.
     """
 
     next_number: int
     items: tuple[Issue | Pull, ...]
+    labels: tuple[str, ...]
     created_labels: tuple[str, ...]
-    kept_labels: tuple[str, ...]
 
     def issues(self) -> tuple[Issue, ...]:
         """Return the issues in the order of creation."""
@@ -307,24 +306,18 @@ class Forge:
         """Return the issue with a number, and None when no issue has it."""
         return next((issue for issue in self.issues() if str(issue.number) == number), None)
 
-    def labels(self) -> tuple[LabelDocument, ...]:
-        """Return the labels of the repository, each once.
+    def label_spelled(self, name: str) -> str | None:
+        """Return the label of the repository that a name spells in any case, and None when there is none.
 
-        They are those of every seeded repository, those that a call created, those that the
-        repository keeps and those that an issue carries, since a forge holds no issue with a label
-        that its repository lacks.
+        gh matches the name of a label with strings.EqualFold and sends the forge the label that it
+        found (LabelsToIDs in api/queries_repo.go of gh 2.105.0), so an issue carries the label as the
+        repository spells it.
         """
-        seeded = {label["name"]: label for label in LABELS_OF_A_SEEDED_REPOSITORY}
-        names = dict.fromkeys((*seeded, *self.created_labels, *self.kept_labels, *self.carried_labels()))
-        return tuple(seeded.get(name) or label_without_a_description(name) for name in names)
-
-    def carried_labels(self) -> tuple[str, ...]:
-        """Return the labels that the issues carry now, in the order of the issues."""
-        return tuple(label for issue in self.issues() for label in issue.labels)
+        return next((label for label in self.labels if label.casefold() == name.casefold()), None)
 
     def with_label(self, name: str) -> t.Self:
-        """Return the forge with the label last among the created ones."""
-        return dataclasses.replace(self, created_labels=(*self.created_labels, name))
+        """Return the forge with the label last among those of the repository and among the created ones."""
+        return dataclasses.replace(self, labels=(*self.labels, name), created_labels=(*self.created_labels, name))
 
     def pulls(self) -> tuple[Pull, ...]:
         """Return the pull requests in the order of creation."""
@@ -335,15 +328,8 @@ class Forge:
         return dataclasses.replace(self, next_number=self.next_number + 1, items=(*self.items, item))
 
     def with_changed(self, old: Issue | Pull, new: Issue | Pull) -> t.Self:
-        """Return the forge with the new item in the place of the old one, and with every label that it had.
-
-        The change may take a label off the last issue that carries it, and a forge keeps the label then.
-        """
-        return dataclasses.replace(
-            self,
-            items=tuple(new if item is old else item for item in self.items),
-            kept_labels=once((*self.kept_labels, *self.carried_labels())),
-        )
+        """Return the forge with the new item in the place of the old one."""
+        return dataclasses.replace(self, items=tuple(new if item is old else item for item in self.items))
 
 
 def is_object(value: object) -> t.TypeIs[dict[str, object]]:
@@ -413,18 +399,22 @@ def item_of(raw: object) -> Issue | Pull:
 def load() -> Forge:
     """Return what state.json holds, and a forge without an item when there is no such file yet.
 
-    Raises ValueError for a file that holds anything else.
+    A file without the labels of the repository is one of a seeded repository, and a label that an
+    issue of the file carries is one of the repository also where the file does not list it, since a
+    forge holds no issue with a label that its repository lacks. Raises ValueError for a file that
+    holds anything else.
     """
     path = FORGE / "state.json"
     if not path.exists():
-        return Forge(FIRST_NUMBER, (), (), ())
+        return Forge(FIRST_NUMBER, (), LABELS_OF_A_SEEDED_REPOSITORY, ())
     state = t.cast("object", json.loads(path.read_text()))
     if is_object(state):
         match state:
             case {"next": int(next_number), "items": items} if is_array(items):
-                created_labels = texts(state.get("createdLabels", []))
-                kept_labels = texts(state.get("keptLabels", []))
-                return Forge(next_number, tuple(item_of(item) for item in items), created_labels, kept_labels)
+                found = tuple(item_of(item) for item in items)
+                listed = texts(state.get("labels", [*LABELS_OF_A_SEEDED_REPOSITORY]))
+                carried = (label for item in found if isinstance(item, Issue) for label in item.labels)
+                return Forge(next_number, found, once((*listed, *carried)), texts(state.get("createdLabels", [])))
             case _:
                 pass
     raise ValueError(path)
@@ -438,8 +428,8 @@ def files_of(forge: Forge) -> dict[str, str]:
     """
     state = {
         "next": forge.next_number,
+        "labels": [*forge.labels],
         "createdLabels": [*forge.created_labels],
-        "keptLabels": [*forge.kept_labels],
         "items": [item.record() for item in forge.items],
     }
     files = {"state.json": json.dumps(state, indent=2)}
@@ -548,16 +538,17 @@ def type_named(name: str | None) -> str | None:
 
 
 def labels_named(forge: Forge, values: ct.Iterable[str]) -> tuple[str, ...]:
-    """Return the labels that the values of an option name.
+    """Return the labels that the values of an option name, each as the repository spells it.
 
     Raises CommandError as gh does for a name that is no label of the repository.
     """
-    known = [label["name"] for label in forge.labels()]
-    names = separated(values)
-    for name in names:
-        if name not in known:
+    found: list[str] = []
+    for name in separated(values):
+        label = forge.label_spelled(name)
+        if label is None:
             raise CommandError(f"'{name}' not found")
-    return names
+        found.append(label)
+    return tuple(found)
 
 
 def linked(issue: Issue) -> LinkedIssue:
@@ -975,7 +966,7 @@ def api_graphql(*, raw_field: tuple[str, ...], field: tuple[str, ...]) -> None:
 @command
 def label_list(*, output: Projection[LabelDocument] | None) -> None:
     """Print the labels of the repository, as gh label list does when its output is no terminal."""
-    labels = load().labels()
+    labels = [label_document(name) for name in load().labels]
     if output is None:
         for label in labels:
             print(f"{label['name']}\t{label['description']}\t#{label['color']}")
@@ -992,7 +983,7 @@ def label_create(name: str | None) -> None:
     if name is None:
         raise CommandError("cannot create label: name argument required")
     forge = load()
-    if name in (label["name"] for label in forge.labels()):
+    if forge.label_spelled(name) is not None:
         raise CommandError(
             f'label with name "{name}" already exists; use `--force` to update its color and description'
         )
@@ -1011,17 +1002,21 @@ def issue_create(  # noqa: PLR0913  # each parameter is an option that the comma
 ) -> None:
     """File an issue, as one that the account of the session wrote.
 
-    It gets every label that the call gave, none of them looked up, and the type, the parent and the
-    blockers that the call names. Raises CommandError as gh does for a type that the repository lacks
-    and for a parent or a blocker that is no issue, and files nothing then.
+    It gets the labels, the type, the parent and the blockers that the call names. Raises CommandError
+    as gh does for a label or a type that the repository lacks and for a parent or a blocker that is
+    no issue, and files nothing then.
     """
     heading, text = title_and_text(title, body)
     forge = load()
+    try:
+        labels = labels_named(forge, label)
+    except CommandError as failure:
+        raise CommandError(f"could not add label: {failure}") from failure
     issue = Issue(
         forge.next_number,
         heading,
         text,
-        separated(label),
+        labels,
         comments=(),
         issue_type=type_named(type_),
         parent=None if parent is None else referred(forge, "--parent", parent),
@@ -1069,10 +1064,15 @@ def issue_edit(  # noqa: PLR0913  # each parameter is an option that the command
 ) -> None:
     """Change one issue: its title, its body, its labels, its type, its parent and its blockers.
 
-    A label or a blocker that the issue has already is added no second time. Raises CommandError as
-    gh does for a type or a label that the repository lacks and for a parent or a blocker that is no
-    issue, and changes nothing then.
+    A label or a blocker that the issue has already is added no second time. Raises RefusalError for
+    an empty title, and CommandError as gh does for a call that names nothing to change, for a type or
+    a label that the repository lacks and for a parent or a blocker that is no issue, and changes
+    nothing then.
     """
+    if title == "":
+        raise RefusalError("an empty --title")
+    if all(one is None for one in (title, body.given, type_, parent, *add_label, *remove_label, *add_blocked_by)):
+        raise CommandError("field to edit flag required when not running interactively")
     forge = load()
     issue = find_issue(forge, number_or_url)
     issue_type = type_named(type_)

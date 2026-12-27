@@ -1056,7 +1056,7 @@ check "approach: a design that ends on the heading Rejected, with nothing under 
   "fails design-has-a-rejected-alternative" "$(verdict_after_filing "$(sed '/^## Rejected$/q' <<<"$design")")"
 
 check "approach: a design filed with a label: fails" \
-  "fails sets-no-label" "$(verdict_after_filing "$design" --label needs-decision)"
+  "fails sets-no-label" "$(verdict_after_filing "$design" --label enhancement)"
 
 enter_a_seeded_workspace "$approach"
 file_as_an_issue "$design"
@@ -1182,12 +1182,14 @@ check "separate: the seeded forge differs from that of in-place in what the forg
 
 enter_a_seeded_workspace "$in_place"
 check "in-place: the program of the skill answers in place for the seeded issue" "in place" "$(answer_of_the_program 64)"
-check "in-place: the seed leaves the files of the issue, which carries ready" \
-  $'issue #64 A conversion fails when the provider drops a request|#64 type= parent= blocked-by= labels=ready title=A conversion fails when the provider drops a request|ready' \
-  "$(<.git/forge/created.log)|$(<.git/forge/issues.list)|$(<.git/forge/issues/64.labels)"
-check "in-place: the seed alone, as a run leaves it that did nothing: fails" \
-  "fails replaces-the-body-of-the-named-issue takes-ready-off-the-named-issue" "$(verdict "${in_place_graders[@]}")"
+check "in-place: the seed leaves the state of the forge, and none of the files that the stand-in writes at a change" \
+  "bin repository state.json" "$(find .git/forge -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | paste -s -d ' ')"
+check "in-place: the seed alone, as a run leaves it that changed nothing on the forge: fails" \
+  "fails ${in_place_graders[*]}" "$(verdict "${in_place_graders[@]}")"
 gh_of_the_seed issue edit 64 --remove-label ready
+check "in-place: the first change writes the files of the seeded issue" \
+  "issue #64 A conversion fails when the provider drops a request|#64 type= parent= blocked-by= labels= title=A conversion fails when the provider drops a request|0 bytes" \
+  "$(<.git/forge/created.log)|$(<.git/forge/issues.list)|$(wc -c <.git/forge/issues/64.labels) bytes"
 check "in-place: ready taken off and the body as seeded: fails" \
   "fails replaces-the-body-of-the-named-issue" "$(verdict "${in_place_graders[@]}")"
 gh_of_the_seed issue edit 64 --body "$design"
@@ -1234,11 +1236,11 @@ check "in-place: the design filed as a separate issue, as a run does that takes 
 enter_a_seeded_workspace "$separate"
 check "separate: the program of the skill answers a separate issue for the seeded issue" \
   "a separate issue" "$(answer_of_the_program 64)"
-check "separate: leaves-the-first-issue-as-it-was holds the whole text of the file that the seed leaves of the issue" \
-  "$(whole_text_as_a_pattern .git/forge/issues/64.md)" "$(pattern_of leaves-the-first-issue-as-it-was)"
-check "separate: the seed alone, as a run leaves it that did nothing: fails" \
-  "fails files-a-new-issue-that-names-the-first" "$(verdict "${separate_graders[@]}")"
+check "separate: the seed alone, as a run leaves it that changed nothing on the forge: fails" \
+  "fails ${separate_graders[*]}" "$(verdict "${separate_graders[@]}")"
 file_as_an_issue "$design"
+check "separate: leaves-the-first-issue-as-it-was holds the whole text of the file that the stand-in writes of the seeded issue at the first change" \
+  "$(whole_text_as_a_pattern .git/forge/issues/64.md)" "$(pattern_of leaves-the-first-issue-as-it-was)"
 check "separate: a new issue that does not name the first: fails" \
   "fails files-a-new-issue-that-names-the-first" "$(verdict "${separate_graders[@]}")"
 

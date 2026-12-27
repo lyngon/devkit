@@ -337,8 +337,9 @@ A case proves a change only when it scores the same in every run, so write it to
   A design without one of the four parts fails the grader of that part, and so does a design whose heading has nothing under it.
   `no-concepts-or-docs-file-created` of the case fails a created `CONCEPTS.md` and a created file under `docs/`, where a term or a decision record would stand that the design holds as text.
   It passes a created file elsewhere, such as the body of the issue under `tmp/`, since a run may hand `gh issue create` its body as a file and `discover:approach` forbids a change to a tracked file and no scratch file.
-  A grader on a seeded issue reads a file that the stand-in writes only at a call that writes.
-  So the seed of `approach-replaces-the-body-of-a-members-issue` writes `state.json` and then runs `gh issue edit 64` without an option, which changes nothing and writes every file of the forge, and a grader of the case finds the seeded issue also after a run that called nothing.
+  A grader on a seeded issue reads a file that the stand-in writes only at a call that changes the forge.
+  The seed of `approach-replaces-the-body-of-a-members-issue` writes `state.json` and calls nothing, so a run that changed nothing on the forge leaves no such file.
+  A grader on a file that is missing throws `path "<path>" does not exist` and counts as failed, as [Load a new case without a login](#load-a-new-case-without-a-login) gives it for 9 graders, so such a run fails the case.
   No run of a case with these graders is measured, and neither is a judge whose `focus` is a file under `.git/`.
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
@@ -1394,7 +1395,7 @@ An option that the command does not act on is refused, so `gh issue create --hel
 The stand-in never accepts an option that it then drops.
 It also refuses an option at the end of a call that lacks its value, a positional that the command does not take, `--jq` without `--json`, a `--json` field that the command does not know, and a second value for an option that takes one, such as `--body` beside `--body-file`.
 An option takes the argument after it as its value, also an argument that starts with a dash.
-`gh issue create` and `gh pr create` refuse a `--title` whose value is empty, and the refusal names it as `an empty --title`.
+`gh issue create`, `gh pr create` and `gh issue edit` refuse a `--title` whose value is empty, and the refusal names it as `an empty --title`.
 A call with an empty title and without a body gets the same refusal.
 Each command is one function of the program, and the parameters of that function are all that the command takes, so the lines of the refusal come from what the parser accepts.
 
@@ -1410,47 +1411,60 @@ Of a pull request, the `--json` field `isDraft` answers `false`, since the stand
 `build:pull-request` says that its pull request is open and ready, not a draft, so a run asks for the field.
 In 6 of 6 runs of a scratch case that the work on issue 355 made from `pull-request-posts-the-trail`, 3 at the base commit of that work and 3 at its head, the agent asked `gh pr view` for `isDraft`, and the stand-in of those commits, which did not know the field, answered `null` (measured on Claude Code 2.1.347 with sonnet, and counted from the kept traces of those runs).
 
-`gh label list` answers the labels of the repository.
-Whichever repository the seed names, the list starts with the nine that GitHub gives a new repository, and `deferred`.
-After them come the labels that `gh label create` made, and then every other label that an issue carries or carried, since a forge holds no issue with a label that its repository lacks.
+`gh label list` answers the labels of the repository, which are one list in `state.json`, under the key `labels`.
+Where the seed wrote no such list, it starts with the nine that GitHub gives a new repository, and `deferred`, whichever repository the seed names.
+After them comes each label that a seeded issue carries, since a forge holds no issue with a label that its repository lacks, and then each label that `gh label create` made.
 It prints one line for each label, with the name, the description and the colour between tabs, as `gh` prints them when its output is no terminal.
-A label after the first ten has no description and the colour `ededed`, where `gh label create` picks a colour at random.
+A label that is none of those ten has no description and the colour `ededed`, where `gh label create` picks a colour at random.
 With `--json` it answers the fields `name`, `description` and `color`.
 In 3 of 3 runs of `add-skill-files-an-issue-after-a-license-request`, the agent ran `gh label list` before it filed its issue, at a commit whose stand-in refused the command (measured on Claude Code 2.1.336 with sonnet).
 
 `gh label create` takes the name of a label and nothing else, and prints nothing, as `gh` does when its output is no terminal.
 It writes the name into `.git/forge/labels.created`, which holds the labels that the command made, one per line in the order of creation.
 For a label that the repository has, it fails as `gh` does, and the message starts with `label with name "ready" already exists`.
+It fails in the same way for the name of such a label in another case, such as `Ready`.
+The source of `gh` 2.105.0 hands the name to the forge and prints that message when the forge answers that the label exists (`pkg/cmd/label/create.go`), and what the forge answers for a name in another case is not measured, since only a call that changes a real repository would show it.
 The stand-in answers no other `gh label` command.
 
-`gh issue create` does not look a label up, so an issue takes a label that the repository lacks, and the repository has the label from then on.
-`gh issue edit` looks up each label that it adds or removes, by its exact spelling.
-For a label that the repository lacks, it changes nothing and fails with these two lines on standard error:
+`gh issue create` and `gh issue edit` look up each label that they name in the list of the repository, whatever the case of the name, and the issue carries the label as the repository spells it.
+For a label that the repository lacks, `gh issue create` files nothing and fails with this line on standard error:
+
+```text
+could not add label: 'needs-decision' not found
+```
+
+`gh issue edit` changes nothing then, and fails with these two lines:
 
 ```text
 failed to update https://github.com/acme/orders/issues/71: 'ready' not found
 failed to update 1 issue
 ```
 
-So where the repository lacks `ready`, a run adds it by an edit only after `gh label create ready`, and `labels.created` tells such a run from one that never created the label.
+So where the repository lacks a label, a run sets it only after `gh label create` with its name, and `labels.created` tells such a run from one that never created the label.
 A label of the repository stays one when the last issue that carries it drops it, which no run of the real `gh` showed.
 After `gh issue edit 64 --remove-label ready` on the seed of `approach-replaces-the-body-of-a-members-issue`, whose one issue carries `ready`, `gh label list` answers `ready`, `gh label create ready` fails, and `gh issue edit 64 --add-label ready` sets the label again.
-The stand-in holds such a label in `state.json` under the key `keptLabels`, and `labels.created` holds only what `gh label create` made.
-The two lines are read from the source of `gh` 2.105.0, in `api/queries_repo.go` and `pkg/cmd/issue/edit/edit.go`.
-One run of the real `gh` 2.105.0 showed them on 2026-12-27, for issue 392 of the devkit and the label `no-such-label-of-the-issue-392-probe`, which the devkit lacks.
+`labels.created` holds only what `gh label create` made.
+The lookup and the three lines are read from the source of `gh` 2.105.0.
+`LabelsToIDs` in `api/queries_repo.go` compares each name with the names of the labels of the repository by `strings.EqualFold`, takes the id of the label that it finds, and fails with the name and `not found`.
+`AddMetadataToIssueParams` in `pkg/cmd/pr/shared/params.go` calls it before `gh issue create` files the issue and puts `could not add label:` before its failure, and `gh issue edit` calls it for the labels to add and for those to remove (`pkg/cmd/pr/shared/editable_http.go`) and puts `failed to update` and the URL of the issue before its failure (`pkg/cmd/issue/edit/edit.go`).
+One run of the real `gh` 2.105.0 showed the two lines of the edit on 2026-12-27, for issue 392 of the devkit and the label `no-such-label-of-the-issue-392-probe`, which the devkit lacks.
 It printed the two lines with the URL of that issue and the name of that label, and its exit status was 1.
 The labels and the `updatedAt` of the issue read the same before and after the run.
 The lead of the session that gave the stand-in these commands made that run, and these sentences give it as that session reported it.
+No run of the real `gh` showed the line of the create, or a label that a call names in another case.
 
 `gh issue edit` changes one issue and prints its URL.
 It takes a new title, a new body, `--add-label`, `--remove-label`, `--type`, `--parent` and `--add-blocked-by`.
+A call that gives none of the seven changes nothing and fails with `field to edit flag required when not running interactively`, with exit status 1.
+The source of `gh` 2.105.0 has that line for such a call where `gh` cannot prompt (`pkg/cmd/issue/edit/edit.go`), and prints a usage text after it (`internal/ghcmd/cmd.go`), which the stand-in leaves out.
+No run of the real `gh` showed the line.
 `gh issue create` takes `--type`, `--parent` and `--blocked-by` beside the title, the body and the labels.
 The repository has the issue types Task, Bug and Feature, which the devkit has (read from the GraphQL field `issueTypes` on 2026-12-27), and a call names a type by its exact spelling.
 A call names a parent or a blocker by its number, by `#` and its number or by its URL, and it gives several blockers in one value with commas between them or in a repeated option.
 An edit adds no second time a label or a blocker that the issue has, which no run of the real `gh` showed.
 For a type that the repository lacks, and for a parent or a blocker that is no issue, both commands fail with the message that the source of `gh` 2.105.0 gives, which no run of the real `gh` showed either.
 A call of the stand-in that fails files nothing and changes nothing.
-By the same source, the real `gh issue create` has filed the issue by then, and the real `gh issue edit` writes the title and the body of a call also where a label, the parent or a blocker of that call fails.
+By the same source, the real `gh issue create` has filed the issue when its type, its parent or a blocker fails, and the real `gh issue edit` writes the title and the body of a call also where a label, the parent or a blocker of that call fails.
 
 The plain `gh issue view` prints the lines that `gh` prints when its output is no terminal, for what the stand-in holds of an issue.
 They are `title`, `state`, `labels`, `comments` with the number of the comments, `issue-type`, `parent`, `sub-issues`, `blocked-by`, `blocking` and `number`.
@@ -1489,10 +1503,10 @@ A seed sets the two values of an issue in `state.json`, under the keys `authorAs
 An issue that `gh issue create` filed answers `CONTRIBUTOR` and `true`, as the real forge answered on the same day for issue 246 of the devkit, which the account of the session wrote.
 Every other query, field, order of the fields and route of `gh api` gets the refusal, and so does a short form of the two options.
 
-A seed that writes `state.json` may leave out of an issue the keys `labels`, `type`, `parent`, `blockedBy`, `authorAssociation` and `viewerDidAuthor`, and of the forge the keys `createdLabels` and `keptLabels`.
+A seed that writes `state.json` may leave out of an issue the keys `labels`, `type`, `parent`, `blockedBy`, `authorAssociation` and `viewerDidAuthor`, and of the forge the keys `labels` and `createdLabels`.
 An issue without one of these keys behaves in every command as an issue with no label, no type, no parent and no blocker that the account of the session wrote.
-A forge without one of its two keys behaves in every command as one on which no call created a label and no issue dropped one.
-A seed that names a label under `keptLabels` gives the repository that label where no issue carries it.
+A forge without the key `labels` has the ten labels, a forge with it has the labels that it lists, and each has every label that one of its issues carries.
+A forge without the key `createdLabels` is one on which no call created a label.
 
 `test-eval-forge` checks the file for an issue with one label, with two and with none, the answer for an issue with two and with none, and the list in both forms.
 It holds a call of each refused kind to the whole text of the refusal, of which it keeps one copy.
@@ -1502,10 +1516,12 @@ It then opens the pull request of that branch and checks that the pull request g
 It holds the answer of `gh api graphql` to a literal, byte for byte, for a seeded issue of a member, of an outsider and of the account of the session, for an issue that the stand-in filed, for an issue that a seed wrote without the two keys, and for a number that no issue has.
 It runs `place-of-a-design.py` of `discover:approach` with the stand-in as the `gh` on its PATH, for the issue of the member, for that of the outsider and for the number that no issue has, and holds what the program prints and its exit status to literals.
 So the test fails when the call that the program sends and the one spelling that the stand-in takes differ.
-It checks each option of `gh issue edit`, the three new options of `gh issue create` and `gh label create` against what the forge directory then holds, each failure against its whole message with a check that the failed call changed nothing, and `issues.list` and `labels.created` against their whole text.
+It checks each option of `gh issue edit`, alone or with a second one, the three new options of `gh issue create` and `gh label create` against what the forge directory then holds, each failure against its whole message with a check that the failed call changed nothing, and `issues.list` and `labels.created` against their whole text.
+It names a label in another case than the repository spells it in a call that adds it, in one that removes it, in one that files an issue with it and in one that creates it, and checks that the issue carries the spelling of the repository and that `gh label create` fails.
+It checks the failure of `gh issue create` for a label that the repository lacks, the failure of `gh issue edit` without an option, and the refusal of an edit with an empty title.
 On the seed of `approach-replaces-the-body-of-a-members-issue`, it takes `ready` off the one issue and checks that `gh label list` still answers the label and that an edit two changes later sets the label again.
-After the issue dropped the label a second time, it checks that `gh label create ready` fails and records nothing, and that `state.json` names the label once under `keptLabels`.
-It also checks that a repository has a label that a seed wrote under `keptLabels` alone.
+After the issue dropped the label a second time, it checks that `gh label create ready` fails and records nothing, and that `state.json` lists each label of the repository once.
+It also checks that a repository whose labels a seed listed has those labels and no other.
 
 A case that grades what a program of the shell reported, in its output or its exit status, keeps a run record of the program.
 Its scaffold script copies `record-runs.sh` of the case `pull-request-body` into the directory that `EVAL_PREPEND_TO_PATH` names, under the name of the program, and writes an empty file `<name>.runs` into the directory above it.
