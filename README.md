@@ -47,7 +47,7 @@ What this repository is for, for whom, and what done means is in [INTENT.md](INT
 │       └── <upstream>.md   provenance record for everything vendored from one upstream
 ├── shared/                 shared documents and upstream licenses, symlinked into the plugins that use them
 ├── devenv/                 the shared devenv module every Lyngon repository imports
-├── scripts/                validation and generation run by git hooks and CI, and the eval comparison
+├── scripts/                validation and generation run by git hooks and CI, and the programs for evals
 ├── .claude/
 │   ├── CLAUDE.md           imports INTENT.md into every agent session
 │   └── rules/              this repository's principles, one per file, loaded by path
@@ -294,6 +294,12 @@ compare-evals --at origin/main --plugin conventions --allow-tools Write
 
 A start that names no plugin and no case runs the whole suite, which only an owner starts.
 By the estimate in [Compare a base commit with the working tree](docs/conventions/evals.md#compare-a-base-commit-with-the-working-tree), a comparison of the whole suite does not fit the default ceiling.
+
+A case can go on from a recorded session, whose transcript it keeps as its history.
+`make-eval-history` makes that history from the transcript of the recording.
+It writes the paths of the recording machine as a run has them, drops the records that only the recording session needs, and lists what still looks like a machine or an account, for a person to read before the history is committed.
+`update-eval-histories` writes into each history what the hooks print at head, and `devenv test` fails a history that it would change.
+[Resume a recorded session](docs/conventions/evals.md#resume-a-recorded-session) says how to record a session and what a history owes.
 
 [Writing and running evals](docs/conventions/evals.md) says how to write a case, how to run the suite by hand, how to narrow a start, what the ceiling of a start does, how to read what a start prints, how to run the whole suite, and how to prepare the machine for a run that grants Bash.
 

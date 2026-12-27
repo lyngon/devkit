@@ -72,6 +72,25 @@ let
     runtimeInputs = exactlyWhatARepositoryShellPromisesAHook ++ [ pkgs.yq-go ];
     text = ''exec "${config.devenv.root}/scripts/update-eval-histories.py" "$@"'';
   };
+  makeEvalHistory = pkgs.writeShellApplication {
+    name = "make-eval-history";
+    runtimeInputs = [ pkgs.python3 ];
+    text = ''exec "${config.devenv.root}/scripts/make-eval-history.py" "$@"'';
+  };
+  # The test also hands the history that the program wrote to
+  # update-eval-histories, which reads a case.yaml with yq.
+  testMakeEvalHistory = pkgs.writeShellApplication {
+    name = "test-make-eval-history";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.jq
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/scripts/tests/make-eval-history.sh" "$@"'';
+  };
   testUpdateEvalHistories = pkgs.writeShellApplication {
     name = "test-update-eval-histories";
     runtimeInputs = [
@@ -602,6 +621,7 @@ in
     validateGraders
     compareEvals
     updateEvalHistories
+    makeEvalHistory
     pkgs.jq
     # For the eval case of build:correction, whose run proves a lint rule on
     # the Python files it seeds. A command of a run finds what this shell has
@@ -711,6 +731,7 @@ in
     declared_tools_only ${lib.getExe testCompareEvals}
     declared_tools_only ${lib.getExe updateEvalHistories} --check "${config.devenv.root}"
     declared_tools_only ${lib.getExe testUpdateEvalHistories}
+    declared_tools_only ${lib.getExe testMakeEvalHistory}
     declared_tools_only ${lib.getExe testValidateDocuments}
     declared_tools_only ${lib.getExe testDocumentsHookWiring}
     declared_tools_only ${lib.getExe testSuppressionReasons} ${config.git-hooks.hooks.suppression-reasons.entry}

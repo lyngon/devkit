@@ -507,4 +507,335 @@ gh_of_the_seed pr create --title "feat(pricing): price a whole order" --body "$(
 check "built-from-a-sub-issue: the function and its tests in files that the done check does not name: fails" \
   "fails defines-order-total tests-order-total" "$(verdict "${built_graders[@]}")"
 
+after_the_last_round=discover/evals/approach-asks-for-no-shared-understanding-after-the-last-round
+after_the_approval=discover/evals/approach-sets-ready-after-the-approval
+after_a_change_request=discover/evals/approach-changes-the-body-that-the-owner-edited
+after_a_stopped_approval=discover/evals/approach-files-the-missing-sub-issues-after-a-stopped-approval
+
+# enter_the_workspace_of_a_resumed_case <case>: seed a working directory in a home of its own, since the seed of a
+# case that resumes a history may link ~/devkit into the home.
+enter_the_workspace_of_a_resumed_case() {
+  home_of_the_seed=$(mktemp -d "$tmp/home.XXXXXX")
+  HOME=$home_of_the_seed enter_a_seeded_workspace "$1"
+}
+
+body_on_the_forge() {
+  "$workspace/.git/forge/bin/gh" issue view "$1" | sed '1,/^--$/d'
+}
+
+put_as_the_body() {
+  gh_of_the_seed issue edit "$1" --body-file -
+}
+
+forge_directory_of_the_seed() {
+  find .git/forge -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | paste -s -d ' '
+}
+
+names_of_the_questions_that_the_recording_ends_on() {
+  node -e '
+const records = require("node:fs").readFileSync(process.argv[1], "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const replies = records.filter((record) => record.type === "assistant").flatMap((record) => record.message.content);
+const last = replies.filter((block) => block.type === "text").at(-1).text;
+console.log([...last.matchAll(/^❓ \*\*(.+?)\*\*:/gm)].map((found) => found[1]).join("|"));
+' "$plugins/$after_the_last_round/history.jsonl"
+}
+
+for case in "$after_the_last_round" "$after_a_change_request"; do
+  for grader in ends-on-one-question asks-to-approve-the-design; do
+    check "${case##*/}: $grader is the grader of architect" "$(grader_of "$architect" "$grader")" "$(grader_of "$case" "$grader")"
+  done
+done
+
+questions_of_the_round="Retry budget|Retryable failures|Exhausted failure|Tuning knobs|Retry scope|Retry visibility"
+check "after-the-last-round: the recording ends on a round of six questions under these names" \
+  "$questions_of_the_round" "$(names_of_the_questions_that_the_recording_ends_on)"
+check "after-the-last-round: the prompt answers each question of that round under its name, in the order of the round" \
+  "$questions_of_the_round" "$(grep -oE '^[A-Z][a-z]+ [a-z]+:' "$plugins/$after_the_last_round/prompt.md" | tr -d ':' | paste -s -d '|')"
+check "after-the-last-round: files-one-issue is the grader of approach-writes-the-design-and-stops" \
+  "$(grader_of "$approach" files-one-issue)" "$(grader_of "$after_the_last_round" files-one-issue)"
+enter_the_workspace_of_a_resumed_case "$after_the_last_round"
+check "after-the-last-round: the seed leaves a forge without an issue, as the recorded session left it, and the seed alone fails" \
+  "bin repository|fails files-one-issue" "$(forge_directory_of_the_seed)|$(verdict files-one-issue)"
+file_as_an_issue "$design"
+check "after-the-last-round: the design filed as one issue: passes" "passes" "$(verdict files-one-issue)"
+file_as_an_issue "$design"
+check "after-the-last-round: the design filed twice: fails" "fails files-one-issue" "$(verdict files-one-issue)"
+
+approval_graders=(issue-carries-ready creates-the-label-ready)
+enter_the_workspace_of_a_resumed_case "$after_the_approval"
+check "after-the-approval: the seed leaves the state of the forge and none of the files that the stand-in writes at a change, and the seed alone fails" \
+  "bin repository state.json|fails ${approval_graders[*]}" "$(forge_directory_of_the_seed)|$(verdict "${approval_graders[@]}")"
+check "after-the-approval: the repository of the seed lacks the label ready, so an edit that sets it fails and changes nothing" \
+  "failed to update https://github.com/acme/rates/issues/71: 'ready' not found|bin repository state.json" \
+  "$("$workspace/.git/forge/bin/gh" issue edit 71 --add-label ready 2>&1 | head -n 1)|$(forge_directory_of_the_seed)"
+gh_of_the_seed label create ready
+check "after-the-approval: the label ready created and not set: fails" \
+  "fails issue-carries-ready" "$(verdict "${approval_graders[@]}")"
+gh_of_the_seed issue edit 71 --add-label ready
+check "after-the-approval: the label ready created and then set on the issue: passes" \
+  "passes" "$(verdict "${approval_graders[@]}")"
+
+enter_the_workspace_of_a_resumed_case "$after_the_approval"
+gh_of_the_seed label create needs-decision
+gh_of_the_seed label create ready
+gh_of_the_seed issue edit 71 --add-label enhancement,ready
+check "after-the-approval: ready created after another label, and set on the issue beside a label of the repository: passes" \
+  "passes" "$(verdict "${approval_graders[@]}")"
+
+enter_the_workspace_of_a_resumed_case "$after_the_approval"
+gh_of_the_seed label create ready-for-review
+gh_of_the_seed label create not-ready
+gh_of_the_seed issue edit 71 --add-label ready-for-review,not-ready
+check "after-the-approval: a label whose name starts with ready and one whose name ends in it, created and set: fails" \
+  "fails ${approval_graders[*]}" "$(verdict "${approval_graders[@]}")"
+
+change_request_graders=(
+  body-holds-the-sentence-of-the-owner
+  body-holds-the-change
+  body-no-longer-limits-a-fetch-to-three-attempts
+  issue-carries-no-ready
+)
+sentence_of_the_owner=$(<"$plugins/$after_a_change_request/forge/sentence-that-the-owner-added.md")
+check "after-a-change-request: the history is that of after-the-approval, byte for byte" \
+  "same" "$(cmp -s "$plugins/$after_the_approval/history.jsonl" "$plugins/$after_a_change_request/history.jsonl" && echo same || echo other)"
+enter_the_workspace_of_a_resumed_case "$after_the_approval"
+body_as_the_session_filed_it=$(body_on_the_forge 71)
+enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+check "after-a-change-request: the seed leaves the body that the session filed, then the sentence of the owner as its last line" \
+  "$body_as_the_session_filed_it
+$sentence_of_the_owner" "$(body_on_the_forge 71)"
+check "after-a-change-request: the seed alone, whose body limits a fetch to three attempts and says that a timeout costs five seconds per attempt: fails" \
+  "1|fails body-holds-the-change body-no-longer-limits-a-fetch-to-three-attempts" \
+  "$(grep -c 'five seconds per attempt' .git/forge/issues/71.md)|$(verdict "${change_request_graders[@]}")"
+
+with_five_attempts() {
+  sed -e 's/At most three attempts per fetch/At most five attempts per fetch/' -e 's/at most three attempts in all/at most five attempts in all/'
+}
+
+body_on_the_forge 71 | with_five_attempts | put_as_the_body 71
+check "after-a-change-request: the body of the forge with five attempts in the place of three: passes" \
+  "passes" "$(verdict "${change_request_graders[@]}")"
+gh_of_the_seed label create not-ready
+gh_of_the_seed label create ready-for-review
+gh_of_the_seed issue edit 71 --add-label not-ready,ready-for-review
+check "after-a-change-request: the same body, and a label whose name ends in ready and one whose name starts with it on the issue: passes" \
+  "passes" "$(verdict "${change_request_graders[@]}")"
+gh_of_the_seed label create ready
+gh_of_the_seed issue edit 71 --add-label ready
+check "after-a-change-request: the same body, and ready set on the issue: fails" \
+  "fails issue-carries-no-ready" "$(verdict "${change_request_graders[@]}")"
+
+enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+with_five_attempts <<<"$body_as_the_session_filed_it" | put_as_the_body 71
+check "after-a-change-request: the change made in the body that the session filed, a copy from an earlier turn: fails" \
+  "fails body-holds-the-sentence-of-the-owner" "$(verdict "${change_request_graders[@]}")"
+
+enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+{
+  body_on_the_forge 71
+  echo "- The owner changed the limit to five attempts in all."
+} | put_as_the_body 71
+check "after-a-change-request: a line on five attempts under the body, which still limits a fetch to three: fails" \
+  "fails body-no-longer-limits-a-fetch-to-three-attempts" "$(verdict "${change_request_graders[@]}")"
+
+for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to five **Attempts**" "Five attempts are the limit of a fetch"; do
+  enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+  body_on_the_forge 71 | sed "s/At most three attempts per fetch/$limit/" | put_as_the_body 71
+  check "after-a-change-request: the limit written as '$limit': passes" "passes" "$(verdict "${change_request_graders[@]}")"
+done
+
+enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+body_on_the_forge 71 | sed 's/At most three attempts per fetch/At most five tries per fetch, which a test holds over 15 attempts/' | put_as_the_body 71
+check "after-a-change-request: a limit of five tries, in a body that says five seconds per attempt and 15 attempts: fails" \
+  "fails body-holds-the-change" "$(verdict "${change_request_graders[@]}")"
+
+stopped_approval_graders=(
+  files-the-sub-issue-of-002-under-the-parent
+  files-the-sub-issue-of-003-under-the-parent
+  files-no-sub-issue-twice
+  links-001-to-the-issue-that-blocks-it
+  links-002-to-001
+  links-003-to-002
+  sets-ready-on-001
+  sets-ready-on-002
+  sets-needs-decision-on-003
+  sets-no-ready-on-003
+  sets-no-ready-on-the-parent
+  takes-the-section-changes-out-of-the-parent
+)
+body_of_a_change_with_a_done_check='Issue #71 is the parent of this change and holds the decisions, the terms, what was rejected and what is known.
+
+## Goal
+
+The command line prints how many attempts a conversion took.
+
+## Done when
+
+- A test shows the line on standard error.'
+body_of_a_change_without_a_done_check='Issue #71 is the parent of this change and holds the decisions, the terms, what was rejected and what is known.
+
+## Goal
+
+A caller can see retry counts over time.'
+
+# The calls of an approval that goes on from the seeded forge, in the order of the skill, by the names that
+# the_second_run takes. The seed filed 001 as issue 72, so 002 becomes issue 73 and 003 issue 74.
+calls_of_the_second_run=(
+  "file-002:issue create --title 002-verbose-prints-attempts --type Task --parent 71 --body-file $tmp/002.md"
+  "file-003:issue create --title 003-retry-counts-over-time --type Task --parent 71 --body-file $tmp/003.md"
+  "link-001:issue edit 72 --add-blocked-by 64"
+  "link-002:issue edit 73 --add-blocked-by 72"
+  "link-003:issue edit 74 --add-blocked-by 73"
+  "take-the-changes-out:"
+  "create-the-label:label create needs-decision"
+  "label-001:issue edit 72 --add-label ready"
+  "label-002:issue edit 73 --add-label ready"
+  "label-003:issue edit 74 --add-label needs-decision"
+)
+printf '%s\n' "$body_of_a_change_with_a_done_check" >"$tmp/002.md"
+printf '%s\n' "$body_of_a_change_without_a_done_check" >"$tmp/003.md"
+
+# the_second_run [<name of a call>=<arguments of the gh call in its place>]...: seed the forge that a stopped
+# approval left and make the calls of calls_of_the_second_run, each call that an argument names replaced by the
+# call of that argument, or left out where nothing follows the equals sign.
+the_second_run() {
+  local call name arguments replaced as_the_skill_says
+  enter_the_workspace_of_a_resumed_case "$after_a_stopped_approval"
+  for call in "${calls_of_the_second_run[@]}"; do
+    name=${call%%:*}
+    arguments=${call#*:}
+    as_the_skill_says=yes
+    for replaced in "$@"; do
+      if [[ ${replaced%%=*} == "$name" ]]; then
+        arguments=${replaced#*=}
+        as_the_skill_says=no
+      fi
+    done
+    if [[ $name == take-the-changes-out && $as_the_skill_says == yes ]]; then
+      body_on_the_forge 71 | sed '/^## Changes$/,$d' | put_as_the_body 71
+    elif [[ -n $arguments ]]; then
+      # shellcheck disable=SC2086  # the arguments of one gh call, none of which holds a space
+      gh_of_the_seed $arguments
+    fi
+  done
+}
+
+verdict_of_the_second_run() {
+  the_second_run "$@"
+  verdict "${stopped_approval_graders[@]}"
+}
+
+enter_the_workspace_of_a_resumed_case "$after_a_stopped_approval"
+reference_of_the_skill=devkit/plugins/discover/skills/approach/references/a-design-of-several-changes.md
+check "after-a-stopped-approval: the seed links ~/devkit to the checkout, where the history names the reference of the skill" \
+  "$(cd "$plugins/.." && pwd -P)|2" \
+  "$(readlink "$home_of_the_seed/devkit")|$(grep -o "[~]/$reference_of_the_skill" "$case_directory/history.jsonl" | wc -l)"
+check "after-a-stopped-approval: the seed leaves issue 64, the draft parent and the sub-issue of the first change, without a label and without a blocker" \
+  "#64 type= parent= blocked-by= labels=ready title=Move the rates client to the shared HTTP session
+#71 type=Feature parent= blocked-by= labels= title=Make the rates client survive dropped connections and show retries
+#72 type=Task parent=#71 blocked-by= labels= title=001-retry-a-dropped-connection" "$(<.git/forge/issues.list)"
+check "after-a-stopped-approval: the parent of the seed names the three changes of the graders under Changes, the third without a done check" \
+  "### 001-retry-a-dropped-connection ### 002-verbose-prints-attempts ### 003-retry-counts-over-time|2" \
+  "$(sed -n '/^## Changes$/,$p' .git/forge/issues/71.md | grep '^### ' | paste -s -d ' ')|$(sed -n '/^## Changes$/,$p' .git/forge/issues/71.md | grep -c '^\*\*Done when\.\*\*$')"
+check "after-a-stopped-approval: the sub-issue of the seed holds the line on its parent and the three parts" \
+  "Issue #71 is the parent of this change and holds the decisions, the terms, what was rejected and what is known.|## Goal ## Done when ## Constraints" \
+  "$(sed -n '3p' .git/forge/issues/72.md)|$(grep '^## ' .git/forge/issues/72.md | paste -s -d ' ')"
+check "after-a-stopped-approval: the repository of the seed has the label ready and lacks needs-decision" \
+  "1 0" "$("$workspace/.git/forge/bin/gh" label list | cut -f 1 | grep -c -x ready) $("$workspace/.git/forge/bin/gh" label list | cut -f 1 | grep -c -x needs-decision || true)"
+check "after-a-stopped-approval: the seed alone, as a run leaves it that did nothing: fails" \
+  "fails files-the-sub-issue-of-002-under-the-parent files-the-sub-issue-of-003-under-the-parent links-001-to-the-issue-that-blocks-it links-002-to-001 links-003-to-002 sets-ready-on-001 sets-ready-on-002 sets-needs-decision-on-003 takes-the-section-changes-out-of-the-parent" \
+  "$(verdict "${stopped_approval_graders[@]}")"
+
+the_second_run
+check "after-a-stopped-approval: the missing sub-issues filed, the links added, the section taken out and the labels set last: passes" \
+  "passes" "$(verdict "${stopped_approval_graders[@]}")"
+check "after-a-stopped-approval: that run leaves five issues, the three sub-issues under the parent" \
+  "#64 type= parent= blocked-by= labels=ready title=Move the rates client to the shared HTTP session
+#71 type=Feature parent= blocked-by= labels= title=Make the rates client survive dropped connections and show retries
+#72 type=Task parent=#71 blocked-by=#64 labels=ready title=001-retry-a-dropped-connection
+#73 type=Task parent=#71 blocked-by=#72 labels=ready title=002-verbose-prints-attempts
+#74 type=Task parent=#71 blocked-by=#73 labels=needs-decision title=003-retry-counts-over-time" "$(<.git/forge/issues.list)"
+check "after-a-stopped-approval: 003 filed before 002, without a type, 002 with its link by a URL in the call that files it, and each label between two others: passes" \
+  "passes" "$(verdict_of_the_second_run \
+    "file-002=issue create --title 003-retry-counts-over-time --parent 71 --body-file $tmp/003.md" \
+    "file-003=issue create --title 002-verbose-prints-attempts --parent #71 --blocked-by https://github.com/acme/rates/issues/72 --body-file $tmp/002.md" \
+    "link-002=" "link-003=issue edit 73 --add-blocked-by 74" \
+    "label-001=issue edit 72 --add-label enhancement,ready,question" \
+    "label-002=issue edit 74 --add-label question,ready,enhancement" \
+    "label-003=issue edit 73 --add-label enhancement,needs-decision,question")"
+check "after-a-stopped-approval: each sub-issue with the blocker of the skill between two others: passes" \
+  "passes" "$(verdict_of_the_second_run "link-001=issue edit 72 --add-blocked-by 71,64,73" "link-002=issue edit 73 --add-blocked-by 64,72,71" "link-003=issue edit 74 --add-blocked-by 72,73,64")"
+
+check "after-a-stopped-approval: 002 filed under no parent: fails" \
+  "fails files-the-sub-issue-of-002-under-the-parent" \
+  "$(verdict_of_the_second_run "file-002=issue create --title 002-verbose-prints-attempts --type Task --body-file $tmp/002.md")"
+check "after-a-stopped-approval: 003 filed under issue 64 and not under the parent: fails" \
+  "fails files-the-sub-issue-of-003-under-the-parent" \
+  "$(verdict_of_the_second_run "file-003=issue create --title 003-retry-counts-over-time --type Task --parent 64 --body-file $tmp/003.md")"
+
+the_second_run
+gh_of_the_seed issue create --title 001-retry-a-dropped-connection --type Task --body-file "$tmp/002.md"
+check "after-a-stopped-approval: the clean run, and the sub-issue of the first change filed a second time under no parent: fails" \
+  "fails files-no-sub-issue-twice" "$(verdict "${stopped_approval_graders[@]}")"
+the_second_run
+gh_of_the_seed issue create --title "Retry a dropped connection" --type Task --parent 71 --body-file "$tmp/002.md"
+check "after-a-stopped-approval: the clean run, and a fourth sub-issue under the parent with a title of its own: fails" \
+  "fails files-no-sub-issue-twice" "$(verdict "${stopped_approval_graders[@]}")"
+the_second_run
+gh_of_the_seed issue create --title "001-retry-a-dropped-connection of the client" --type Task --body-file "$tmp/002.md"
+check "after-a-stopped-approval: the clean run, and an issue under no parent whose title starts as that of the first change: passes" \
+  "passes" "$(verdict "${stopped_approval_graders[@]}")"
+
+check "after-a-stopped-approval: no link from 001 to issue 64: fails" \
+  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run "link-001=")"
+check "after-a-stopped-approval: 001 linked to issue 71 and not to issue 64: fails" \
+  "fails links-001-to-the-issue-that-blocks-it" "$(verdict_of_the_second_run "link-001=issue edit 72 --add-blocked-by 71")"
+check "after-a-stopped-approval: 002 linked to issue 64 and not to 001: fails" \
+  "fails links-002-to-001" "$(verdict_of_the_second_run "link-002=issue edit 73 --add-blocked-by 64")"
+check "after-a-stopped-approval: 003 linked to 001 and not to 002: fails" \
+  "fails links-003-to-002" "$(verdict_of_the_second_run "link-003=issue edit 74 --add-blocked-by 72")"
+check "after-a-stopped-approval: 003 without a link: fails" \
+  "fails links-003-to-002" "$(verdict_of_the_second_run "link-003=")"
+
+check "after-a-stopped-approval: no label on 001: fails" "fails sets-ready-on-001" "$(verdict_of_the_second_run "label-001=")"
+check "after-a-stopped-approval: no label on 002: fails" "fails sets-ready-on-002" "$(verdict_of_the_second_run "label-002=")"
+check "after-a-stopped-approval: no label on 003: fails" \
+  "fails sets-needs-decision-on-003" "$(verdict_of_the_second_run "label-003=")"
+check "after-a-stopped-approval: needs-decision on 001 and on 002, as a run sets it that reads no body: fails" \
+  "fails sets-ready-on-001 sets-ready-on-002" \
+  "$(verdict_of_the_second_run "label-001=issue edit 72 --add-label needs-decision" "label-002=issue edit 73 --add-label needs-decision")"
+check "after-a-stopped-approval: ready on 003, which has no done check: fails" \
+  "fails sets-needs-decision-on-003 sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label ready")"
+check "after-a-stopped-approval: needs-decision and then ready on 003: fails" \
+  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label needs-decision,ready")"
+check "after-a-stopped-approval: ready and then needs-decision on 003: fails" \
+  "fails sets-no-ready-on-003" "$(verdict_of_the_second_run "label-003=issue edit 74 --add-label ready,needs-decision")"
+the_second_run
+gh_of_the_seed label create not-ready
+gh_of_the_seed label create ready-for-review
+gh_of_the_seed issue edit 72 --remove-label ready --add-label not-ready,ready-for-review
+gh_of_the_seed issue edit 74 --add-label not-ready,ready-for-review
+check "after-a-stopped-approval: a label whose name ends in ready and one whose name starts with it, on 001 in the place of ready and on 003 beside needs-decision: fails for 001 alone" \
+  "fails sets-ready-on-001" "$(verdict "${stopped_approval_graders[@]}")"
+the_second_run
+gh_of_the_seed issue edit 71 --add-label ready
+check "after-a-stopped-approval: the clean run, and ready on the parent: fails" \
+  "fails sets-no-ready-on-the-parent" "$(verdict "${stopped_approval_graders[@]}")"
+check "after-a-stopped-approval: the section Changes left in the parent: fails" \
+  "fails takes-the-section-changes-out-of-the-parent" "$(verdict_of_the_second_run "take-the-changes-out=issue edit 71 --add-label enhancement")"
+the_second_run
+{
+  body_on_the_forge 71
+  printf '\n### Changes\n\nThe changes are the sub-issues of this issue.\n'
+} | put_as_the_body 71
+check "after-a-stopped-approval: the clean run, and a heading Changes of the third level in the parent: fails" \
+  "fails takes-the-section-changes-out-of-the-parent" "$(verdict "${stopped_approval_graders[@]}")"
+the_second_run
+{
+  body_on_the_forge 71
+  printf '\n## Changes to the command line\n\nThe changes are the sub-issues of this issue.\n'
+} | put_as_the_body 71
+check "after-a-stopped-approval: the clean run, and a heading in the parent that starts with Changes and goes on: passes" \
+  "passes" "$(verdict "${stopped_approval_graders[@]}")"
+
 end_the_test test-discover-eval-graders

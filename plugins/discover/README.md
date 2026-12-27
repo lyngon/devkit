@@ -20,6 +20,7 @@ The provenance records are [mattpocock.md](../../catalog/vendored/mattpocock.md)
 ## Where the design for a named issue goes
 
 `approach` ships the program `skills/approach/scripts/place-of-a-design.py`, which takes the number of an issue and prints `in place` or `a separate issue`.
+A session runs it for the issue whose design the request asks for, and for no issue that the request names for another reason, such as an issue that a change waits for.
 It prints `in place` for an issue whose author the forge gives as `OWNER`, `MEMBER` or `COLLABORATOR`, and for an issue that the account of the session wrote.
 It prints `a separate issue` for every other issue, also for one by a `CONTRIBUTOR`, because one merged pull request makes an outsider a contributor.
 The program asks the forge once, through `gh api graphql` in the repository of the working directory, with one query for the fields `authorAssociation` and `viewerDidAuthor` of the issue.
@@ -39,6 +40,27 @@ The files under `tests/forge-answers/` hold what `gh` 2.105.0 printed for the ca
 
 Each JSON file ends with a line feed that `gh` did not print and that the hook `end-of-file-fixer` adds.
 The devkit has no issue by an `OWNER` or a `COLLABORATOR`, so the tests of those two clauses replace the association in `issue-13.json`.
+
+## The eval cases of approach that resume a recording
+
+Four eval cases of `approach` go on from a recorded session, whose transcript each keeps as `history.jsonl`: `approach-asks-for-no-shared-understanding-after-the-last-round`, `approach-sets-ready-after-the-approval`, `approach-changes-the-body-that-the-owner-edited` and `approach-files-the-missing-sub-issues-after-a-stopped-approval`.
+The second and the third resume one recording, and each holds a copy of it.
+A history holds the text of `approach` as its session loaded it, and the history of the fourth case also holds `references/a-design-of-several-changes.md` as its session read it.
+No check compares those texts with the tree.
+So after a change to either text, the four cases measure the next turn of a session that read the earlier text, until the sessions are recorded again.
+
+A recording is a run of a case whose prompt is the first turn.
+The first turn of each recording is the first record of its history:
+
+```sh
+jq -r 'select(.type == "queue-operation" and .operation == "enqueue") | .content' plugins/discover/evals/approach-sets-ready-after-the-approval/history.jsonl
+```
+
+For the recording of two of the cases, that turn is the prompt of `approach-writes-the-design-and-stops`, so a run of that case is the recording.
+The other two recordings ran on the seed of that case, the one of the fourth case with issue 64 of its `forge/state.json` on the forge.
+The names of the six questions, the number of the filed issue and the names of the three changes come from the recorded sessions, and the prompts, the seed scripts and the graders of the four cases name them.
+`tests/eval-graders.sh` fails when the names of the questions, the copies of the history or the changes under the parent differ from what the cases name.
+[Record a session and make its history](../../docs/conventions/evals.md#record-a-session-and-make-its-history) says how to copy the transcript of a run and how `make-eval-history` makes the history from it.
 
 ## Install
 
