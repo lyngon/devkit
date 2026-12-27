@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 failures=0
 
 # The paths of a made-up recording, laid out as a start of compare-evals lays them out.
-start=/run/user/4242/scratch/compare-evals-ab12
+start=/run/user/4242/scratch/compare-evals-ab_12
 checkout=$start/0a1b2c3
 sandbox=$start/tmp/claude-eval-Zz9
 home=$sandbox/home
@@ -22,21 +22,21 @@ write_transcript() {
   cat >"$1" <<'EOF'
 {"type":"api-request-route","provider":"anthropic","credential":"login","sessionId":"5e55"}
 {"type":"queue-operation","operation":"enqueue","timestamp":"2026-01-01T00:00:00.000Z","sessionId":"5e55","content":"Add the totals."}
-{"parentUuid":null,"isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":"Add the totals. The tool is /run/user/4242/scratch/compare-evals-ab12/0a1b2c3/plugins/one/tool.py."},"uuid":"u1","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55","version":"2.1.347","gitBranch":"main"}
-{"parentUuid":"u1","isSidechain":false,"attachment":{"type":"sandbox_instructions","content":"## Bash command sandbox\nThe sandbox denies reads of /home/the-recorder/.ssh."},"type":"attachment","uuid":"m1","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
-{"parentUuid":"m1","isSidechain":false,"attachment":{"type":"environment","snapshot":{"workingDirectory":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","isWorktree":false,"isGitRepo":true,"additionalWorkingDirectories":[],"platform":"linux","shell":"zsh","osVersion":"Linux 6.0.0"}},"type":"attachment","uuid":"m2","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
-{"parentUuid":"m2","isSidechain":false,"attachment":{"type":"session_context","context":{"userEmail":"The user's email address is the-recorder@recording.example."}},"type":"attachment","uuid":"c1","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":null,"isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":"Add the totals. The tool is /run/user/4242/scratch/compare-evals-ab_12/0a1b2c3/plugins/one/tool.py."},"uuid":"u1","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55","version":"2.1.347","gitBranch":"main"}
+{"parentUuid":"u1","isSidechain":false,"attachment":{"type":"sandbox_instructions","content":"## Bash command sandbox\nThe sandbox denies reads of /home/the-recorder/.ssh."},"type":"attachment","uuid":"m1","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"m1","isSidechain":false,"attachment":{"type":"environment","snapshot":{"workingDirectory":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","isWorktree":false,"isGitRepo":true,"additionalWorkingDirectories":[],"platform":"linux","shell":"zsh","osVersion":"Linux 6.0.0"}},"type":"attachment","uuid":"m2","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"m2","isSidechain":false,"attachment":{"type":"session_context","context":{"userEmail":"The user's email address is the-recorder@recording.example."}},"type":"attachment","uuid":"c1","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
 {"type":"api-request-blob","sessionId":"5e55","hash":"b10b","message":{"role":"user","content":[{"type":"text","text":"Base directory: /home/the-recorder/over-the-wire"}]}}
 {"type":"api-request","sessionId":"5e55","id":"a1a1","params":{"model":"claude-sonnet-5-5"}}
-{"parentUuid":"c1","isSidechain":false,"message":{"model":"claude-sonnet-5-5","id":"msg_01a1b2c3d4e5f6a7b8c9d0e1","type":"message","role":"assistant","content":[{"type":"text","text":"I read the totals. My memory is under /run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/config/projects/-run-user-4242-home-cwd/memory and my settings under /run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/config."},{"type":"tool_use","id":"toolu_01f1e2d3c4b5a6f7e8d9c0b1","name":"Bash","input":{"command":"cat /run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd/totals.txt /run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/.cache/notes"}}]},"requestId":"req_01c1d2e3f4a5b6c7d8e9f0a1","type":"assistant","uuid":"a1","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
-{"parentUuid":"a1","isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":[{"tool_use_id":"toolu_01f1e2d3c4b5a6f7e8d9c0b1","type":"tool_result","content":"12\n30","is_error":false}]},"uuid":"r1","toolUseResult":{"stdout":"12\n30","stderr":"","interrupted":false},"sourceToolAssistantUUID":"a1","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
-{"parentUuid":"r1","isSidechain":false,"message":{"model":"claude-sonnet-5-5","id":"msg_01a2b3c4d5e6f7a8b9c0d1e2","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01f2e3d4c5b6a7f8e9d0c1b2","name":"Bash","input":{"command":"cat totals.csv"}}]},"requestId":"req_01c2d3e4f5a6b7c8d9e0f1a2","type":"assistant","uuid":"a2","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
-{"parentUuid":"a2","isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Exit code 1\ncat: totals.csv: No such file or directory","is_error":true,"tool_use_id":"toolu_01f2e3d4c5b6a7f8e9d0c1b2"}]},"uuid":"r2","toolUseResult":"Error: Exit code 1\ncat: totals.csv: No such file or directory","sourceToolAssistantUUID":"a2","cwd":"/run/user/4242/scratch/compare-evals-ab12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"c1","isSidechain":false,"message":{"model":"claude-sonnet-5-5","id":"msg_01a1b2c3d4e5f6a7b8c9d0e1","type":"message","role":"assistant","content":[{"type":"text","text":"I read the totals. My memory is under /run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/config/projects/-run-user-4242-scratch-compare-evals-ab-12-tmp-claude-eval-Zz9-home-cwd/memory and my settings under /run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/config."},{"type":"tool_use","id":"toolu_01f1e2d3c4b5a6f7e8d9c0b1","name":"Bash","input":{"command":"cat /run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd/totals.txt /run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/.cache/notes"}}]},"requestId":"req_01c1d2e3f4a5b6c7d8e9f0a1","type":"assistant","uuid":"a1","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"a1","isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":[{"tool_use_id":"toolu_01f1e2d3c4b5a6f7e8d9c0b1","type":"tool_result","content":"12\n30","is_error":false}]},"uuid":"r1","toolUseResult":{"stdout":"12\n30","stderr":"","interrupted":false},"sourceToolAssistantUUID":"a1","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"r1","isSidechain":false,"message":{"model":"claude-sonnet-5-5","id":"msg_01a2b3c4d5e6f7a8b9c0d1e2","type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_01f2e3d4c5b6a7f8e9d0c1b2","name":"Bash","input":{"command":"cat totals.csv"}}]},"requestId":"req_01c2d3e4f5a6b7c8d9e0f1a2","type":"assistant","uuid":"a2","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
+{"parentUuid":"a2","isSidechain":false,"promptId":"p1","type":"user","message":{"role":"user","content":[{"type":"tool_result","content":"Exit code 1\ncat: totals.csv: No such file or directory","is_error":true,"tool_use_id":"toolu_01f2e3d4c5b6a7f8e9d0c1b2"}]},"uuid":"r2","toolUseResult":"Error: Exit code 1\ncat: totals.csv: No such file or directory","sourceToolAssistantUUID":"a2","cwd":"/run/user/4242/scratch/compare-evals-ab_12/tmp/claude-eval-Zz9/home/cwd","sessionId":"5e55"}
 {"type":"last-prompt","lastPrompt":"Add the totals of every order to the report of the mon…","leafUuid":"r2","sessionId":"5e55"}
 {"type":"last-prompt","lastPrompt":"Add the totals.","leafUuid":"r2","sessionId":"5e55"}
 {"type":"cost-state","sessionId":"5e55","totalCostUSD":0.125,"totalDuration":4200}
 EOF
-  printf '%s\n' "{\"parentUuid\":\"r2\",\"isSidechain\":false,\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_01a3b4c5d6e7f8a9b0c1d2e3\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The sum is 42. I kept msg_template, submsg_01a1b2c3d4e5f6a7b8c9d0e1 and req_01a1b2c3d4e5f6a7b8c9d0e1f2 as they were. I saw /home/the-recorder/.cache and /run/user/4242/bus and ~/cwd/tmp/notes.txt and grace@recording.example and /etc/profiles/per-user/$login/bin and name-${login^^}-in-capitals and host-$host-of-the-recording\\nand /tmp/claude-4242/notes\"}]},\"requestId\":\"req_01c2d3e4f5a6b7c8d9e0f1a2\",\"type\":\"assistant\",\"uuid\":\"a3\",\"cwd\":\"$home/cwd\",\"sessionId\":\"5e55\"}" >>"$1"
+  printf '%s\n' "{\"parentUuid\":\"r2\",\"isSidechain\":false,\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_01a3b4c5d6e7f8a9b0c1d2e3\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The sum is 42. I kept msg_template, submsg_01a1b2c3d4e5f6a7b8c9d0e1 and req_01a1b2c3d4e5f6a7b8c9d0e1f2 as they were. I saw /home/the-recorder/.cache and /run/user/4242/bus and ~/cwd/tmp/notes.txt and grace@recording.example and /etc/profiles/per-user/$login/bin and name-${login^^}-in-capitals and host-$host-of-the-recording\\nand /tmp/claude-4242/notes\\n/home/the-recorder/at-the-start-of-a-line and file:///home/the-recorder/page.html and Grace@RECORDING.EXAMPLE and ./tmp/relative.txt and ~/tmp/of-the-home.txt and a-home-made-name and --tmp-dir and \\\"/home/the-recorder/in-quotes\\\" and projects/-home-the-recorder-notes/memory and projects/-tmp-claude-4242-scratch/memory and projects/-run-user-4242-scratch-compare-evals-ab-12-0a1b2c3/memory and projects/-run-user-4242-scratch-compare-evals-ab-12-tmp-claude-eval-Zz9-home/memory\"}]},\"requestId\":\"req_01c2d3e4f5a6b7c8d9e0f1a2\",\"type\":\"assistant\",\"uuid\":\"a3\",\"cwd\":\"$home/cwd\",\"sessionId\":\"5e55\"}" >>"$1"
 }
 
 run() {
@@ -46,7 +46,6 @@ run() {
 
 make_history() {
   run "$1" "$2" --checkout "$checkout" --home "$home" \
-    --replace "$sandbox/config/projects/-run-user-4242-home-cwd=~/.claude/projects/-cwd" \
     --replace "$sandbox/config=~/.claude" \
     --replace "the-recorder@recording.example=ada@example.com" "${@:3}"
 }
@@ -91,7 +90,7 @@ check "the checkout reads ~/devkit" \
   "Add the totals. The tool is ~/devkit/plugins/one/tool.py." "$(of_the_history '.[] | select(.uuid == "u1") | .message.content')"
 check "a path of the home reads from ~, in the working directory and beside it" \
   "cat ~/cwd/totals.txt ~/.cache/notes" "$(of_the_history '.[] | select(.uuid == "a1") | .message.content[1].input.command')"
-check "each --replace swaps its text, the first before the second" \
+check "the project directory, whose name holds a dash for each slash and for the underscore of the home, reads -cwd, and a --replace swaps the configuration directory around it" \
   "I read the totals. My memory is under ~/.claude/projects/-cwd/memory and my settings under ~/.claude." \
   "$(of_the_history '.[] | select(.uuid == "a1") | .message.content[0].text')"
 check "a --replace swaps a text that is no path" \
@@ -121,13 +120,43 @@ for suspect in /home/the-recorder/.cache /run/user/4242/bus /tmp/claude-4242/not
   ada@example.com "/etc/profiles/per-user/$login/bin" "name-${login^^}-in-capitals" "host-$host-of-the-recording"; do
   check "the report lists $suspect, which the history still holds" "yes" "$(prints "  $suspect")"
 done
-check "the report lists no path of the working directory that holds /tmp/" "no" "$(prints "  /tmp/notes.txt")"
+check "the report lists a path that starts a line of a text" "yes" "$(prints "  /home/the-recorder/at-the-start-of-a-line")"
+check "the report lists a path after file://" "yes" "$(prints "  /home/the-recorder/page.html")"
+check "the report lists a mail address whose domain is in capitals" "yes" "$(prints "  Grace@RECORDING.EXAMPLE")"
+check "the report lists a path up to the quote that ends it" "yes" "$(prints "  /home/the-recorder/in-quotes")"
+check "the report lists the name of a project directory under /home and of one under /tmp" \
+  "yes yes" "$(prints "  -home-the-recorder-notes") $(prints "  -tmp-claude-4242-scratch")"
+check "the report lists the name of the project directory of the checkout" \
+  "yes" "$(prints "  -run-user-4242-scratch-compare-evals-ab-12-0a1b2c3")"
+check "the report lists the name of the project directory of the home" \
+  "yes" "$(prints "  -run-user-4242-scratch-compare-evals-ab-12-tmp-claude-eval-Zz9-home")"
+check "the report lists no path that holds /tmp/ under the working directory, after a dot or under the home" \
+  "no no no" "$(prints "  /tmp/notes.txt") $(prints "  /tmp/relative.txt") $(prints "  /tmp/of-the-home.txt")"
+check "the report lists no dash and home in the middle of a name, and no option that starts with tmp" \
+  "no no" "$(prints "  -home-made-name") $(prints "  -tmp-dir")"
 check "the report lists nothing of a record that the history does not hold" \
   "no no" "$(prints "  /home/the-recorder/.ssh.") $(prints "  /home/the-recorder/over-the-wire")"
 
 make_history "$history" "$tmp/second.jsonl"
 check "the program makes the same history from a history" "$(<"$history")" "$(<"$tmp/second.jsonl")"
 check "the report gives no cost where no record holds one" "0" "$(grep -c '^cost of the recorded session' <<<"$out" || true)"
+
+make_history "$transcript" "$tmp/swapped-twice.jsonl" --replace "Add the totals.=Sum the totals." --replace "Sum the=Count the"
+check "each --replace swaps its text, the first before the second" \
+  "Count the totals. The tool is ~/devkit/plugins/one/tool.py." \
+  "$(jq --raw-output 'select(.uuid == "u1") | .message.content' "$tmp/swapped-twice.jsonl")"
+
+# Two things that none of the kept transcripts of Claude Code 2.1.347 showed: a text with the three characters
+# beyond the line feed that Unicode ends a line on, each of which JSON allows in a text as it is, and a path as
+# the key of an object.
+line_ends=$'one\xe2\x80\xa8two\xe2\x80\xa9three\xc2\x85four'
+printf '%s\n' "{\"parentUuid\":null,\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"$line_ends\"},\"uuid\":\"u1\",\"sessionId\":\"5e55\"}" \
+  '{"type":"snapshot","sessionId":"5e55","files":{"/home/the-recorder/named-by-a-key.txt":{"version":1}}}' >"$tmp/unusual.jsonl"
+make_history "$tmp/unusual.jsonl" "$tmp/unusual-history.jsonl"
+check "the program reads a text that holds a line separator, a paragraph separator and a next-line character as one line" \
+  "0|records: 2 read, 2 written to $tmp/unusual-history.jsonl|$line_ends" \
+  "$code|$(head -n 1 <<<"$out")|$(jq --raw-output 'select(.uuid == "u1") | .message.content' "$tmp/unusual-history.jsonl")"
+check "the report lists a path that is the key of an object" "yes" "$(prints "  /home/the-recorder/named-by-a-key.txt")"
 
 root=$tmp/checkout
 mkdir -p "$root/plugins/one/.claude-plugin" "$root/plugins/one/evals/resumes"
@@ -149,15 +178,6 @@ refusal() {
     echo "$code and no history: $out"
   fi
 }
-
-background=$tmp/background.jsonl
-write_transcript "$background"
-cat >>"$background" <<'EOF'
-{"parentUuid":"a3","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_01f2e3d4c5b6a7f8e9d0c1b2","content":"Command was moved to the background (ID: bfind1234)."}]},"toolUseResult":{"stdout":"","stderr":"","interrupted":false,"backgroundTaskId":"bfind1234"},"uuid":"r3","sessionId":"5e55"}
-EOF
-check "the program refuses a transcript that holds a background command, and names the line" \
-  "1 and no history: make-eval-history: $background:17: holds the background command bfind1234, and a run resumes no background command of the recording" \
-  "$(refusal "$background")"
 
 cut_short=$tmp/cut-short.jsonl
 write_transcript "$cut_short"

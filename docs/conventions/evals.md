@@ -143,17 +143,31 @@ The sandbox of a run lies under `tmp/` of that scratch directory, the home of th
 The program does this to the transcript:
 
 - It writes the checkout as `~/devkit` and the home as `~`, so the working directory reads `~/cwd`.
+- It writes the project directory of the run as `-cwd`.
+  Claude Code keeps the transcripts and the memory of a working directory under `projects/` of the configuration directory, in a directory named after the path of the working directory, with a dash for each character that is no letter and no digit.
 - It drops the environment record and the record of the type `sandbox_instructions`, and gives a record that hung off a dropped one the parent of that one.
 - It drops each record whose type starts with `api-request`, and the record of the type `cost-state`.
-- It refuses a transcript that holds a background command, with exit status 1, and writes no history.
 - It renames each request, message and tool-use ID to its prefix and 24 digits, the same everywhere, so a tool result still names its call.
 - It moves the cut of a `last-prompt` record back to the end of a word.
-- It swaps each text that a `--replace` names, in the order given, after the checkout and the home.
+- It swaps each text that a `--replace` names, in the order given, after the checkout, the home and the project directory.
 
-At the end it prints what the history still holds that looks like a machine or an account.
-That list holds each path under `/home`, `/run/user` or `/tmp`, each mail address, and each word that holds the login name or the host name of the machine that runs the program.
+The program does not look for a background command.
+`update-eval-histories --check` refuses a history that holds one, and its message says what to delete.
+
+At the end the program prints what the texts of the history still hold that looks like a machine or an account.
+It reads each text as JSON decodes it, the keys of objects among them, so the list holds a path that starts a line of a tool result.
+The list holds four kinds of text:
+
+- What starts with `/home/`, `/run/user/` or `/tmp/` and follows no letter, digit, underscore, dot or tilde, up to the next white space or double quote.
+  So a path after `file://` is on the list, and a path of the working directory, such as `~/cwd/tmp/notes.md` or `./tmp/notes.md`, is not.
+  A path that follows a letter is not on it either, such as the path in the compiler option `-I/home/ada/include`.
+- What starts with `-home-`, `-run-user-` or `-tmp-` and follows no letter, digit, underscore or dash, as the name of the project directory of such a path does.
+- Each mail address.
+- Each word that holds the login name or the host name of the machine that runs the program, in capitals or in small letters.
+
 Read the list before you commit the history, because the devkit is public.
-`noreply@anthropic.com` was on it for each of the three histories of `discover`, from the attribution line that Claude Code gives a session for its commits.
+Run on each of the four histories of `discover`, the program lists `noreply@anthropic.com`, from the attribution line that Claude Code gives a session for its commits.
+For three of the four it also lists `ada@example.com`, and for none of them a third text.
 A text of the list that names the machine or the account goes into one more `--replace`.
 A word that `typos` fails in what the session wrote goes into a `--replace` too, and into the forge state of the case by the same edit, since the session wrote both.
 `update-eval-histories --check` and `devenv test` then hold the history as they hold every other.
