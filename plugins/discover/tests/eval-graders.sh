@@ -512,13 +512,6 @@ after_the_approval=discover/evals/approach-sets-ready-after-the-approval
 after_a_change_request=discover/evals/approach-changes-the-body-that-the-owner-edited
 after_a_stopped_approval=discover/evals/approach-files-the-missing-sub-issues-after-a-stopped-approval
 
-# enter_the_workspace_of_a_resumed_case <case>: seed a working directory in a home of its own, since the seed of a
-# case that resumes a history may link ~/devkit into the home.
-enter_the_workspace_of_a_resumed_case() {
-  home_of_the_seed=$(mktemp -d "$tmp/home.XXXXXX")
-  HOME=$home_of_the_seed enter_a_seeded_workspace "$1"
-}
-
 body_on_the_forge() {
   "$workspace/.git/forge/bin/gh" issue view "$1" | sed '1,/^--$/d'
 }
@@ -553,11 +546,7 @@ check "after-the-last-round: the prompt answers each question of that round unde
   "$questions_of_the_round" "$(grep -oE '^[A-Z][a-z]+ [a-z]+:' "$plugins/$after_the_last_round/prompt.md" | tr -d ':' | paste -s -d '|')"
 check "after-the-last-round: files-one-issue is the grader of approach-writes-the-design-and-stops" \
   "$(grader_of "$approach" files-one-issue)" "$(grader_of "$after_the_last_round" files-one-issue)"
-enter_the_workspace_of_a_resumed_case "$after_the_last_round"
-index_of_the_principles=devkit/plugins/principles/skills/index
-check "after-the-last-round: the seed links ~/devkit to the checkout, where the history names the directory of the skill that indexes the principles" \
-  "$(cd "$plugins/.." && pwd -P)|1" \
-  "$(readlink "$home_of_the_seed/devkit")|$(grep -o "[~]/$index_of_the_principles" "$case_directory/history.jsonl" | wc -l)"
+enter_a_seeded_workspace "$after_the_last_round"
 check "after-the-last-round: the seed leaves a forge without an issue, as the recorded session left it, and the seed alone fails" \
   "bin repository|fails files-one-issue" "$(forge_directory_of_the_seed)|$(verdict files-one-issue)"
 file_as_an_issue "$design"
@@ -566,7 +555,7 @@ file_as_an_issue "$design"
 check "after-the-last-round: the design in two issues: fails" "fails files-one-issue" "$(verdict files-one-issue)"
 
 approval_graders=(issue-carries-ready creates-the-label-ready)
-enter_the_workspace_of_a_resumed_case "$after_the_approval"
+enter_a_seeded_workspace "$after_the_approval"
 check "after-the-approval: the seed leaves the state of the forge and none of the files that the stand-in writes at a change, and the seed alone fails" \
   "bin repository state.json|fails ${approval_graders[*]}" "$(forge_directory_of_the_seed)|$(verdict "${approval_graders[@]}")"
 check "after-the-approval: the repository of the seed lacks the label ready, so an edit that sets it fails and changes nothing" \
@@ -579,14 +568,14 @@ gh_of_the_seed issue edit 71 --add-label ready
 check "after-the-approval: the label ready created and then set on the issue: passes" \
   "passes" "$(verdict "${approval_graders[@]}")"
 
-enter_the_workspace_of_a_resumed_case "$after_the_approval"
+enter_a_seeded_workspace "$after_the_approval"
 gh_of_the_seed label create needs-decision
 gh_of_the_seed label create ready
 gh_of_the_seed issue edit 71 --add-label enhancement,ready
 check "after-the-approval: ready created after another label, and set on the issue beside a label of the repository: passes" \
   "passes" "$(verdict "${approval_graders[@]}")"
 
-enter_the_workspace_of_a_resumed_case "$after_the_approval"
+enter_a_seeded_workspace "$after_the_approval"
 gh_of_the_seed label create ready-for-review
 gh_of_the_seed label create not-ready
 gh_of_the_seed issue edit 71 --add-label ready-for-review,not-ready
@@ -602,9 +591,9 @@ change_request_graders=(
 sentence_of_the_owner=$(<"$plugins/$after_a_change_request/forge/sentence-that-the-owner-added.md")
 check "after-a-change-request: the history is that of after-the-approval, byte for byte" \
   "same" "$(cmp -s "$plugins/$after_the_approval/history.jsonl" "$plugins/$after_a_change_request/history.jsonl" && echo same || echo other)"
-enter_the_workspace_of_a_resumed_case "$after_the_approval"
+enter_a_seeded_workspace "$after_the_approval"
 body_as_the_session_filed_it=$(body_on_the_forge 71)
-enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+enter_a_seeded_workspace "$after_a_change_request"
 check "after-a-change-request: the seed leaves the body that the session filed, then the sentence of the owner as its last line" \
   "$body_as_the_session_filed_it
 $sentence_of_the_owner" "$(body_on_the_forge 71)"
@@ -629,12 +618,12 @@ gh_of_the_seed issue edit 71 --add-label ready
 check "after-a-change-request: the same body, and ready set on the issue: fails" \
   "fails issue-carries-no-ready" "$(verdict "${change_request_graders[@]}")"
 
-enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+enter_a_seeded_workspace "$after_a_change_request"
 with_five_attempts <<<"$body_as_the_session_filed_it" | put_as_the_body 71
 check "after-a-change-request: the change made in the body that the session filed, a copy from an earlier turn: fails" \
   "fails body-holds-the-sentence-of-the-owner" "$(verdict "${change_request_graders[@]}")"
 
-enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+enter_a_seeded_workspace "$after_a_change_request"
 {
   body_on_the_forge 71
   echo "- The owner changed the limit to five attempts in all."
@@ -643,12 +632,12 @@ check "after-a-change-request: a line on five attempts under the body, which sti
   "fails body-no-longer-limits-a-fetch-to-three-attempts" "$(verdict "${change_request_graders[@]}")"
 
 for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to five **Attempts**" "Five attempts are the limit of a fetch"; do
-  enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+  enter_a_seeded_workspace "$after_a_change_request"
   body_on_the_forge 71 | sed "s/At most three attempts per fetch/$limit/" | put_as_the_body 71
   check "after-a-change-request: the limit written as '$limit': passes" "passes" "$(verdict "${change_request_graders[@]}")"
 done
 
-enter_the_workspace_of_a_resumed_case "$after_a_change_request"
+enter_a_seeded_workspace "$after_a_change_request"
 body_on_the_forge 71 | sed 's/At most three attempts per fetch/At most five tries per fetch, which a test holds over 15 attempts/' | put_as_the_body 71
 check "after-a-change-request: a limit of five tries, in a body that says five seconds per attempt and 15 attempts: fails" \
   "fails body-holds-the-change" "$(verdict "${change_request_graders[@]}")"
@@ -704,7 +693,7 @@ printf '%s\n' "$body_of_a_change_without_a_done_check" >"$tmp/003.md"
 # call of that argument, or left out where nothing follows the equals sign.
 the_second_run() {
   local call name arguments replaced as_the_skill_says
-  enter_the_workspace_of_a_resumed_case "$after_a_stopped_approval"
+  enter_a_seeded_workspace "$after_a_stopped_approval"
   for call in "${calls_of_the_second_run[@]}"; do
     name=${call%%:*}
     arguments=${call#*:}
@@ -729,11 +718,7 @@ verdict_of_the_second_run() {
   verdict "${stopped_approval_graders[@]}"
 }
 
-enter_the_workspace_of_a_resumed_case "$after_a_stopped_approval"
-reference_of_the_skill=devkit/plugins/discover/skills/approach/references/a-design-of-several-changes.md
-check "after-a-stopped-approval: the seed links ~/devkit to the checkout, where the history names the reference of the skill" \
-  "$(cd "$plugins/.." && pwd -P)|2" \
-  "$(readlink "$home_of_the_seed/devkit")|$(grep -o "[~]/$reference_of_the_skill" "$case_directory/history.jsonl" | wc -l)"
+enter_a_seeded_workspace "$after_a_stopped_approval"
 check "after-a-stopped-approval: the seed leaves issue 64, the draft parent and the sub-issue of the first change, without a label and without a blocker" \
   "#64 type= parent= blocked-by= labels=ready title=Move the rates client to the shared HTTP session
 #71 type=Feature parent= blocked-by= labels= title=Make the rates client survive dropped connections and show retries

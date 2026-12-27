@@ -114,11 +114,13 @@ A queued completion is no such record.
 `~/devkit` names a file in the home only when the seed script links it.
 A case whose run uses a file of the checkout that the transcript names links `~/devkit` to the checkout of the run, as `live-mutation-runs-after-the-go-ahead` does for the tool that runs its proposal.
 Without the link, its agent searched the whole file system for the tool, and the search ended after the reply that held the URL of the action record, so the last reply lacked it (measured on Claude Code 2.1.325).
-`approach-files-the-missing-sub-issues-after-a-stopped-approval` links it for the reference of `discover:approach` that its history names, which the skill has a session read before it acts on an approval.
-`approach-asks-for-no-shared-understanding-after-the-last-round` links it for the directory of `principles:index` that its history names.
-At commit `6a2e986` of the branch for issue 392, where the seed of that case made no link, 2 of the 3 runs of the case each called `Read` for three principle files under `~/devkit/plugins/principles/` and got `File does not exist` for each (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for that issue).
-The two cases that resume the recording of one change have no link, and no call of their 6 runs at that commit named a path under `~/devkit`.
-Whether a `Read` of such a path finds its file through the link is not measured, since no call of the 3 runs of `approach-files-the-missing-sub-issues-after-a-stopped-approval` at that commit, whose seed made the link, named such a path either.
+A history also names files of the checkout that its session read, and in the runs below a `Read` of such a path found no file, without the link and with it.
+The history of `approach-asks-for-no-shared-understanding-after-the-last-round` names the directory of `principles:index` under `~/devkit`, and that of `approach-files-the-missing-sub-issues-after-a-stopped-approval` names a reference of `discover:approach` there.
+The seeds of the four cases of `discover` that resume a recording make no link.
+At commit `6a2e986` of the branch for issue 392, 2 of the 3 runs of the first of the two cases each called `Read` for three principle files under `~/devkit/plugins/principles/`, got `File does not exist` for each, and went on to file the design.
+A delegate of the session for that issue counted 6 such calls in those 2 runs, and no call with a path through `devkit/` in the 9 runs of the other three cases at that commit.
+In 2 runs of a scratch copy of the second case with one section taken out of its history, whose seed linked `~/devkit` to the checkout, the session called `Read` for the reference under `~/devkit/`, got `File does not exist`, and then read the file by the path of the checkout of the run.
+The lead of that session read these runs in the traces that it kept (measured on Claude Code 2.1.347 with sonnet).
 
 ### Record a session and make its history
 
