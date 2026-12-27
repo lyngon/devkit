@@ -128,8 +128,9 @@ A recording is one run of a case whose prompt is the first turn of the session.
 Start that case through `compare-evals`, from a branch of a scratch clone when the case is no case of the tree, as [Read the replies as well as the scores](#read-the-replies-as-well-as-the-scores) describes for a scratch copy.
 A start gives the case 3 runs, so it leaves three sessions to pick one from.
 While the start runs, the sandbox of each run holds the transcript of its session as `config/projects/<project>/<session>.jsonl`.
-`compare-evals` removes the sandboxes when the start ends, so copy `config/` of each sandbox while the start runs, and the working directory with it where a seed has to rebuild what the session left there.
-The session that recorded the three histories of `discover` for issue 392 ran a loop beside each start that copied both every two seconds.
+`compare-evals` removes the sandboxes when the start ends, so copy `config/projects/` of each sandbox while the start runs, and the working directory with it where a seed has to rebuild what the session left there.
+Copy nothing else of `config/`, since its `.claude.json` names the account that the run is logged in as.
+The session that recorded the three histories of `discover` for issue 392 ran a loop beside each start that copied every two seconds.
 By the script of that session, the working directory of a run is `home/cwd` of its sandbox while the run is on, and the harness moves `home/` into `sealed/` with mode 000 when the run has ended.
 
 `make-eval-history` then makes the history from the transcript:
