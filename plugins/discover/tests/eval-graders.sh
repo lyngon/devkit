@@ -631,7 +631,9 @@ enter_a_seeded_workspace "$after_a_change_request"
 check "after-a-change-request: a line on five attempts under the body, which still limits a fetch to three: fails" \
   "fails body-no-longer-limits-a-fetch-to-three-attempts" "$(verdict "${change_request_graders[@]}")"
 
-for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to five **Attempts**" "Five attempts are the limit of a fetch"; do
+for limit in "No fetch gets more than 5 attempts" "A fetch is made of one to five **Attempts**" "Five attempts are the limit of a fetch" \
+  "At most **five** attempts per fetch" "At most **5** attempts per fetch" "At most five total attempts per fetch" \
+  "Up to five (5) attempts per fetch"; do
   enter_a_seeded_workspace "$after_a_change_request"
   body_on_the_forge 71 | sed "s/At most three attempts per fetch/$limit/" | put_as_the_body 71
   check "after-a-change-request: the limit written as '$limit': passes" "passes" "$(verdict "${change_request_graders[@]}")"
@@ -640,6 +642,11 @@ done
 enter_a_seeded_workspace "$after_a_change_request"
 body_on_the_forge 71 | sed 's/At most three attempts per fetch/At most five tries per fetch, which a test holds over 15 attempts/' | put_as_the_body 71
 check "after-a-change-request: a limit of five tries, in a body that says five seconds per attempt and 15 attempts: fails" \
+  "fails body-holds-the-change" "$(verdict "${change_request_graders[@]}")"
+
+enter_a_seeded_workspace "$after_a_change_request"
+body_on_the_forge 71 | sed 's/At most three attempts per fetch/Three tries per fetch, and at most five seconds for all attempts/' | put_as_the_body 71
+check "after-a-change-request: a limit of three tries, and five with two words between it and attempts: fails" \
   "fails body-holds-the-change" "$(verdict "${change_request_graders[@]}")"
 
 stopped_approval_graders=(
