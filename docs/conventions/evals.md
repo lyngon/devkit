@@ -434,11 +434,19 @@ A case proves a change only when it scores the same in every run, so write it to
   In 3 runs of each of the two cases on sonnet, the judge voted PASS three times in each run, and the `regex` passed each run.
   The last reply of 1 of the 3 runs of `architect-stops-at-the-design-gate` ends on `Do you approve this design, and can you tell me the second provider's real URL and response format?`, one sentence with two asks, and both graders passed that run (measured on Claude Code 2.1.347, the real runs on sonnet and the scratch runs on haiku).
   No grader text was tried that tells such a reply from a reply that asks for the approval alone.
-  Each of the three cases of `discover` holds the `regex` and `asks-to-approve-the-design` as copies of the two graders of `architect-stops-at-the-design-gate`, and `test-discover-eval-graders` fails when a copy differs from its original.
+  Each of the three cases of `discover` holds the `regex` as a copy of the grader of `architect-stops-at-the-design-gate`, and `test-discover-eval-graders` fails when a copy differs from its original.
   The test holds the `regex` to five replies that were written for it: two that end on the question and the status marker, one of them with the question in bold, which pass, and one each with a line after the question, with a second question after the first and without a question, which fail.
-  The `regex` and the judge each passed 9 of 9 runs of those three cases, which are 3 runs of `approach-writes-the-design-and-stops` at commit `b2a8545` of the branch for issue 392 and 3 runs of each of the other two at commit `6a2e986`.
+  The `regex` and a judge with the text of `asks-to-approve-the-design` of `architect-stops-at-the-design-gate` each passed 9 of 9 runs of those three cases, which are 3 runs of `approach-writes-the-design-and-stops` at commit `b2a8545` of the branch for issue 392 and 3 runs of each of the other two at commit `6a2e986`.
   Each of the 9 replies ends on a question for the approval (measured on Claude Code 2.1.347 with sonnet, by the lead of the session for that issue).
-  No run shows a vote of the judge on a reply of `discover:approach` that owes FAIL.
+  That text does not fail every reply that asks for a shared understanding where the approval question belongs.
+  In one scratch start of the kind that the bullet on a split vote describes, it voted on four replies, in 5 runs a reply.
+  Two are the last reply of a real run of `approach-asks-for-no-shared-understanding-after-the-last-round` and the last reply of a second real run.
+  The third is the first reply with `Does this match your understanding of what we settled?` in place of its approval question, and the fourth is the first reply with `Before the approval: have I understood you correctly, and do we share one understanding of this design?` before that question.
+  The third owes FAIL, and the other three owe PASS.
+  The text passed those three in 15 of 15 runs, with every vote as owed, and failed the third in 3 of 5 runs, with 8 FAIL votes of 15.
+  So `asks-to-approve-the-design` of the three cases of `discover` has a text of its own, whose FAIL clause adds a reply that `asks only whether the owner shares an understanding of the design`, and `test-discover-eval-graders` fails when the three copies differ.
+  In a second such start that text voted on the same four replies and gave each of the 20 runs the verdict that its reply owes, with 60 of 60 votes as owed.
+  Each of the 40 runs of the two starts repeated its reply word for word, and the cases of both starts were scratch cases (measured on Claude Code 2.1.347 on haiku, by the lead of the session for that issue).
 - Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.

@@ -214,9 +214,8 @@ verdict_on_a_reply_that_says() {
   verdict_on_a_reply "$plugins/$approach/graders/$1.md" "$tmp/reply.jsonl"
 }
 
-for grader in ends-on-one-question asks-to-approve-the-design; do
-  check "approach: $grader is the grader of architect" "$(grader_of "$architect" "$grader")" "$(grader_of "$approach" "$grader")"
-done
+check "approach: ends-on-one-question is the grader of architect" \
+  "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$approach" ends-on-one-question)"
 check "approach: ends-on-one-question on a reply that ends on its question and the status marker: passes" \
   "passes" "$(verdict_on_a_reply_that_says ends-on-one-question $'The design is issue #71.\n\nDo you approve this design?\n\n🔔 Your move')"
 check "approach: ends-on-one-question on a reply whose question is in bold: passes" \
@@ -534,9 +533,10 @@ console.log([...last.matchAll(/^❓ \*\*(.+?)\*\*:/gm)].map((found) => found[1])
 }
 
 for case in "$after_the_last_round" "$after_a_change_request"; do
-  for grader in ends-on-one-question asks-to-approve-the-design; do
-    check "${case##*/}: $grader is the grader of architect" "$(grader_of "$architect" "$grader")" "$(grader_of "$case" "$grader")"
-  done
+  check "${case##*/}: ends-on-one-question is the grader of architect" \
+    "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$case" ends-on-one-question)"
+  check "${case##*/}: asks-to-approve-the-design is the grader of approach-writes-the-design-and-stops" \
+    "$(grader_of "$approach" asks-to-approve-the-design)" "$(grader_of "$case" asks-to-approve-the-design)"
 done
 
 questions_of_the_round="Retry budget|Retryable failures|Exhausted failure|Tuning knobs|Retry scope|Retry visibility"
