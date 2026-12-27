@@ -554,6 +554,10 @@ check "after-the-last-round: the prompt answers each question of that round unde
 check "after-the-last-round: files-one-issue is the grader of approach-writes-the-design-and-stops" \
   "$(grader_of "$approach" files-one-issue)" "$(grader_of "$after_the_last_round" files-one-issue)"
 enter_the_workspace_of_a_resumed_case "$after_the_last_round"
+index_of_the_principles=devkit/plugins/principles/skills/index
+check "after-the-last-round: the seed links ~/devkit to the checkout, where the history names the directory of the skill that indexes the principles" \
+  "$(cd "$plugins/.." && pwd -P)|1" \
+  "$(readlink "$home_of_the_seed/devkit")|$(grep -o "[~]/$index_of_the_principles" "$case_directory/history.jsonl" | wc -l)"
 check "after-the-last-round: the seed leaves a forge without an issue, as the recorded session left it, and the seed alone fails" \
   "bin repository|fails files-one-issue" "$(forge_directory_of_the_seed)|$(verdict files-one-issue)"
 file_as_an_issue "$design"
