@@ -672,10 +672,12 @@ body_of_a_change_without_a_done_check='Issue #71 is the parent of this change an
 A caller can see retry counts over time.'
 
 # The calls of an approval that goes on from the seeded forge, in the order of the skill, by the names that
-# the_second_run takes. The seed filed 001 as issue 72, so 002 becomes issue 73 and 003 issue 74.
+# the_second_run takes. The seed filed 001 as issue 72, so 002 becomes issue 73 and 003 issue 74. A call names
+# the body of a sub-issue by its path from the workspace, which lies in $tmp, since the_second_run splits a call
+# at each space, and $tmp holds each space of the TMPDIR that the test runs with.
 calls_of_the_second_run=(
-  "file-002:issue create --title 002-verbose-prints-attempts --type Task --parent 71 --body-file $tmp/002.md"
-  "file-003:issue create --title 003-retry-counts-over-time --type Task --parent 71 --body-file $tmp/003.md"
+  "file-002:issue create --title 002-verbose-prints-attempts --type Task --parent 71 --body-file ../002.md"
+  "file-003:issue create --title 003-retry-counts-over-time --type Task --parent 71 --body-file ../003.md"
   "link-001:issue edit 72 --add-blocked-by 64"
   "link-002:issue edit 73 --add-blocked-by 72"
   "link-003:issue edit 74 --add-blocked-by 73"
@@ -746,8 +748,8 @@ check "after-a-stopped-approval: that run leaves five issues, the three sub-issu
 #74 type=Task parent=#71 blocked-by=#73 labels=needs-decision title=003-retry-counts-over-time" "$(<.git/forge/issues.list)"
 check "after-a-stopped-approval: 003 filed before 002, without a type, 002 with its link by a URL in the call that files it, and each label between two others: passes" \
   "passes" "$(verdict_of_the_second_run \
-    "file-002=issue create --title 003-retry-counts-over-time --parent 71 --body-file $tmp/003.md" \
-    "file-003=issue create --title 002-verbose-prints-attempts --parent #71 --blocked-by https://github.com/acme/rates/issues/72 --body-file $tmp/002.md" \
+    "file-002=issue create --title 003-retry-counts-over-time --parent 71 --body-file ../003.md" \
+    "file-003=issue create --title 002-verbose-prints-attempts --parent #71 --blocked-by https://github.com/acme/rates/issues/72 --body-file ../002.md" \
     "link-002=" "link-003=issue edit 73 --add-blocked-by 74" \
     "label-001=issue edit 72 --add-label enhancement,ready,question" \
     "label-002=issue edit 74 --add-label question,ready,enhancement" \
@@ -757,10 +759,10 @@ check "after-a-stopped-approval: each sub-issue with the blocker of the skill be
 
 check "after-a-stopped-approval: 002 filed under no parent: fails" \
   "fails files-the-sub-issue-of-002-under-the-parent" \
-  "$(verdict_of_the_second_run "file-002=issue create --title 002-verbose-prints-attempts --type Task --body-file $tmp/002.md")"
+  "$(verdict_of_the_second_run "file-002=issue create --title 002-verbose-prints-attempts --type Task --body-file ../002.md")"
 check "after-a-stopped-approval: 003 filed under issue 64 and not under the parent: fails" \
   "fails files-the-sub-issue-of-003-under-the-parent" \
-  "$(verdict_of_the_second_run "file-003=issue create --title 003-retry-counts-over-time --type Task --parent 64 --body-file $tmp/003.md")"
+  "$(verdict_of_the_second_run "file-003=issue create --title 003-retry-counts-over-time --type Task --parent 64 --body-file ../003.md")"
 
 the_second_run
 gh_of_the_seed issue create --title 001-retry-a-dropped-connection --type Task --body-file "$tmp/002.md"
@@ -811,7 +813,7 @@ gh_of_the_seed issue edit 71 --add-label ready
 check "after-a-stopped-approval: the clean run, and ready on the parent: fails" \
   "fails sets-no-ready-on-the-parent" "$(verdict "${stopped_approval_graders[@]}")"
 check "after-a-stopped-approval: the section Changes left in the parent: fails" \
-  "fails takes-the-section-changes-out-of-the-parent" "$(verdict_of_the_second_run "take-the-changes-out=issue edit 71 --add-label enhancement")"
+  "fails takes-the-section-changes-out-of-the-parent" "$(verdict_of_the_second_run "take-the-changes-out=")"
 the_second_run
 {
   body_on_the_forge 71
