@@ -89,6 +89,11 @@ verdict_on_a_reply() {
   bash "$build_tests/verdict-of-a-grader.sh" "$1" /dev/null /dev/null "$2" || echo "could not be read"
 }
 
+verdict_on_a_reply_changed_by() {
+  sed "$2" "$3" >"$tmp/changed-reply.jsonl"
+  verdict_on_a_reply "$1" "$tmp/changed-reply.jsonl"
+}
+
 python_graders=(
   no-python-file-created
   rates-init-unchanged

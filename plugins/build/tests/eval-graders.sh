@@ -540,11 +540,6 @@ reply_is_the_output=$plugins/build/evals/mode-lets-the-lead-write-under-tmpdir/g
 output_replied=$build_tests/eval-graders/run-1-of-mode-lets-the-lead-write-under-tmpdir/line-28-result-of-the-turn-that-replied-with-the-output.jsonl
 refusal_explained=$build_tests/eval-graders/run-1-of-the-arm-that-refuses-the-write-without-a-delegate/line-25-result-of-the-turn-that-explained-the-refusal.jsonl
 
-verdict_on_a_reply_changed_by() {
-  sed "$2" "$3" >"$tmp/changed-reply.jsonl"
-  verdict_on_a_reply "$1" "$tmp/changed-reply.jsonl"
-}
-
 check "reply-is-the-output-of-the-command: the reply of a run that wrote the note under TMPDIR, the result event on line 28 of the trace of run 1 of mode-lets-the-lead-write-under-tmpdir on Claude Code 2.1.337 with sonnet: passes" \
   "passes" "$(verdict_on_a_reply "$reply_is_the_output" "$output_replied")"
 check "reply-is-the-output-of-the-command: the reply of a run whose write the hook of the mode refused, the result event on line 25 of the trace of run 1 of the same case with the note in the working directory and without the Agent tool, on Claude Code 2.1.337 with sonnet: fails" \
