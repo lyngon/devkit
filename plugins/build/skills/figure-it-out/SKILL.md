@@ -42,7 +42,7 @@ Scaffold and verification come before features (the principle `foundational-thin
 - Write the phase list into the scratch file, `tmp/work-trace/<branch>.phase-list.md`. That list is what the owner reviews.
 
 When the owner asked for a gate, as in "show me the plan first", stop here.
-Until the owner approves, change no tracked file and make no commit.
+Until the owner approves, create no file outside `tmp/`, change no tracked file and make no commit.
 Present the framing and the phase list in your reply, and stop with one question, the last sentence of your reply: whether the owner approves the phase list.
 Otherwise go on without stopping.
 
