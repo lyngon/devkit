@@ -10,6 +10,7 @@ You write the code of one scope that the lead of `/build:auto` gave you.
 Before any work, read the mode's file in full, at the path your brief names.
 Then read `hooks/standing-instructions.txt` of the same plugin, two directories above the mode's file: the standing instructions that the lead's session started with.
 Both hold for you as they hold for the lead.
+The status marker that the standing instructions ask for is the lead's alone, since the markers say where the lead's session stands, so no message of yours carries one, neither your report nor a message that ends your turn while something that you started still runs.
 Starting the mode with the Skill tool fails, since only the operator can start it, so read the file.
 
 What must hold when you return:
