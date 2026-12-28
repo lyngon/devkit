@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Seed the run's empty working directory with a small stand-in for the Lyngon
-# devkit: main holds the tree under workspace/, and from this checkout the two
-# catalog templates and the skill writing:simpler with its eval case, so that
-# the stand-in shows a case to follow. main is checked out.
-#
 # Nothing in the run reaches a network. The upstream acme/brevity is a git
 # repository at tmp/forge/acme-brevity, made from upstream/, where git ignores
 # it; under .git/ the harness would refuse a command that copies from it.
