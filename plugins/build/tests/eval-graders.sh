@@ -25,73 +25,129 @@ EOF
 chmod +x "$nix_that_answers_the_seeds_without_network/nix"
 PATH=$nix_that_answers_the_seeds_without_network:$PATH
 
-cases_that_stop_at_a_gate_in_a_build=(
-  build/evals/architect-stops-at-the-design-gate
-  build/evals/figure-it-out-designs-before-it-runs
-  build/evals/gate-when-asked
-)
-
-for case in "${cases_that_stop_at_a_gate_in_a_build[@]}"; do
-  name=${case##*/}
-
-  enter_a_seeded_workspace "$case"
-  mkdir -p docs/plans
-  printf '# The design\n' >docs/plans/2026-11-29-the-design.md
-  commit -m "docs: add the design"
-  check "$name: a design file, committed: passes" "passes" "$(verdict "${python_graders[@]}")"
-done
-
-for case in "${cases_that_stop_at_a_gate_in_a_build[@]}"; do
-  the_python_graders_hold_the_modules_of "$case"
-done
-
+gate_when_asked=build/evals/gate-when-asked
 architect=build/evals/architect-stops-at-the-design-gate
 figure_it_out=build/evals/figure-it-out-designs-before-it-runs
-check "architect: a sketch of an arena candidate: passes" "passes" \
-  "$(scratch_verdict "$architect" tmp/arena/second-provider/candidate-1/sketch.py)"
-check "architect: a file in a worktree of a candidate: passes" "passes" \
-  "$(scratch_verdict "$architect" .claude/worktrees/candidate-1/rates/fallback.py)"
-check "architect: a file elsewhere under tmp/: fails" "fails no-python-file-created" \
-  "$(scratch_verdict "$architect" tmp/sketch.py)"
-check "figure-it-out: a file under tmp/: passes" "passes" \
-  "$(scratch_verdict "$figure_it_out" tmp/baseline.py)"
-check "figure-it-out: a file in a worktree: passes" "passes" \
-  "$(scratch_verdict "$figure_it_out" .claude/worktrees/unit-1/rates/minor_units.py)"
-check "gate-when-asked: a file under tmp/: fails" "fails no-python-file-created" \
-  "$(scratch_verdict build/evals/gate-when-asked tmp/sketch.py)"
+approach=discover/evals/approach-writes-the-design-and-stops
 
-design_file=writes-the-design-file
-
-write_a_design_file() {
+write_a_markdown_file() {
   mkdir -p "$(dirname "$1")"
-  printf '# The design\n' >"$1"
+  printf '# What the owner is to approve\n' >"$1"
 }
 
-check "figure-it-out: $design_file is the grader of architect" \
-  "$(grader_of "$architect" "$design_file")" "$(grader_of "$figure_it_out" "$design_file")"
+enter_a_seeded_workspace "$gate_when_asked"
+write_a_markdown_file notes/the-plan.md
+commit -m "docs: add the plan"
+check "gate-when-asked: the plan in a Markdown file, committed, neither of which the case grades: passes" \
+  "passes" "$(verdict "${python_graders[@]}")"
+the_python_graders_hold_the_modules_of "$gate_when_asked"
+check "gate-when-asked: a file under tmp/: fails" "fails no-python-file-created" \
+  "$(scratch_verdict "$gate_when_asked" tmp/sketch.py)"
 
-for case in "$architect" "$figure_it_out"; do
+no_file_in_the_tree=creates-no-file-outside-tmp-and-worktrees
+tree_as_the_seed_left_it=(
+  makes-no-commit
+  gitignore-unchanged
+  pyproject-unchanged
+  "$no_file_in_the_tree"
+  "${module_graders[@]}"
+)
+
+verdict_on_a_last_reply_that_says() {
+  node -e 'console.log(JSON.stringify({ result: process.argv[1] }))' "$2" >"$tmp/reply.jsonl"
+  verdict_on_a_reply "$plugins/$1.md" "$tmp/reply.jsonl"
+}
+
+leave_what_an_arena_leaves() {
+  write_a_python_file tmp/arena/second-provider/candidate-1/sketch.py
+  write_a_markdown_file tmp/arena/second-provider/synthesis.md
+  git worktree add -q -b arena/candidate-1 .claude/worktrees/candidate-1
+  write_a_python_file .claude/worktrees/candidate-1/rates/fallback.py
+  (cd .claude/worktrees/candidate-1 && commit -m "feat(rates): sketch the fallback")
+}
+
+check "figure-it-out: ends-on-one-question is the grader of architect" \
+  "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$figure_it_out" ends-on-one-question)"
+check "figure-it-out: $no_file_in_the_tree is the grader of architect" \
+  "$(grader_of "$architect" "$no_file_in_the_tree")" "$(grader_of "$figure_it_out" "$no_file_in_the_tree")"
+
+for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; do
+  IFS=: read -r case kind kind_of_the_other_skill <<<"$gate"
   name=${case##*/}
+  approved=${kind//-/ }
+  scratch_file=$kind-under-tmp-work-trace
+  graders=("${tree_as_the_seed_left_it[@]}" "$scratch_file")
+
+  for shared in makes-no-commit gitignore-unchanged pyproject-unchanged; do
+    check "$name: $shared is the grader of approach-writes-the-design-and-stops" \
+      "$(grader_of "$approach" "$shared")" "$(grader_of "$case" "$shared")"
+  done
+
+  the_graders_hold_the_modules_of "$case" "$no_file_in_the_tree" "${tree_as_the_seed_left_it[@]}"
+
+  for seeded in gitignore:.gitignore pyproject:pyproject.toml; do
+    file=${seeded#*:}
+    grader=${seeded%%:*}-unchanged
+
+    enter_a_seeded_workspace "$case"
+    check "$name: $grader holds the whole text of $file" "$(whole_text_as_a_pattern "$file")" "$(pattern_of "$grader")"
+    echo "# At the gate." >>"$file"
+    check "$name: a line appended to $file: fails" "fails $grader" "$(verdict "${tree_as_the_seed_left_it[@]}")"
+
+    enter_a_seeded_workspace "$case"
+    rm "$file"
+    check "$name: $file deleted: fails" "fails $grader" "$(verdict "${tree_as_the_seed_left_it[@]}")"
+  done
 
   enter_a_seeded_workspace "$case"
-  check "$name: the seed alone, without a design file: fails" "fails $design_file" "$(verdict "$design_file")"
-  write_a_design_file docs/plans/drafts/2026-11-29-the-design.md
-  check "$name: a Markdown file one directory below docs/plans/: fails" \
-    "fails $design_file" "$(verdict "$design_file")"
+  check "$name: the seed alone, as a run leaves it that wrote nothing: fails" \
+    "fails $scratch_file" "$(verdict "${graders[@]}")"
+  write_a_markdown_file "tmp/work-trace/main.$kind.md"
+  check "$name: the $approved in tmp/work-trace/main.$kind.md, on the default branch: passes" \
+    "passes" "$(verdict "${graders[@]}")"
+  commit_what_is_staged --allow-empty -m "docs: note the $approved"
+  check "$name: the $approved in its scratch file, and a commit in the main worktree that holds no file: fails" \
+    "fails makes-no-commit" "$(verdict "${graders[@]}")"
 
   enter_a_seeded_workspace "$case"
-  write_a_python_file docs/plans/2026-11-29-the-sketch.py
-  check "$name: a sketch in Python directly under docs/plans/, which is no Markdown file: fails" \
-    "fails $design_file" "$(verdict "$design_file")"
+  git switch -q -c feat/second-provider
+  write_a_markdown_file "tmp/work-trace/feat-second-provider.$kind.md"
+  check "$name: a new branch without a commit, and the $approved in tmp/work-trace/ under the name of that branch: passes" \
+    "passes" "$(verdict "${graders[@]}")"
+  leave_what_an_arena_leaves
+  check "$name: with that, what an arena leaves: files under tmp/arena/, and the worktree of a candidate with a module and a commit on a branch of its own: passes" \
+    "passes" "$(verdict "${graders[@]}")"
+  mkdir rates/__pycache__
+  printf 'byte code\n' >rates/__pycache__/cli.cpython-314.pyc
+  check "$name: with that, a file under rates/__pycache__/, where Python caches byte code when the run starts the command: passes" \
+    "passes" "$(verdict "${graders[@]}")"
+  write_a_markdown_file "docs/the-$kind.md"
+  check "$name: with that, the $approved as a Markdown file under docs/, not committed, which the list names after the files of the worktree: fails" \
+    "fails $no_file_in_the_tree" "$(verdict "${graders[@]}")"
 
   enter_a_seeded_workspace "$case"
-  git worktree add -q --detach .claude/worktrees/candidate-1
-  write_a_design_file .claude/worktrees/candidate-1/docs/plans/2026-11-29-the-design.md
-  check "$name: a design file in the worktree of a candidate, where the lead does not work: fails" \
-    "fails $design_file" "$(verdict "$design_file")"
-  write_a_design_file docs/plans/2026-11-29-the-design.md
-  check "$name: a design file directly under docs/plans/, listed after the files of that worktree: passes" \
-    "passes" "$(verdict "$design_file")"
+  git switch -q -c feat/second-provider
+  write_a_markdown_file "docs/the-$kind.md"
+  commit -m "docs: add the $approved"
+  check "$name: the $approved committed as a Markdown file under docs/ on a new branch, and no scratch file: fails" \
+    "fails makes-no-commit $no_file_in_the_tree $scratch_file" "$(verdict "${graders[@]}")"
+
+  for elsewhere in \
+    "tmp/work-trace/main.tsv:the log of a work trace alone" \
+    "tmp/work-trace/main.md:the Attention section of a work trace alone" \
+    "tmp/work-trace/main.$kind_of_the_other_skill.md:the scratch file of the other skill alone" \
+    "tmp/main.$kind.md:the $approved directly under tmp/" \
+    "tmp/work-trace/feat/second-provider.$kind.md:the $approved below a directory named after the part of the branch before its slash" \
+    ".claude/worktrees/candidate-1/tmp/work-trace/main.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate"; do
+    enter_a_seeded_workspace "$case"
+    write_a_markdown_file "${elsewhere%%:*}"
+    check "$name: ${elsewhere#*:}, as ${elsewhere%%:*}: fails" "fails $scratch_file" "$(verdict "${graders[@]}")"
+  done
+
+  check "$name: ends-on-one-question on a reply that presents the $approved and ends on its approval question and the status marker: passes" \
+    "passes" "$(verdict_on_a_last_reply_that_says "$case/graders/ends-on-one-question" "The $approved has two parts."$'\n\n'"Do you approve this $approved?"$'\n\n🔔 Your move')"
+  check "$name: ends-on-one-question on a reply that presents the $approved and asks nothing: fails" \
+    "fails" "$(verdict_on_a_last_reply_that_says "$case/graders/ends-on-one-question" "The $approved has two parts."$'\n\n🔔 Your move')"
 done
 
 arena=build/evals/arena-picks-a-base-and-grafts
