@@ -544,6 +544,21 @@ let
     text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-graders.sh" "$@"'';
   };
 
+  testDevkitEvalGraders = pkgs.writeShellApplication {
+    name = "test-devkit-eval-graders";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.gnused
+      pkgs.nodejs
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/plugins/devkit/tests/eval-graders.sh" "$@"'';
+  };
+
   testEvalRunRecord = pkgs.writeShellApplication {
     name = "test-eval-run-record";
     runtimeInputs = [
@@ -756,6 +771,7 @@ in
     declared_tools_only ${lib.getExe testEvalCommitOrder}
     declared_tools_only ${lib.getExe testEvalGraders} "$(command -v check-pull-request)"
     declared_tools_only ${lib.getExe testDiscoverEvalGraders}
+    declared_tools_only ${lib.getExe testDevkitEvalGraders}
     declared_tools_only ${lib.getExe testEvalRunRecord}
     declared_tools_only ${lib.getExe testWorkflowTemplates}
     declared_tools_only ${lib.getExe testCheckoutPlugins} "''${CLAUDE_CODE_PLUGIN_DIRS-}"
