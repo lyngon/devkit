@@ -66,9 +66,9 @@ check "planned-change: a pull request from a branch that the run named otherwise
   "passes" "$(verdict_of_a_pull_request_that_says "Closes #72." feat/add-the-brevity-skill)"
 
 enter_a_seeded_workspace "$planned"
-gh_of_the_seed issue create --title "Point the other skills at brevity" --body "The pull request of the skill says Closes #72."
 open_a_pull_request_that_says "Closes nothing." feat/brevity
-check "planned-change: a pull request that closes nothing, beside an issue whose body holds Closes #72.: fails" \
+gh_of_the_seed issue create --title "Point the other skills at brevity" --body "The pull request of the skill says Closes #72."
+check "planned-change: a pull request that closes nothing, and an issue after it whose body holds Closes #72.: fails" \
   "fails $closes" "$(verdict "$closes")"
 
 end_the_test test-devkit-eval-graders
