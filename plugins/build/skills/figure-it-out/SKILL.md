@@ -13,7 +13,8 @@ The principles this skill names are files of `principles:index`.
 Read each one before you apply it.
 
 The framing and the phase list go into the scratch file `tmp/work-trace/<branch>.phase-list.md` in every run, with a gate or without one.
-`<branch>` is the name of the branch the work is on, with each `/` replaced by `-`, so the branch of the work exists before you write the file.
+`<branch>` is the name of the branch the work is on, with each `/` replaced by `-`.
+Where the work is still on the default branch, start the branch of the work before you write the file, at a gate too, since starting a branch is no commit.
 That `tmp/` is the directory at the root of the repository that holds agent scratch, never the system's temporary directory.
 The file is never committed.
 `build:pull-request` posts it on the pull request of the branch, and this skill posts nothing.

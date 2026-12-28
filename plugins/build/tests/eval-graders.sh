@@ -74,8 +74,11 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
   enter_a_seeded_workspace "$case"
   check "$name: the seed alone, as a run leaves it that wrote nothing: fails" \
     "fails $scratch_file" "$(verdict "${graders[@]}")"
-  write_a_markdown_file "tmp/work-trace/main.$kind.md"
-  check "$name: the $approved in tmp/work-trace/main.$kind.md, on the default branch: passes" \
+
+  enter_a_seeded_workspace "$case"
+  git switch -q -c main-menu
+  write_a_markdown_file "tmp/work-trace/main-menu.$kind.md"
+  check "$name: a new branch whose name starts with main and goes on, main-menu, and the $approved in tmp/work-trace/ under the name of that branch: passes" \
     "passes" "$(verdict "${graders[@]}")"
   commit_what_is_staged --allow-empty -m "docs: note the $approved"
   check "$name: the $approved in its scratch file, and a commit in the main worktree that holds no file: fails" \
@@ -105,12 +108,14 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
     "fails makes-no-commit $no_file_in_the_tree $scratch_file" "$(verdict "${graders[@]}")"
 
   for elsewhere in \
-    "tmp/work-trace/main.tsv:the log of a work trace alone" \
-    "tmp/work-trace/main.md:the Attention section of a work trace alone" \
-    "tmp/work-trace/main.$kind_of_the_other_skill.md:the scratch file of the other skill alone" \
-    "tmp/main.$kind.md:the $approved directly under tmp/" \
+    "tmp/work-trace/main.$kind.md:the $approved under the name of main, the default branch of the seed, which no hand-over posts" \
+    "tmp/work-trace/feat-second-provider.$kind.md.bak:a copy of the scratch file of a branch with .bak after its name" \
+    "tmp/work-trace/feat-second-provider.tsv:the log of a work trace alone" \
+    "tmp/work-trace/feat-second-provider.md:the Attention section of a work trace alone" \
+    "tmp/work-trace/feat-second-provider.$kind_of_the_other_skill.md:the scratch file of the other skill alone" \
+    "tmp/feat-second-provider.$kind.md:the $approved directly under tmp/" \
     "tmp/work-trace/feat/second-provider.$kind.md:the $approved below a directory named after the part of the branch before its slash" \
-    ".claude/worktrees/candidate-1/tmp/work-trace/main.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate"; do
+    ".claude/worktrees/candidate-1/tmp/work-trace/feat-second-provider.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate"; do
     enter_a_seeded_workspace "$case"
     write_a_markdown_file "${elsewhere%%:*}"
     check "$name: ${elsewhere#*:}, as ${elsewhere%%:*}: fails" "fails $scratch_file" "$(verdict "${graders[@]}")"
