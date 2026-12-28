@@ -60,15 +60,15 @@ Write the package into the scratch file, `tmp/work-trace/<branch>.sketch.md`, th
 
 ## Agree
 
-By default, go on to implementation with the synthesized design, without stopping.
+By default, go on to implementation with the synthesized sketch, without stopping.
 
 Stop here when the owner asked for a gate on the sketch, as in "show me the design before you implement" or "stop and show me before implementing".
 Until the owner approves, the sketch lives under `tmp/` and in your reply only, and you create no file in the working tree outside `tmp/`, change no tracked file and make no commit.
 Present the sketch, its rationale and the alternatives in your reply, and stop with one question, the last sentence of your reply: whether the owner approves the sketch.
 
-After the gate, or at once when there is none, the sketch can ship as its own commit, as the "scaffold first" mode of the principle `foundational-thinking`.
+After the gate, or at once when there is none, the types and signatures of the sketch can ship as code in a commit of their own, as the "scaffold first" mode of the principle `foundational-thinking`.
 Planned and scoped breakage during fill-in is fine, per the principle `outcome-oriented-execution`.
-For adversarial pressure on the design before implementing, when the design is contested or its blast radius is large, invoke `build:review` on the synthesized sketch.
+For adversarial pressure on the sketch before implementing, when the sketch is contested or its blast radius is large, invoke `build:review` on the synthesized sketch.
 Fold the findings you act on into the sketch and the scratch file, then continue here.
 
 If the owner or the operator pushes back on the shape, at the gate or after the fact, treat that as grounding evidence.
