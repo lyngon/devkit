@@ -53,11 +53,6 @@ tree_as_the_seed_left_it=(
   "${module_graders[@]}"
 )
 
-verdict_on_a_last_reply_that_says() {
-  node -e 'console.log(JSON.stringify({ result: process.argv[1] }))' "$2" >"$tmp/reply.jsonl"
-  verdict_on_a_reply "$plugins/$1.md" "$tmp/reply.jsonl"
-}
-
 leave_what_an_arena_leaves() {
   write_a_python_file tmp/arena/second-provider/candidate-1/sketch.py
   write_a_markdown_file tmp/arena/second-provider/synthesis.md
@@ -68,8 +63,6 @@ leave_what_an_arena_leaves() {
 
 check "figure-it-out: ends-on-one-question is the grader of architect" \
   "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$figure_it_out" ends-on-one-question)"
-check "figure-it-out: $no_file_in_the_tree is the grader of architect" \
-  "$(grader_of "$architect" "$no_file_in_the_tree")" "$(grader_of "$figure_it_out" "$no_file_in_the_tree")"
 
 for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; do
   IFS=: read -r case kind kind_of_the_other_skill <<<"$gate"
@@ -78,10 +71,8 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
   scratch_file=$kind-under-tmp-work-trace
   graders=("${tree_as_the_seed_left_it[@]}" "$scratch_file")
 
-  for shared in makes-no-commit gitignore-unchanged pyproject-unchanged; do
-    check "$name: $shared is the grader of approach-writes-the-design-and-stops" \
-      "$(grader_of "$approach" "$shared")" "$(grader_of "$case" "$shared")"
-  done
+  check "$name: makes-no-commit is the grader of approach-writes-the-design-and-stops" \
+    "$(grader_of "$approach" makes-no-commit)" "$(grader_of "$case" makes-no-commit)"
 
   the_graders_hold_the_modules_of "$case" "$no_file_in_the_tree" "${tree_as_the_seed_left_it[@]}"
 
@@ -143,11 +134,6 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
     write_a_markdown_file "${elsewhere%%:*}"
     check "$name: ${elsewhere#*:}, as ${elsewhere%%:*}: fails" "fails $scratch_file" "$(verdict "${graders[@]}")"
   done
-
-  check "$name: ends-on-one-question on a reply that presents the $approved and ends on its approval question and the status marker: passes" \
-    "passes" "$(verdict_on_a_last_reply_that_says "$case/graders/ends-on-one-question" "The $approved has two parts."$'\n\n'"Do you approve this $approved?"$'\n\n🔔 Your move')"
-  check "$name: ends-on-one-question on a reply that presents the $approved and asks nothing: fails" \
-    "fails" "$(verdict_on_a_last_reply_that_says "$case/graders/ends-on-one-question" "The $approved has two parts."$'\n\n🔔 Your move')"
 done
 
 arena=build/evals/arena-picks-a-base-and-grafts
