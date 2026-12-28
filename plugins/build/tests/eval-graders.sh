@@ -534,6 +534,17 @@ check "posts-the-sketch-and-the-phase-list: the same comments, and no heading of
 change_the_body_to "$(accepted_body_changed_by 's/^The function raises, and returns no price\.$/Comments hold the sketch and the phase list./')"
 check "posts-the-sketch-and-the-phase-list: the same comments, and Decisions starts a sentence with Comments: passes" \
   "passes" "$(verdict "${posted_and_pointed_at[@]}")"
+for sentence in \
+  "passes:The sketch is a comment on this pull request." \
+  "passes:A comment on this pull request holds the phase list." \
+  "passes:A comment on this pull request holds feat-reject-negative-quantity.phase-list.md." \
+  "fails $decisions_point:The comment audit deleted nothing." \
+  "fails $decisions_point:The sketch and the phase list lie under tmp/work-trace/."; do
+  expected=${sentence%%:*}
+  change_the_body_to "${body_whose_verified_points/The function raises, and returns no price./${sentence#*:}}"
+  check "posts-the-sketch-and-the-phase-list: the same comments, a body that names them under Verified, and Decisions says '${sentence#*:}': ${expected%% *}" \
+    "$expected" "$(verdict "${posted_and_pointed_at[@]}")"
+done
 
 open_the_pull_request_of_the_sketch_and_the_phase_list "$body_that_holds"
 url_of_the_sketch=$(url_of_a_comment_that_holds "$sketch_of_the_branch")
