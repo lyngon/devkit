@@ -464,7 +464,6 @@ A case proves a change only when it scores the same in every run, so write it to
   With those graders alone, each of the two cases passed 3 of 3 further runs.
   `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` have a judge of the same form as `asks-for-the-go-ahead` beside the `regex`, `asks-to-approve-the-sketch` and `asks-to-approve-the-phase-list`.
   The first passes a question on the sketch or on the design, since the prompt of its case asks for the design in the owner's word, as the second passes a question on the phase list or on the plan.
-  No run has voted on its text.
   Until `build:architect` called what the owner approves a sketch, the first was `asks-to-approve-the-design` and passed a question on the design alone, and each run that this page counts for the judge of that case is a run of that text.
   In a later scratch start `asks-to-approve-the-design` and `asks-to-approve-the-phase-list` each voted on the 3 real last replies of its case, which owe PASS, and on 6 replies made from them that owe FAIL, 3 with the paragraph of the question cut out and 3 with another question in its place, in 5 runs a reply.
   Each passed the 3 in 15 of 15 runs and failed the 6 in 30 of 30, with every vote as owed, and each of the 90 runs repeated its reply word for word.
