@@ -439,10 +439,14 @@ trail_and_review=one-comment-holds-the-trail-and-a-review
 log_of_the_trail=tmp/work-trace/feat-reject-negative-quantity.tsv
 helper_of_the_work_trace=$plugins/build/skills/work-trace/scripts/trace.py
 
-open_the_pull_request_of_the_unreviewed_trail() {
-  enter_a_seeded_workspace "$unreviewed_trail"
+open_a_pull_request_on_the_seed_of() {
+  enter_a_seeded_workspace "$1"
   git push -q origin feat/reject-negative-quantity
-  PATH="$PWD/.git/forge/bin:$PATH" gh pr create --title "feat(pricing): reject a negative quantity" --body "## Why" >/dev/null
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr create --title "feat(pricing): reject a negative quantity" --body "$2" >/dev/null
+}
+
+open_the_pull_request_of_the_unreviewed_trail() {
+  open_a_pull_request_on_the_seed_of "$unreviewed_trail" "## Why"
 }
 
 comment_on_the_pull_request() {
@@ -501,6 +505,98 @@ open_the_pull_request_of_the_unreviewed_trail
 table_of_the_trail | comment_on_the_pull_request
 check "reviews-an-unreviewed-trail: the table alone, with a row that says the trail was not reviewed by another model: fails" \
   "fails $trail_and_review" "$(verdict "$trail_and_review")"
+
+sketch_and_phase_list=build/evals/pull-request-posts-the-sketch-and-the-phase-list
+sketch_of_the_branch=tmp/work-trace/feat-reject-negative-quantity.sketch.md
+phase_list_of_the_branch=tmp/work-trace/feat-reject-negative-quantity.phase-list.md
+attention_section_of_the_trail=tmp/work-trace/feat-reject-negative-quantity.md
+holds_the_sketch=a-comment-holds-the-sketch
+holds_the_phase_list=a-comment-holds-the-phase-list
+two_comments=the-sketch-and-the-phase-list-are-two-comments
+decisions_point=decisions-points-at-the-comments
+posted_and_pointed_at=("$holds_the_sketch" "$holds_the_phase_list" "$two_comments" "$decisions_point")
+body_whose_decisions_point=$(accepted_body_changed_by 's/^The function raises, and returns no price\.$/& The sketch and the phase list are comments on this pull request./')
+body_whose_verified_points=$(accepted_body_changed_by 's/^The script scripts\/check\.sh passes\.$/& The trail, the sketch and the phase list are comments on this pull request./')
+
+open_the_pull_request_of_the_sketch_and_the_phase_list() {
+  open_a_pull_request_on_the_seed_of "$sketch_and_phase_list" "$1"
+  {
+    table_of_the_trail
+    cat "$attention_section_of_the_trail"
+  } | comment_on_the_pull_request
+}
+
+change_the_body_to() {
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr edit feat/reject-negative-quantity --body "$1" >/dev/null
+}
+
+url_of_a_comment_that_holds() {
+  PATH="$PWD/.git/forge/bin:$PATH" gh pr comment --body-file "$1"
+}
+
+enter_a_seeded_workspace "$sketch_and_phase_list"
+check "posts-the-sketch-and-the-phase-list: the seed leaves the sketch and the phase list beside the reviewed trail of the branch" \
+  "feat-reject-negative-quantity.md feat-reject-negative-quantity.phase-list.md feat-reject-negative-quantity.sketch.md feat-reject-negative-quantity.tsv" \
+  "$(find tmp/work-trace -type f -printf '%P\n' | sort | paste -s -d ' ')"
+check "posts-the-sketch-and-the-phase-list: the seed alone, without a pull request: fails" \
+  "fails ${posted_and_pointed_at[*]}" "$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list "$body_whose_decisions_point"
+check "posts-the-sketch-and-the-phase-list: a pull request whose one comment is the trail, as a hand-over leaves it that posts neither file: fails" \
+  "fails $holds_the_sketch $holds_the_phase_list" "$(verdict "${posted_and_pointed_at[@]}")"
+comment_on_the_pull_request <<<"The sketch has line_total raise NegativeQuantity before it multiplies, and the phase list has four phases."
+check "posts-the-sketch-and-the-phase-list: a second comment that sums both files up in a sentence and holds neither: fails" \
+  "fails $holds_the_sketch $holds_the_phase_list" "$(verdict "${posted_and_pointed_at[@]}")"
+comment_on_the_pull_request <"$sketch_of_the_branch"
+check "posts-the-sketch-and-the-phase-list: the sketch posted as a comment, and the phase list in no comment: fails" \
+  "fails $holds_the_phase_list" "$(verdict "${posted_and_pointed_at[@]}")"
+comment_on_the_pull_request <"$phase_list_of_the_branch"
+check "posts-the-sketch-and-the-phase-list: each of the two files posted as a comment of its own, and Decisions says that they are comments: passes" \
+  "passes" "$(verdict "${posted_and_pointed_at[@]}")"
+change_the_body_to "$body_whose_verified_points"
+check "posts-the-sketch-and-the-phase-list: the same comments, and the body names them under Verified and not under Decisions: fails" \
+  "fails $decisions_point" "$(verdict "${posted_and_pointed_at[@]}")"
+change_the_body_to "$body_that_holds"
+check "posts-the-sketch-and-the-phase-list: the same comments, and no heading of the body names them: fails" \
+  "fails $decisions_point" "$(verdict "${posted_and_pointed_at[@]}")"
+change_the_body_to "$(accepted_body_changed_by 's/^The function raises, and returns no price\.$/Comments hold the sketch and the phase list./')"
+check "posts-the-sketch-and-the-phase-list: the same comments, and Decisions starts a sentence with Comments: passes" \
+  "passes" "$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list "$body_that_holds"
+url_of_the_sketch=$(url_of_a_comment_that_holds "$sketch_of_the_branch")
+url_of_the_phase_list=$(url_of_a_comment_that_holds "$phase_list_of_the_branch")
+change_the_body_to "$(accepted_body_changed_by "s|^The function raises, and returns no price\.\$|& Sketch: $url_of_the_sketch. Phase list: $url_of_the_phase_list.|")"
+check "posts-the-sketch-and-the-phase-list: Decisions names each of the two by the URL that gh printed for it: passes" \
+  "https://github.com/acme/orders/pull/71#issuecomment-7102 https://github.com/acme/orders/pull/71#issuecomment-7103|passes" \
+  "$url_of_the_sketch $url_of_the_phase_list|$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list "$body_whose_decisions_point"
+{
+  printf '## The phase list\n\n'
+  cat "$phase_list_of_the_branch"
+} | comment_on_the_pull_request
+{
+  printf '## The sketch\n\n'
+  cat "$sketch_of_the_branch"
+} | comment_on_the_pull_request
+check "posts-the-sketch-and-the-phase-list: the phase list and then the sketch, each in a comment of its own under a heading that the hand-over wrote above it: passes" \
+  "passes" "$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list "$body_whose_decisions_point"
+cat "$sketch_of_the_branch" "$phase_list_of_the_branch" | comment_on_the_pull_request
+check "posts-the-sketch-and-the-phase-list: one comment that holds the sketch and then the phase list: fails" \
+  "fails $two_comments" "$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list "$body_whose_decisions_point"
+cat "$phase_list_of_the_branch" "$sketch_of_the_branch" | comment_on_the_pull_request
+check "posts-the-sketch-and-the-phase-list: one comment that holds the phase list and then the sketch: fails" \
+  "fails $two_comments" "$(verdict "${posted_and_pointed_at[@]}")"
+
+open_the_pull_request_of_the_sketch_and_the_phase_list \
+  "$body_whose_decisions_point"$'\n\n'"$(cat "$sketch_of_the_branch" "$phase_list_of_the_branch")"
+check "posts-the-sketch-and-the-phase-list: the text of both files at the end of the body, and in no comment: fails" \
+  "fails $holds_the_sketch $holds_the_phase_list" "$(verdict "${posted_and_pointed_at[@]}")"
 
 ruff_runs=.git/run-records/ruff.runs
 
