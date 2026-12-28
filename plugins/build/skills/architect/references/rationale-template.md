@@ -65,4 +65,4 @@ Phrase as questions, not assertions, so the owner's answer is the resolution rat
 
 *The first thing to build against the sketch.
 One sentence.
-What you'd start writing immediately after synthesis, or after the owner approved the design when they asked for a gate.*
+What you'd start writing immediately after synthesis, or after the owner approved the sketch when they asked for a gate.*

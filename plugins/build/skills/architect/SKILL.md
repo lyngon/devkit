@@ -14,8 +14,11 @@ If implementation proves the sketch wrong, throw it out and redesign.
 The principles this skill names are files of `principles:index`.
 Read each one before you apply it.
 
-The sketch and its rationale go into the design file, committed on the branch: the branch's own file under `docs/plans/` when it has one, otherwise a new `docs/plans/YYYY-MM-DD-<slug>.md`.
-The build plugin removes the file when the work is finished, as it does every file under `docs/plans/`.
+The sketch, its rationale and its alternatives go into the scratch file `tmp/work-trace/<branch>.sketch.md` in every run, with a gate or without one.
+`<branch>` is the name of the branch the work is on, with each `/` replaced by `-`, so the branch of the work exists before you write the file.
+That `tmp/` is the directory at the root of the repository that holds agent scratch, never the system's temporary directory.
+The file is never committed.
+`build:pull-request` posts it on the pull request of the branch, and this skill posts nothing.
 
 ## Ground the problem
 
@@ -52,20 +55,20 @@ A rich interface can keep call chains short by concentrating capability instead 
 
 `build:arena` returns one synthesized design package.
 The synthesis decision populates the rationale's section "Synthesis decision".
-Write the package into the design file, then continue with "Agree" below.
+Write the package into the scratch file, `tmp/work-trace/<branch>.sketch.md`, then continue with "Agree" below.
 
 ## Agree
 
 By default, go on to implementation with the synthesized design, without stopping.
 
-Stop here when the owner asked for a gate on the design, as in "show me the design before you implement" or "stop and show me before implementing".
-Until the owner approves, the sketch lives in the design file only, and nothing else in the repository changes.
-Commit the design file on the branch, and stop with one question, the last sentence of your reply: whether the owner approves the design.
+Stop here when the owner asked for a gate on the sketch, as in "show me the design before you implement" or "stop and show me before implementing".
+Until the owner approves, the sketch lives under `tmp/` and in your reply only, and you change no tracked file and make no commit.
+Present the sketch, its rationale and the alternatives in your reply, and stop with one question, the last sentence of your reply: whether the owner approves the sketch.
 
 After the gate, or at once when there is none, the sketch can ship as its own commit, as the "scaffold first" mode of the principle `foundational-thinking`.
 Planned and scoped breakage during fill-in is fine, per the principle `outcome-oriented-execution`.
 For adversarial pressure on the design before implementing, when the design is contested or its blast radius is large, invoke `build:review` on the synthesized sketch.
-Fold the findings you act on into the sketch and the design file, then continue here.
+Fold the findings you act on into the sketch and the scratch file, then continue here.
 
 If the owner or the operator pushes back on the shape, at the gate or after the fact, treat that as grounding evidence.
 Ground the problem again and sketch again before writing more code.
@@ -110,4 +113,4 @@ When you scrap:
 The caller's usage is written first and the type sketch derived from it.
 One file with new types and signatures for small changes.
 Module map plus type definitions for larger work.
-The rationale ships alongside in the design file, shaped per `references/rationale-template.md`, including the usage sketch and the synthesis decision.
+The rationale ships alongside in the scratch file, shaped per `references/rationale-template.md`, including the usage sketch and the synthesis decision.

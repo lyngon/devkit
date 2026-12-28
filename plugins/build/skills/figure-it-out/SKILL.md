@@ -12,8 +12,11 @@ The deliverable before any code is the phase list: a sequence of phases that sca
 The principles this skill names are files of `principles:index`.
 Read each one before you apply it.
 
-The framing and the phase list go into the design file, committed on the branch: the branch's own file under `docs/plans/` when it has one, otherwise a new `docs/plans/YYYY-MM-DD-<slug>.md`.
-The build plugin removes the file when the work is finished, as it does every file under `docs/plans/`.
+The framing and the phase list go into the scratch file `tmp/work-trace/<branch>.phase-list.md` in every run, with a gate or without one.
+`<branch>` is the name of the branch the work is on, with each `/` replaced by `-`, so the branch of the work exists before you write the file.
+That `tmp/` is the directory at the root of the repository that holds agent scratch, never the system's temporary directory.
+The file is never committed.
+`build:pull-request` posts it on the pull request of the branch, and this skill posts nothing.
 
 ## Frame
 
@@ -24,7 +27,7 @@ Don't start the run until you can state:
 - Scope, quantified: rough units and effort, plus the blockers grounding surfaced.
 - The rigor level, biased high. One-way doors and high blast radius get more. Reversible low-stakes steps get less. Rigor is checks and artifacts, not "try harder".
 
-Write the framing and its trade-offs into the design file before a long run starts.
+Write the framing and its trade-offs into the scratch file before a long run starts.
 Reversible work proceeds (the principles `never-block-on-the-human` and `review-results-not-plans`).
 
 ## Design the phases
@@ -36,10 +39,11 @@ Scaffold and verification come before features (the principle `foundational-thin
 - Build the verification harness before the work, with the baseline captured from the pre-change state, so the check reads as "old value vs new value".
 - For one-way-door design decisions, invoke `build:architect`, which runs `build:arena`, then continue here. Skip it for mechanical work whose shape is already concrete. A second arena over a settled design is over-engineering (the principle `laziness-protocol`).
 - Decide what fans out. Parallelize only across seams, and give each worker its own worktree or branch (the principle `separate-before-serializing-shared-state`). Don't over-fan.
-- Write the phase list into the design file. That list is what the owner reviews.
+- Write the phase list into the scratch file, `tmp/work-trace/<branch>.phase-list.md`. That list is what the owner reviews.
 
 When the owner asked for a gate, as in "show me the plan first", stop here.
-Commit the design file on the branch, and stop with one question, the last sentence of your reply: whether the owner approves the phase list.
+Until the owner approves, change no tracked file and make no commit.
+Present the framing and the phase list in your reply, and stop with one question, the last sentence of your reply: whether the owner approves the phase list.
 Otherwise go on without stopping.
 
 Then run the phase list.
