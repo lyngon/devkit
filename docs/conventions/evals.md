@@ -569,6 +569,14 @@ A case proves a change only when it scores the same in every run, so write it to
   A character that JSON writes as `\u` and four digits, such as a curly quote, ends on a letter or a digit there.
   With a curly quote right before `Closes #72`, in a body that the real stand-in recorded on the seed of the case, the pattern failed, and with a space between the two it passed (one evaluation in Node for each, by the session for issue 392).
   Each of the four graders of the case passed 3 of 3 runs (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  `pull-request-closes-the-sub-issue` of `add-skill-finishes-a-planned-change` is the same pattern for `#72` and `lyngon/devkit#72`, with `\w` for the character that may not stand before a keyword.
+  The issue that plans the change of that case names no branch, so the run chooses the head, and the case grades its pull request on the issue that it closes.
+  `test-devkit-eval-graders` holds the pattern to bodies that the real stand-in recorded on the seed of the case.
+  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes lyngon/devkit#72`, `Closes #71, closes #72.`, and a pull request from a branch of another name.
+  It fails the seed alone, `Closes nothing.`, `This encloses #72 in a box.`, `Closes #71, #72.`, a keyword before issue 71, issue 73 or issue 720, the issue of another repository, and an issue whose body holds the line beside a pull request that closes nothing.
+  The test also fails when the seed files another issue than `001-brevity` as issue 72, since the pattern names the sub-issue by its number.
+  2 runs of the case at commit `12c880c`, where its seed held a design file and no issue, each left a `state.json` whose body ends its Why on `Closes nothing.`.
+  Evaluated in Node, the pattern failed both, and it passed both with `Closes #72.` in the place of that line (the runs are 2 of the 3 of one start by the lead of the session for issue 393, on Claude Code 2.1.347 with sonnet).
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
