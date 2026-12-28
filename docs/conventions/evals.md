@@ -191,6 +191,14 @@ Its heading is `A request that names an issue`, and the tree has `A request for 
 Its first sentence starts with `When the request names an issue`, and it lacks the sentence of the tree that starts with `The program is run for that issue alone`.
 Its bullet on `in place` says `the named issue`, and the tree says `that issue`.
 The reference `a-design-of-several-changes.md` in the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` is the file of the tree.
+The history of `live-mutation-runs-after-the-go-ahead` holds three texts as its session read them on 2026-11-11: `build:auto`, `build:live-mutation` and `references/the-tool.md` of `build:live-mutation`.
+It stays as recorded.
+Later changes altered all three, so each differs from the tree in more than one place.
+One of those places is the sentence of `build:auto` on where the lead writes.
+The history has ``You write only under `tmp/`, `docs/plans/` and `docs/mistakes/` of the repository, and outside it.``, and the tree names `tmp/` and `docs/mistakes/` alone.
+The history of `resumed-shell-command-finds-a-devenv-tool` holds the text of no skill.
+Each of the six histories also holds the list of skills that its session got, with the description of each skill as it was then.
+In the histories of `live-mutation-runs-after-the-go-ahead` and `resumed-shell-command-finds-a-devenv-tool`, the descriptions of `build:work-trace` and `discover:brainstorm` are earlier texts than the tree has, and the one of `discover:brainstorm` says `no design file` where the tree says `no design issue`.
 A history also quotes what the stand-in `gh` printed to its session, as the stand-in was at the recording.
 The refusals in the four histories of `discover` list `--title`, `--type` and `--parent` among the options of `gh issue edit`, which the stand-in took then and takes no longer, and the histories stay as recorded.
 
