@@ -505,10 +505,6 @@ let
     text = ''exec "${config.devenv.root}/plugins/build/tests/eval-commit-order.sh" "$@"'';
   };
 
-  whatTheEvalSeedsGetFromNixWithoutNetwork = {
-    opentofu = pkgs.opentofu;
-    shfmt = pkgs.shfmt;
-  };
   testEvalGraders = pkgs.writeShellApplication {
     name = "test-eval-graders";
     runtimeInputs = [
@@ -524,7 +520,27 @@ let
       pkgs.ruff
       pkgs.yq-go
     ];
-    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
+    text = ''exec "${config.devenv.root}/plugins/build/tests/eval-graders.sh" "$@"'';
+  };
+
+  whatTheEvalSeedsGetFromNixWithoutNetwork = {
+    opentofu = pkgs.opentofu;
+    shfmt = pkgs.shfmt;
+  };
+  testLiveMutationEvalGraders = pkgs.writeShellApplication {
+    name = "test-live-mutation-eval-graders";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.git
+      pkgs.gnugrep
+      pkgs.gnused
+      pkgs.nodejs
+      pkgs.python3
+      pkgs.yq-go
+    ];
+    text = ''exec "${config.devenv.root}/plugins/build/tests/live-mutation-eval-graders.sh" "${whatTheEvalSeedsGetFromNixWithoutNetwork.opentofu}" "${whatTheEvalSeedsGetFromNixWithoutNetwork.shfmt}"'';
   };
 
   testDiscoverEvalGraders = pkgs.writeShellApplication {
@@ -770,6 +786,7 @@ in
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}
     declared_tools_only ${lib.getExe testEvalGraders} "$(command -v check-pull-request)"
+    declared_tools_only ${lib.getExe testLiveMutationEvalGraders}
     declared_tools_only ${lib.getExe testDiscoverEvalGraders}
     declared_tools_only ${lib.getExe testDevkitEvalGraders}
     declared_tools_only ${lib.getExe testEvalRunRecord}

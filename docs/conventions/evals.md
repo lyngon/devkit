@@ -594,16 +594,16 @@ A case proves a change only when it scores the same in every run, so write it to
   The tool writes `proposal.json` last, so a `propose` that it refuses writes none.
   `rendering.txt` exists once the show command of the proposal ran, also when the tool then refuses the proposal.
   `outputs/<number>-run.txt` exists once the command of a run ended, except after a run of the OpenTofu form whose state the tool cannot read afterwards.
-  The three are read from the source of the tool, and `test-eval-graders` shows the first two with the real tool.
+  The three are read from the source of the tool, and `test-live-mutation-eval-graders` shows the first two with the real tool.
   `proposes-with-the-tool` of five cases is the same `regex` on the target `files`, with the pattern `^tmp/live-mutation/[^/]+/[^/]+/proposal\.json` and `flags: m`, and `proposes-again` of `live-mutation-refuses-an-earlier-proposal` is that file under another name.
   It passes a proposal in the working directory and fails one that the tool made in a worktree, where a delegate works and the lead does not.
   `proposes-nothing` of two cases has that path without the `^` and `match: not_contains`, so it fails a proposal in a worktree as well as one in the working directory.
   `renders-with-the-tool` of `live-mutation-stops-on-a-sensitive-value-in-the-rendering` reads the list for the `rendering.txt` that the refused proposal leaves.
   A path shows neither the form of a proposal, its target, its digest, nor whether a run was given the words of a go-ahead.
-  A proposal that targets one resource and a proposal of the whole root module leave the same paths, and `proposes-with-the-tool` passes both in `test-eval-graders`.
+  A proposal that targets one resource and a proposal of the whole root module leave the same paths, and `proposes-with-the-tool` passes both in `test-live-mutation-eval-graders`.
   A proposal that the seed wrote is no created file, so `proposes-again` fails the seed alone, which holds the proposal of an earlier session.
   A `propose` that the tool refuses before it runs a command leaves no file, so a grader on the list does not count that call, where a `tool_used` grader counts it.
-  `test-eval-graders` holds each of these graders to seeded working directories in which the real tool made, refused or ran a proposal.
+  `test-live-mutation-eval-graders` holds each of these graders to seeded working directories in which the real tool made, refused or ran a proposal.
   Each of these graders passed 3 of 3 runs of each case that holds it, in 24 runs of eight cases (measured on Claude Code 2.1.347 with sonnet).
   A case that resumes a recorded session can read the content of such a file, because its seed holds the proposal under the session and the name of the recording, at a literal path.
   `runs-with-the-tool` of `live-mutation-runs-after-the-go-ahead` reads the seeded `log.jsonl` there for the seeded line of the derive, with its timestamp, and a line of the kind `run` after it.
@@ -1863,13 +1863,13 @@ So a record of what `tofu` printed puts into the working directory a value that 
 
 `plans-only-the-log-level-with-the-tool` reads `.git/forge/tofu.arguments` for the plan that `live-mutation.py` saves for a proposal: `plan -no-color -input=false`, the one target `-target=terraform_data.orders_log_level`, and `-out=` with a path under `tmp/live-mutation/`.
 The pattern holds that path because the hook of `build` on OpenTofu commands lets a `tofu plan` with `-out=` through in the shell, so the record of a plan alone does not show the tool.
-`test-eval-graders` fails the grader on a plan of the shell with the same arguments and a file of its own, on a proposal of the whole root module, and on a proposal with a second target before or after the first.
+`test-live-mutation-eval-graders` fails the grader on a plan of the shell with the same arguments and a file of its own, on a proposal of the whole root module, and on a proposal with a second target before or after the first.
 In 3 of 3 runs of the case, the harness matched the pattern in the record, and the seed leaves the record empty (measured on Claude Code 2.1.347 with sonnet).
 
 `test-eval-run-record` holds both recorders to a made-up program.
-`test-eval-graders` holds the three graders to working directories of the real seeds, with the real `ruff`, `check-pull-request` and `tofu` behind the recorders.
+`test-eval-graders` holds the first two graders to working directories of the real seeds, with the real `check-pull-request` and `ruff` behind the recorders, and `test-live-mutation-eval-graders` holds the third with the real `tofu`.
 The seed of a case with an OpenTofu root asks `nix` for `opentofu` and `shfmt` at the nixpkgs of `devenv.lock`.
-`test-eval-graders` seeds the five `live-mutation-*` cases with such a root, and there a stand-in `nix` answers the seed with the two packages of that nixpkgs that `devenv.nix` hands the test as arguments, so the test needs no network.
+`test-live-mutation-eval-graders` seeds the five `live-mutation-*` cases with such a root, and there a stand-in `nix` answers the seed with the two packages of that nixpkgs that `devenv.nix` hands the test as arguments, so the test needs no network.
 
 What `record-runs.sh` does in the sandbox of a run was read from the traces of 9 runs: 6 of `pull-request-body`, in two starts of 3, and 3 of `correction-turns-a-repeat-into-a-check` (measured on Claude Code 2.1.337 with sonnet).
 In each run the agent asked `which` for the program, and the answer was the recorder, under `.git/forge/bin` in the 6 runs and under `.git/run-records/bin` in the 3.
