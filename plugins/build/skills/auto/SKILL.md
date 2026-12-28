@@ -73,7 +73,7 @@ That skill designs a run for the one task.
 ## Subagents
 
 You write no file of the change, by any tool, the shell and git included.
-You write only under `tmp/`, `docs/plans/` and `docs/mistakes/` of the repository, and outside it.
+You write only under `tmp/` and `docs/mistakes/` of the repository, and outside it.
 A hook refuses the writes it can see, and the rule holds where it cannot see one, as when a script, an interpreter or `git apply` writes.
 You still run git, the forge's command and the full check.
 The revert with git of the edits of a comment audit whose report you rejected stays yours, as `build:clean-comments` says.

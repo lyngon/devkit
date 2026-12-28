@@ -13,12 +13,12 @@ import typing as t
 import shell_syntax
 import shell_writes
 
-LEADS_DIRECTORIES: tuple[tuple[str, ...], ...] = (("tmp",), ("docs", "plans"), ("docs", "mistakes"))
+LEADS_DIRECTORIES: tuple[tuple[str, ...], ...] = (("tmp",), ("docs", "mistakes"))
 
 DELEGATE = (
     'Start a build:implementer delegate (subagent_type "build:implementer") with a brief that names the file, '
     "and review its diff. "
-    "The lead writes, by any tool, only under tmp/, docs/plans/ and docs/mistakes/ of the repository, and outside it"
+    "The lead writes, by any tool, only under tmp/ and docs/mistakes/ of the repository, and outside it"
 )
 
 BY_ITS_PATH = "and its command names such a file by a path without a variable or a substitution"
