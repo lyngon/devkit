@@ -58,7 +58,7 @@ The license is `LICENSE-pstack` in this plugin, and the provenance record is [ps
   It also denies such a command when a shell that it runs as a program reads its commands from any other standard input, such as a file, a pipe from `cat`, or an `echo` with a backslash, which the `echo` of zsh turns into a line break.
   It never sees a program that runs tofu as a process of its own, such as a script file, `make` or a devenv task.
   `tests/hooks.sh` runs the hook with a PATH of the baseline's `lyngon.scriptTools` and nothing else, and once with `python3` and no `shfmt`.
-- `PreToolUse` on `Edit`, `Write`, `NotebookEdit` and `Bash`, named in the frontmatter of `auto`: `hooks/lead-writes-no-code.py` refuses the lead a write of a file inside a repository, outside `tmp/`, `docs/plans/` and `docs/mistakes/`, and names the `build:implementer` delegate that writes it instead.
+- `PreToolUse` on `Edit`, `Write`, `NotebookEdit` and `Bash`, named in the frontmatter of `auto`: `hooks/lead-writes-no-code.py` refuses the lead a write of a file inside a repository, outside `tmp/` and `docs/mistakes/`, and names the `build:implementer` delegate that writes it instead.
   Claude Code registers a hook of a skill's frontmatter when the skill starts, and runs it in that session's lead from then on, after a compaction too, and never in a subagent, whose hook input holds an `agent_id` (measured on Claude Code 2.1.283 and 2.1.299).
   A session without the mode never runs the hook, and neither does a session resumed in a new process, which drops it.
   The hook reads a shell command in Python alone, with `may_run` of `hooks/shell_syntax.py` and `hooks/shell_writes.py`, so it decides the same whatever the PATH that Claude Code gives its hooks holds.
