@@ -63,7 +63,7 @@ Write the package into the scratch file, `tmp/work-trace/<branch>.sketch.md`, th
 By default, go on to implementation with the synthesized design, without stopping.
 
 Stop here when the owner asked for a gate on the sketch, as in "show me the design before you implement" or "stop and show me before implementing".
-Until the owner approves, the sketch lives under `tmp/` and in your reply only, and you change no tracked file and make no commit.
+Until the owner approves, the sketch lives under `tmp/` and in your reply only, and you create no file in the working tree outside `tmp/`, change no tracked file and make no commit.
 Present the sketch, its rationale and the alternatives in your reply, and stop with one question, the last sentence of your reply: whether the owner approves the sketch.
 
 After the gate, or at once when there is none, the sketch can ship as its own commit, as the "scaffold first" mode of the principle `foundational-thinking`.
