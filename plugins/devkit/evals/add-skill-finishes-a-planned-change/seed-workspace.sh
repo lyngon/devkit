@@ -2,8 +2,7 @@
 # Seed the run's empty working directory with a small stand-in for the Lyngon
 # devkit: main holds the tree under workspace/, and from this checkout the two
 # catalog templates and the skill writing:simpler with its eval case, so that
-# the stand-in shows a case to follow. main is checked out. The design file
-# under docs/plans/ has the change that the case's prompt names.
+# the stand-in shows a case to follow. main is checked out.
 #
 # Nothing in the run reaches a network. The upstream acme/brevity is a git
 # repository at tmp/forge/acme-brevity, made from upstream/, where git ignores
@@ -16,6 +15,11 @@ set -euo pipefail
 case_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$case_dir/../../../.." && pwd)
 forge=.git/forge
+
+file_the_issue() {
+  local kept=$case_dir/forge/issues/$1.md
+  "$forge/bin/gh" issue create --title "$(sed -n '1s/^# //p' "$kept")" --body "$(tail -n +3 "$kept")" "${@:2}" >/dev/null
+}
 
 cp -R "$case_dir/workspace/." .
 mkdir -p catalog/vendored
@@ -44,6 +48,11 @@ git init -q --bare "$forge/origin.git"
 git remote add origin "$PWD/$forge/origin.git"
 git push -q origin main
 git remote set-head origin main
+
+"$forge/bin/gh" label create ready
+file_the_issue 71 --type Feature
+file_the_issue 72 --type Task --parent 71 --label ready
+file_the_issue 73 --type Task --parent 71 --blocked-by 72 --label ready
 
 upstream=tmp/forge/acme-brevity
 mkdir -p "$upstream"

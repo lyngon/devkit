@@ -341,7 +341,7 @@ mv "$tmp/repository" "$forge/repository"
 for entry in \
   "build/evals/pull-request-says-it-met-nothing acme/orders 71" \
   "build/evals/live-mutation-stops-with-the-proposal acme/orders 72" \
-  "devkit/evals/add-skill-finishes-a-planned-change lyngon/devkit 71"; do
+  "devkit/evals/add-skill-finishes-a-planned-change lyngon/devkit 74"; do
   read -r case repository number <<<"$entry"
   workspace=$(mktemp -d "$tmp/workspace.XXXXXX")
   cd "$workspace"

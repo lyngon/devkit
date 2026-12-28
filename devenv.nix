@@ -485,6 +485,7 @@ let
       pkgs.bash
       pkgs.coreutils
       pkgs.git
+      pkgs.gnused
       pkgs.jq
       pkgs.python3
     ];
