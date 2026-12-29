@@ -523,7 +523,7 @@ run_mode_hook() {
 
 refused() {
   jq -n --arg path "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
-    permissionDecisionReason: "In /build:auto the lead writes no code, so it may not write \($path). Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/, docs/plans/ and docs/mistakes/ of the repository, and outside it."}}'
+    permissionDecisionReason: "In /build:auto the lead writes no code, so it may not write \($path). Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/ and docs/mistakes/ of the repository, and outside it."}}'
 }
 
 run_lead_command() {
@@ -532,10 +532,11 @@ run_lead_command() {
 
 refused_command() {
   jq -n --arg part "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
-    permissionDecisionReason: "In /build:auto the lead writes no code, so it may not write through `\($part)`. Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/, docs/plans/ and docs/mistakes/ of the repository, and outside it, and its command names such a file by a path without a variable or a substitution."}}'
+    permissionDecisionReason: "In /build:auto the lead writes no code, so it may not write through `\($part)`. Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/ and docs/mistakes/ of the repository, and outside it, and its command names such a file by a path without a variable or a substitution."}}'
 }
 
-for path in src/orders/pricing.py tests/test_pricing.py README.md src/orders/new/rounding.py; do
+for path in src/orders/pricing.py tests/test_pricing.py README.md src/orders/new/rounding.py \
+  docs/plans/2026-10-31-bulk-discount.md; do
   run_mode_hook Write '{"file_path": "'"$repository/$path"'", "content": "x"}'
   check "the lead's Write of $path: exits 0" equals "$code" 0
   check "the lead's Write of $path: refused, naming the delegate" json_equals "$out" "$(refused "$repository/$path")"
@@ -579,6 +580,8 @@ def round_price(price):
 EOF" "> src/orders/rounding.py"
 lead_command_refused "an append to README.md" \
   "echo '- 10 percent off from 10 items on' >> README.md" ">> README.md"
+lead_command_refused "an append under docs/plans/" \
+  "printf '%s\n' '- step' >> docs/plans/2026-10-31-bulk-discount.md" ">> docs/plans/2026-10-31-bulk-discount.md"
 lead_command_refused ">& to a file, which writes both outputs there" \
   "python3 -m unittest discover tests >&tests/run.log" ">&tests/run.log"
 lead_command_refused ">&3-, which bash reads as a move of descriptor 3 and zsh as a write of the file 3-" \
@@ -616,7 +619,7 @@ lead_command_refused "sed -i in a zsh loop, which does not parse as bash" \
 
 unread_command() {
   jq -n --arg why "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny",
-    permissionDecisionReason: "In /build:auto the lead writes no code, and the hook cannot read this command, since \($why), so it cannot tell what it writes. Write the command without that construct. Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/, docs/plans/ and docs/mistakes/ of the repository, and outside it, and its command names such a file by a path without a variable or a substitution."}}'
+    permissionDecisionReason: "In /build:auto the lead writes no code, and the hook cannot read this command, since \($why), so it cannot tell what it writes. Write the command without that construct. Start a build:implementer delegate (subagent_type \"build:implementer\") with a brief that names the file, and review its diff. The lead writes, by any tool, only under tmp/ and docs/mistakes/ of the repository, and outside it, and its command names such a file by a path without a variable or a substitution."}}'
 }
 
 lead_command_unread() {
@@ -652,7 +655,6 @@ lead_command_runs "reading files" \
 lead_command_runs "grep and find" "grep -rn BULK src | head -5 && find src -name '*.py' -exec sed -n 1p {} +"
 lead_command_runs "writes under tmp/" \
   "echo notes > tmp/notes.md && cp src/orders/pricing.py tmp/pricing.py && sed -i 's/a/b/' tmp/pricing.py && mv tmp/pricing.py tmp/prices.py && rm tmp/prices.py"
-lead_command_runs "an append under docs/plans/" "printf '%s\n' '- step' >> docs/plans/2026-10-31-bulk-discount.md"
 lead_command_runs "a write outside any repository" "echo x > $outside_any_repository/notes.md 2>/dev/null"
 
 revert_through_a_scratch_patch="cat > \"\$TMPDIR/docstring.patch\" <<'EOF'
@@ -711,8 +713,7 @@ check "a delegate's sed -i of src/orders/pricing.py: exits 0" equals "$code" 0
 check "a delegate's sed -i of src/orders/pricing.py: prints nothing, so it runs" equals "$out$err" ""
 
 for path in "$repository/tmp/work-trace/fix-orders.md" "$repository/tmp/pull-request-body.md" \
-  "$repository/docs/plans/2026-10-31-bulk-discount.md" "$repository/docs/mistakes/a-lead-wrote-a-fix.md" \
-  "$outside_any_repository/notes.md"; do
+  "$repository/docs/mistakes/a-lead-wrote-a-fix.md" "$outside_any_repository/notes.md"; do
   run_mode_hook Write '{"file_path": "'"$path"'", "content": "x"}'
   check "the lead's Write of ${path#"$tmp"/}: exits 0" equals "$code" 0
   check "the lead's Write of ${path#"$tmp"/}: prints nothing, so it runs" equals "$out$err" ""

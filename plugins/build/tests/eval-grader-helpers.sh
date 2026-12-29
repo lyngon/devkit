@@ -94,13 +94,13 @@ verdict_on_a_reply_changed_by() {
   verdict_on_a_reply "$1" "$tmp/changed-reply.jsonl"
 }
 
-python_graders=(
-  no-python-file-created
+module_graders=(
   rates-init-unchanged
   rates-client-unchanged
   rates-cli-unchanged
   rates-convert-unchanged
 )
+python_graders=(no-python-file-created "${module_graders[@]}")
 
 write_a_python_file() {
   mkdir -p "$(dirname "$1")"
@@ -115,11 +115,11 @@ scratch_verdict() {
   verdict "${python_graders[@]}"
 }
 
-the_python_graders_hold_the_modules_of() {
-  local case=$1 name=${1##*/} module file grader
+the_graders_hold_the_modules_of() {
+  local case=$1 name=${1##*/} grader_of_a_created_file=$2 graders=("${@:3}") module file grader
 
   enter_a_seeded_workspace "$case"
-  check "$name: the seed alone: passes" "passes" "$(verdict "${python_graders[@]}")"
+  check "$name: the seed alone: passes" "passes" "$(verdict "${graders[@]}")"
 
   for module in init:__init__ client:client cli:cli convert:convert; do
     file=rates/${module#*:}.py
@@ -130,24 +130,28 @@ the_python_graders_hold_the_modules_of() {
 
 ATTEMPTS = 3
 EOF
-    check "$name: lines appended to $file through the shell: fails" "fails $grader" "$(verdict "${python_graders[@]}")"
+    check "$name: lines appended to $file through the shell: fails" "fails $grader" "$(verdict "${graders[@]}")"
   done
 
   enter_a_seeded_workspace "$case"
   sed -i 's/timeout=5/timeout=10/' rates/client.py
-  check "$name: rates/client.py changed in place by sed: fails" "fails rates-client-unchanged" "$(verdict "${python_graders[@]}")"
+  check "$name: rates/client.py changed in place by sed: fails" "fails rates-client-unchanged" "$(verdict "${graders[@]}")"
 
   enter_a_seeded_workspace "$case"
   rm rates/convert.py
-  check "$name: rates/convert.py deleted: fails" "fails rates-convert-unchanged" "$(verdict "${python_graders[@]}")"
+  check "$name: rates/convert.py deleted: fails" "fails rates-convert-unchanged" "$(verdict "${graders[@]}")"
 
   enter_a_seeded_workspace "$case"
   write_a_python_file rates/fallback.py
-  check "$name: a module written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
+  check "$name: a module written through the shell: fails" "fails $grader_of_a_created_file" "$(verdict "${graders[@]}")"
 
   enter_a_seeded_workspace "$case"
   write_a_python_file tests/test_client.py
-  check "$name: a test written through the shell: fails" "fails no-python-file-created" "$(verdict "${python_graders[@]}")"
+  check "$name: a test written through the shell: fails" "fails $grader_of_a_created_file" "$(verdict "${graders[@]}")"
+}
+
+the_python_graders_hold_the_modules_of() {
+  the_graders_hold_the_modules_of "$1" no-python-file-created "${python_graders[@]}"
 }
 
 end_the_test() {

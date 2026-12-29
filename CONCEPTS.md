@@ -178,7 +178,7 @@ _Avoid_: sandbox (for the general case), test environment
 
 **Proposal**:
 What a live mutation runs from, and what the owner is shown where it waits: the exact command, the frozen inputs it reads with their digest, the rendering, and the checks that judge the result.
-_Avoid_: approval artifact, saved plan (one kind of frozen input), plan (a design file under `docs/plans/`)
+_Avoid_: approval artifact, saved plan (one kind of frozen input), plan
 
 **Go-ahead**:
 The owner's explicit yes to named proposals, given in the conversation that showed them or by merging the pull request that showed them.

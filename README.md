@@ -140,7 +140,7 @@ And the way of working in it, in the order things happen:
 - `build:work-trace` for long or unattended work, which keeps a trail of its decisions under `tmp/work-trace/`, named after the branch and never committed, `build:benchmark` before a measured performance number is reported, and `build:clean-comments` before a change goes to a pull request. The agent starts each of the three on its own.
 - `build:correction` when the operator corrects the agent, a review finding is accepted or a change is reverted. A first occurrence becomes a file in the mistake ledger, `docs/mistakes/`, and a mistake that repeats becomes a check, or a rule file when no tool can decide it.
 - `/writing:technical` when a document, a pull request description or a commit message is written or reviewed, and `/writing:unslop` before any prose is handed over.
-- `build:pull-request` when a change is done and its full check passes: it pushes the branch, opens the pull request without asking and posts the branch's work trace on it.
+- `build:pull-request` when a change is done and its full check passes: it pushes the branch, opens the pull request without asking and posts the branch's work trace on it, with the sketch of `build:architect` and the phase list of `build:figure-it-out` where the branch has them.
 - `devenv test` before every push; it runs every git hook on every file, and no hook is ever disabled to make it pass.
 - `check-pull-request` before a pull request is opened, and again in CI whenever its title, its body or its branch changes; a body over the limit is shortened, and the limit is never raised to let it pass.
 

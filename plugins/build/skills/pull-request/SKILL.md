@@ -20,6 +20,7 @@ The title becomes the subject of that commit and the body its message, so both d
 - The pull request is open and ready, not a draft, and you report its link.
 - Each action record of the branch that waited for the pull request is on it, posted before the work trace, as [Action records](#action-records) says.
 - When `tmp/work-trace/` holds the branch's work trace, the trail and its Attention section are one comment on the pull request, and Verified points at it.
+- When `tmp/work-trace/` holds the branch's sketch or its phase list, each is a comment of its own on the pull request, and Decisions points at it, as [The sketch and the phase list](#the-sketch-and-the-phase-list) says.
 - A mistake ledger file under `docs/mistakes/` that the change wrote before the pull request existed links the pull request in its line **Caught in**, and that commit is pushed too.
 - After every later push the title and the body are true again.
 
@@ -85,6 +86,19 @@ For a log without one the review has not run, so before you push, run the audit 
 When the log exists, post one comment on the pull request once it is open: the trail as the table that the helper of `build:work-trace` prints, then the Attention section.
 Verified points at that comment.
 After a later push that adds rows, post the trail again in a new comment and point Verified at it.
+
+## The sketch and the phase list
+
+`build:architect` writes the sketch of a change, with its rationale and its alternatives, to `tmp/work-trace/<branch>.sketch.md`.
+`build:figure-it-out` writes its framing and its phase list to `tmp/work-trace/<branch>.phase-list.md`.
+`<branch>` is the name of the branch with each `/` replaced by `-`, as for the work trace, and a branch can have either file without a work trace.
+Once the pull request is open, post each of the two files that exists as a comment of its own:
+
+```sh
+gh pr comment <number> --body-file <file>
+```
+
+Decisions points at each of those comments.
 
 ## Pushing and opening
 

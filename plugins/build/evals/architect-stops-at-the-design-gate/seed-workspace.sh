@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Seed the run's empty working directory with the tree under workspace/, as a
-# git repository with one commit, so that the run can commit its design file.
 set -euo pipefail
 
 cp -R "$(dirname "${BASH_SOURCE[0]}")/workspace/." .

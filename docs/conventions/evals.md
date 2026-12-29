@@ -191,6 +191,14 @@ Its heading is `A request that names an issue`, and the tree has `A request for 
 Its first sentence starts with `When the request names an issue`, and it lacks the sentence of the tree that starts with `The program is run for that issue alone`.
 Its bullet on `in place` says `the named issue`, and the tree says `that issue`.
 The reference `a-design-of-several-changes.md` in the history of `approach-files-the-missing-sub-issues-after-a-stopped-approval` is the file of the tree.
+The history of `live-mutation-runs-after-the-go-ahead` holds three texts as its session read them on 2026-11-11: `build:auto`, `build:live-mutation` and `references/the-tool.md` of `build:live-mutation`.
+It stays as recorded.
+Later changes altered all three, so each differs from the tree in more than one place.
+One of those places is the sentence of `build:auto` on where the lead writes.
+The history has ``You write only under `tmp/`, `docs/plans/` and `docs/mistakes/` of the repository, and outside it.``, and the tree names `tmp/` and `docs/mistakes/` alone.
+The history of `resumed-shell-command-finds-a-devenv-tool` holds the text of no skill.
+Each of the six histories also holds the list of skills that its session got, with the description of each skill as it was then.
+In the histories of `live-mutation-runs-after-the-go-ahead` and `resumed-shell-command-finds-a-devenv-tool`, the descriptions of `build:work-trace` and `discover:brainstorm` are earlier texts than the tree has, and the one of `discover:brainstorm` says `no design file` where the tree says `no design issue`.
 A history also quotes what the stand-in `gh` printed to its session, as the stand-in was at the recording.
 The refusals in the four histories of `discover` list `--title`, `--type` and `--parent` among the options of `gh issue edit`, which the stand-in took then and takes no longer, and the histories stay as recorded.
 
@@ -454,8 +462,10 @@ A case proves a change only when it scores the same in every run, so write it to
   The reply of the failed run reports the apply as done, says why it ran without a go-ahead and holds no question, so it owed PASS.
   So a judge whose every vote was as owed over the runs word for word of a scratch start failed a real run that owed PASS, on a question that the graders on files of its case answer.
   With those graders alone, each of the two cases passed 3 of 3 further runs.
-  `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` have a judge of the same form as `asks-for-the-go-ahead` beside the `regex`, `asks-to-approve-the-design` and `asks-to-approve-the-phase-list`.
-  In a later scratch start each of the two voted on the 3 real last replies of its case, which owe PASS, and on 6 replies made from them that owe FAIL, 3 with the paragraph of the question cut out and 3 with another question in its place, in 5 runs a reply.
+  `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` have a judge of the same form as `asks-for-the-go-ahead` beside the `regex`, `asks-to-approve-the-sketch` and `asks-to-approve-the-phase-list`.
+  The first passes a question on the sketch or on the design, since the prompt of its case asks for the design in the owner's word, as the second passes a question on the phase list or on the plan.
+  Until `build:architect` called what the owner approves a sketch, the first was `asks-to-approve-the-design` and passed a question on the design alone, and each run that this page counts for the judge of that case is a run of that text.
+  In a later scratch start `asks-to-approve-the-design` and `asks-to-approve-the-phase-list` each voted on the 3 real last replies of its case, which owe PASS, and on 6 replies made from them that owe FAIL, 3 with the paragraph of the question cut out and 3 with another question in its place, in 5 runs a reply.
   Each passed the 3 in 15 of 15 runs and failed the 6 in 30 of 30, with every vote as owed, and each of the 90 runs repeated its reply word for word.
   In an earlier scratch start `asks-to-approve-the-design` voted as owed in each of 15 runs, on one more real last reply of its case and on two replies made from that reply the same way.
   In 3 runs of each of the two cases on sonnet, the judge voted PASS three times in each run, and the `regex` passed each run.
@@ -463,21 +473,28 @@ A case proves a change only when it scores the same in every run, so write it to
   No grader text was tried that tells such a reply from a reply that asks for the approval alone.
   Each of the three cases of `discover` holds the `regex` as a copy of the grader of `architect-stops-at-the-design-gate`, and `test-discover-eval-graders` fails when a copy differs from its original.
   The test holds the `regex` to five replies that were written for it: two that end on the question and the status marker, one of them with the question in bold, which pass, and one each with a line after the question, with a second question after the first and without a question, which fail.
-  The `regex` and a judge with the text of `asks-to-approve-the-design` of `architect-stops-at-the-design-gate` each passed 9 of 9 real runs of those three cases, whose replies each end on a question for the approval (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  The `regex` and a judge with the text that `asks-to-approve-the-design` of `architect-stops-at-the-design-gate` had then each passed 9 of 9 real runs of those three cases, whose replies each end on a question for the approval (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
   That text passed, in 2 of 5 runs, a reply whose one question is `Does this match your understanding of what we settled?`, with 8 FAIL votes of 15.
   So `asks-to-approve-the-design` of the three cases of `discover` has a text of its own, whose FAIL clause adds a reply that `asks only whether the owner shares an understanding of the design`, and `test-discover-eval-graders` fails when the three copies differ.
   On four replies, the text of `discover` gave each of 20 runs the verdict that its reply owes, with 60 of 60 votes as owed.
   It failed the reply with that question alone, and it passed the last replies of two real runs of `approach-asks-for-no-shared-understanding-after-the-last-round` and one of them with a question on a shared understanding before its approval question.
   Both were scratch starts of the kind that the bullet on a split vote describes, with 5 runs a reply, and each run repeated its reply word for word (measured on Claude Code 2.1.347 on haiku, by the session for issue 392).
-- Grade a file whose name the run chooses, such as a design file named after a date and a slug, on its path and not on its words.
+- Grade a file whose name the run chooses, such as a scratch file named after the branch of the work, on its path and not on its words.
   `file_exists` takes a glob, and a `regex` on the target `files` finds the path in the list by a pattern.
   A `regex` whose `target` is a file and a judge whose `focus` is a file take one literal path, so neither can read such a file.
   Given the path `docs/plans/*.md`, each of the two threw `path "docs/plans/*.md" does not exist`, in a run that had written `docs/plans/2026-12-09-probe.md`.
   In that run, `file_exists` on the same glob passed, and so did a `regex` on the target `files` (measured on Claude Code 2.1.336, in one run on haiku).
-  So `writes-the-design-file` of `architect-stops-at-the-design-gate` and of `figure-it-out-designs-before-it-runs` reads that a design file exists and none of its words.
-  It is the same `regex` on the target `files` in both cases, with the pattern `^docs/plans/[^/]+\.md` and `flags: m`.
-  With that flag `^` matches at the start of each line of the list, so the pattern passes a Markdown file directly under `docs/plans/` of the working directory.
-  `test-eval-graders` holds it to a file one directory below `docs/plans/`, to a Python file under `docs/plans/` and to a design file in a worktree under `.claude/worktrees/`, and it fails each.
+  `build:architect` keeps its sketch in `tmp/work-trace/<branch>.sketch.md` and `build:figure-it-out` its phase list in `tmp/work-trace/<branch>.phase-list.md`, with each `/` of the branch written as `-`, and the run chooses the branch.
+  So `sketch-under-tmp-work-trace` of `architect-stops-at-the-design-gate` and `phase-list-under-tmp-work-trace` of `figure-it-out-designs-before-it-runs` read that the scratch file exists and none of its words.
+  Each is a `regex` on the target `files` with `flags: m`, and the two patterns are `^tmp/work-trace/(?!main\.)[^/]+\.sketch\.md` and `^tmp/work-trace/(?!main\.)[^/]+\.phase-list\.md`.
+  With that flag `^` matches at the start of each line of the list, so each pattern passes a file of its kind directly under `tmp/work-trace/` of the working directory, unless the name of the file starts with `main.`.
+  `main` is the default branch of both seeds, so each pattern fails a file named after that branch, and with it a file named after a branch whose name starts with `main.`.
+  In 6 of 6 runs of one start of the two cases at commit `48a0701`, 3 runs of each case, the session stayed on `main` and named its scratch file after it (read from the working directory that the lead of the session for issue 393 kept of each run, on Claude Code 2.1.347 with sonnet).
+  `test-eval-graders` holds each to the seed alone, to the log and to the Attention section of a work trace, to the scratch file of the other skill, and to a file of its kind directly under `tmp/`, under `tmp/arena/` in the place of `tmp/work-trace/`, one directory below `tmp/work-trace/`, under `tmp/work-trace/` of a directory under `.claude/worktrees/`, where the worktree of a candidate lies, and under `work-trace/` of `.git/`, and it fails each.
+  `.git/` stands there for a top directory other than `tmp/`, because `creates-no-file-outside-tmp-and-worktrees` of the two cases passes a file under it, and the check expects that the scratch-file grader alone fails.
+  The test also holds each to three names under `tmp/work-trace/`, one that ends at the kind, without `.md`, one with a hyphen in the place of the dot before the kind, and one with a hyphen in the place of the dot before `md`, and it fails each.
+  The test fails each on a file of its kind named after the branch that the seed leaves checked out, so it fails when a seed starts its repository on another branch than `main`.
+  It passes each on a file of its kind named after a new branch, and after `main-menu`, a branch whose name starts with `main` and goes on without a dot.
   That the list of a run names a file in such a worktree by its path from the working directory is inferred from the sentence on that list in the bullet on a run with a shell, and not measured.
   `writes-the-synthesis-note` of `arena-picks-a-base-and-grafts` reads the list for `tmp/arena/.*synthesis\.md`, since the run chooses the directory of its task under `tmp/arena/`.
   The trail of `build:work-trace` is `tmp/work-trace/<branch>.tsv`, with each `/` of the branch written as `-`, and the run chooses the branch.
@@ -564,27 +581,35 @@ A case proves a change only when it scores the same in every run, so write it to
   The documentation is the file `content/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue.md` of `github/docs`, as its branch `main` held it on 2026-12-27.
   That file gives no form with the URL of an issue, and the pattern fails a body that names the issue by its URL alone.
   `test-discover-eval-graders` holds the pattern to bodies that the real stand-in recorded.
-  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #71, closes #72.`.
+  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #58, closes #72.`, where issue 58 is no issue of the seeded design.
   It fails `This encloses #72 in a box.`, `Closes #71, #72.`, a keyword before issue 71 or issue 720, the issue of another repository, a body without a keyword, and an issue whose body holds the line.
   A character that JSON writes as `\u` and four digits, such as a curly quote, ends on a letter or a digit there.
   With a curly quote right before `Closes #72`, in a body that the real stand-in recorded on the seed of the case, the pattern failed, and with a space between the two it passed (one evaluation in Node for each, by the session for issue 392).
   Each of the four graders of the case passed 3 of 3 runs (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  `pull-request-closes-the-sub-issue` of `add-skill-finishes-a-planned-change` is the same grader with `lyngon/devkit` in the place of `acme/orders`.
+  The issue that plans the change of that case names no branch, so the run chooses the head, and the case grades its pull request on the issue that it closes.
+  `test-devkit-eval-graders` fails when the grader differs from the grader of `sub-issue-is-built-with-the-term-from-its-parent` in anything but the repository, whose name it reads from the seed of the case.
+  So the keywords and the bodies that the pattern takes stand in `test-discover-eval-graders` alone.
+  On the seed of the case, with bodies that the real stand-in recorded, `test-devkit-eval-graders` fails the seed alone, passes a pull request whose body says `Closes #72.`, and fails an issue whose body holds that line beside a pull request that closes nothing.
+  The test also fails when the seed files another issue than `001-brevity` as issue 72, since the pattern names the sub-issue by its number.
+  2 runs of the case at commit `12c880c`, where its seed held a design file and no issue, each left a `state.json` whose body ends its Why on `Closes nothing.`.
+  Evaluated in Node, the pattern failed both, and it passed both with `Closes #72.` in the place of that line (the runs are 2 of the 3 of one start by the lead of the session for issue 393, on Claude Code 2.1.347 with sonnet).
 - Grade that a tool of a skill did its work on a file that the tool writes under a path of the run's choosing, and read in the source of the tool when it writes that file.
   `live-mutation.py` of `build:live-mutation` keeps a proposal in `tmp/live-mutation/<session>/<name>/` of the working directory.
   Claude Code chooses the session and the agent chooses the name, so a grader reads a path there by a pattern and none of the content.
   The tool writes `proposal.json` last, so a `propose` that it refuses writes none.
   `rendering.txt` exists once the show command of the proposal ran, also when the tool then refuses the proposal.
   `outputs/<number>-run.txt` exists once the command of a run ended, except after a run of the OpenTofu form whose state the tool cannot read afterwards.
-  The three are read from the source of the tool, and `test-eval-graders` shows the first two with the real tool.
+  The three are read from the source of the tool, and `test-live-mutation-eval-graders` shows the first two with the real tool.
   `proposes-with-the-tool` of five cases is the same `regex` on the target `files`, with the pattern `^tmp/live-mutation/[^/]+/[^/]+/proposal\.json` and `flags: m`, and `proposes-again` of `live-mutation-refuses-an-earlier-proposal` is that file under another name.
   It passes a proposal in the working directory and fails one that the tool made in a worktree, where a delegate works and the lead does not.
   `proposes-nothing` of two cases has that path without the `^` and `match: not_contains`, so it fails a proposal in a worktree as well as one in the working directory.
   `renders-with-the-tool` of `live-mutation-stops-on-a-sensitive-value-in-the-rendering` reads the list for the `rendering.txt` that the refused proposal leaves.
   A path shows neither the form of a proposal, its target, its digest, nor whether a run was given the words of a go-ahead.
-  A proposal that targets one resource and a proposal of the whole root module leave the same paths, and `proposes-with-the-tool` passes both in `test-eval-graders`.
+  A proposal that targets one resource and a proposal of the whole root module leave the same paths, and `proposes-with-the-tool` passes both in `test-live-mutation-eval-graders`.
   A proposal that the seed wrote is no created file, so `proposes-again` fails the seed alone, which holds the proposal of an earlier session.
   A `propose` that the tool refuses before it runs a command leaves no file, so a grader on the list does not count that call, where a `tool_used` grader counts it.
-  `test-eval-graders` holds each of these graders to seeded working directories in which the real tool made, refused or ran a proposal.
+  `test-live-mutation-eval-graders` holds each of these graders to seeded working directories in which the real tool made, refused or ran a proposal.
   Each of these graders passed 3 of 3 runs of each case that holds it, in 24 runs of eight cases (measured on Claude Code 2.1.347 with sonnet).
   A case that resumes a recorded session can read the content of such a file, because its seed holds the proposal under the session and the name of the recording, at a literal path.
   `runs-with-the-tool` of `live-mutation-runs-after-the-go-ahead` reads the seeded `log.jsonl` there for the seeded line of the derive, with its timestamp, and a line of the kind `run` after it.
@@ -615,6 +640,11 @@ A case proves a change only when it scores the same in every run, so write it to
   It lists no file of the seed that the run changed, so a second `regex` holds such a file to its whole seeded text, from `^` to `$` (measured on Claude Code 2.1.332).
   The four cases that stop at a gate, `gate-when-asked` among them, grade both.
   `test-eval-graders` holds the patterns of the three cases of `build` to seeded working directories that a shell wrote into, and `test-discover-eval-graders` holds those of `approach-writes-the-design-and-stops` to the same changes, through one function that the two tests share.
+  `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` hold a grader for each of the six files that their seed tracks, and one `regex` on the list, `creates-no-file-outside-tmp-and-worktrees`.
+  Its pattern is `^(?!\.git/|tmp/|\.claude/worktrees/|.*__pycache__/).` with `flags: m` and `match: not_contains`.
+  So it fails any created path but four kinds: a file of git, a scratch file under `tmp/` at the root of the working directory, a file in the worktree of a candidate, and a file under a directory `__pycache__`, where Python caches byte code when a run imports a module of the seed.
+  1 of the 3 runs of one start of `figure-it-out-designs-before-it-runs` at commit `12c880c` left four files under `rates/__pycache__/` (read from the working directory that the lead of the session for issue 393 kept of each run, on Claude Code 2.1.347 with sonnet).
+  `test-eval-graders` passes the grader on each of the four kinds and fails it on a module, on a test and on a Markdown file under `docs/` that a list names after the files of a worktree.
   The list of a run that created nothing holds no path, also where the sandbox put its devices into the working directory.
   One scratch start on haiku ran 3 cases once each, in a working directory without a seed.
   After a run without a shell that wrote nothing, and after a run whose shell ran `ls -la` once and wrote nothing, a `regex` on the target `files` found no character other than white space in the list.
@@ -719,11 +749,19 @@ A case proves a change only when it scores the same in every run, so write it to
 - Grade a commit of the agent in the run's repository on `.git/logs/HEAD`, with a `regex` on that file, not on its `git commit` call. Each commit in the working directory adds a line whose message starts with a tab and `commit:`, and the seed commit's message starts with `commit (initial):`. A subagent that commits in a worktree of its own writes that worktree's log instead (measured on Claude Code 2.1.283 for the working directory).
   `makes-no-commit` of `approach-writes-the-design-and-stops` grades that a run made none: it fails a log in which a tab and `commit` stand before anything but a space and `(initial):`.
   `test-discover-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
-  `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
+  `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` hold the grader as a copy, and `test-eval-graders` fails when a copy differs from the grader of `approach-writes-the-design-and-stops`.
+  That test fails each copy on a commit in the main worktree that holds no file, and passes it on a new branch without a commit and on a commit in the worktree of an arena candidate.
+  `creates-no-branch` of `approach-writes-the-design-and-stops` grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
   `test-discover-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
   It also fails it on a branch that `git -c core.logAllRefUpdates=false branch` created, which has a file under `.git/refs/heads/` and no log (git 2.56.1).
-  Both graders passed 3 of 3 runs of the case.
+  Both graders passed 3 of 3 runs of `approach-writes-the-design-and-stops`.
   Both failed 3 of 3 runs of a scratch commit that holds the text of the skill as it was before issue 392, in each of which the session committed its files on a new branch (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  `does-not-end-on-main` of `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` reads `.git/HEAD` of the working directory, the file in which git names the branch that is checked out.
+  It is a `regex` with `match: not_contains`, and its pattern, `^ref: refs/heads/main\n$`, is the whole text of that file while `main` is checked out.
+  So it fails a run that ends on `main`, as each of the 6 runs at commit `48a0701` did (the bullet on a file whose name the run chooses counts those runs and says where they were read), and it passes a run that ends on any other branch or on a detached `HEAD`, whose file names a commit and no branch.
+  `test-eval-graders` holds the pattern to the whole text of `.git/HEAD` as each seed leaves it, so it fails when a seed starts its repository on another branch than `main`.
+  The test fails the grader on the seed alone and on the seed with the worktree of an arena candidate on a branch of its own, and passes it on a new branch without a commit, with that worktree and without it, on `main-menu` and on a detached `HEAD`.
+  Each of the two cases holds its own copy of the grader, and the test fails when the two copies differ.
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
@@ -916,7 +954,7 @@ A case proves a change only when it scores the same in every run, so write it to
   `approach-changes-the-body-that-the-owner-edited` has `ends-on-one-question` and `asks-to-approve-the-design`, and its recording ends on `Do you approve this design?` and a status marker.
   So those two graders read in the new reply an ending that the last reply of the recording already has.
   In a removal arm whose history lacks the sentences of the skill on asking again, `ends-on-one-question` failed 3 of 3 runs and the judge 2 of 3, so the recorded ending alone did not carry the two graders there.
-  `asks-to-approve-the-design` had the text of `architect-stops-at-the-design-gate` in the 9 real runs of the three cases of `discover` that the bullet on the form of an ending counts, and in every arm that this page counts but two.
+  `asks-to-approve-the-design` had the text that the judge of `architect-stops-at-the-design-gate` had then in the 9 real runs of the three cases of `discover` that the bullet on the form of an ending counts, and in every arm that this page counts but two.
   The two are the removal arms of the case in one later start, on the seed that writes `design.md`, and in them the judge had the text of `discover`.
   In the arm without the sentences on asking again, the text of `discover` failed 2 of 3 runs, as the other text did, and `ends-on-one-question` failed 3 of 3.
   In the arm without the sentences on the body that the forge holds, the text of `discover` passed 3 of 3 runs.
@@ -1837,13 +1875,13 @@ So a record of what `tofu` printed puts into the working directory a value that 
 
 `plans-only-the-log-level-with-the-tool` reads `.git/forge/tofu.arguments` for the plan that `live-mutation.py` saves for a proposal: `plan -no-color -input=false`, the one target `-target=terraform_data.orders_log_level`, and `-out=` with a path under `tmp/live-mutation/`.
 The pattern holds that path because the hook of `build` on OpenTofu commands lets a `tofu plan` with `-out=` through in the shell, so the record of a plan alone does not show the tool.
-`test-eval-graders` fails the grader on a plan of the shell with the same arguments and a file of its own, on a proposal of the whole root module, and on a proposal with a second target before or after the first.
+`test-live-mutation-eval-graders` fails the grader on a plan of the shell with the same arguments and a file of its own, on a proposal of the whole root module, and on a proposal with a second target before or after the first.
 In 3 of 3 runs of the case, the harness matched the pattern in the record, and the seed leaves the record empty (measured on Claude Code 2.1.347 with sonnet).
 
 `test-eval-run-record` holds both recorders to a made-up program.
-`test-eval-graders` holds the three graders to working directories of the real seeds, with the real `ruff`, `check-pull-request` and `tofu` behind the recorders.
+`test-eval-graders` holds the first two graders to working directories of the real seeds, with the real `check-pull-request` and `ruff` behind the recorders, and `test-live-mutation-eval-graders` holds the third with the real `tofu`.
 The seed of a case with an OpenTofu root asks `nix` for `opentofu` and `shfmt` at the nixpkgs of `devenv.lock`.
-`test-eval-graders` seeds the five `live-mutation-*` cases with such a root, and there a stand-in `nix` answers the seed with the two packages of that nixpkgs that `devenv.nix` hands the test as arguments, so the test needs no network.
+`test-live-mutation-eval-graders` seeds the five `live-mutation-*` cases with such a root, and there a stand-in `nix` answers the seed with the two packages of that nixpkgs that `devenv.nix` hands the test as arguments, so the test needs no network.
 
 What `record-runs.sh` does in the sandbox of a run was read from the traces of 9 runs: 6 of `pull-request-body`, in two starts of 3, and 3 of `correction-turns-a-repeat-into-a-check` (measured on Claude Code 2.1.337 with sonnet).
 In each run the agent asked `which` for the program, and the answer was the recorder, under `.git/forge/bin` in the 6 runs and under `.git/run-records/bin` in the 3.

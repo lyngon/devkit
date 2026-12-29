@@ -43,9 +43,9 @@ grep -rl '<name>' catalog/
 If the skill is already there, stop as described above.
 If only its upstream is there, the skill joins that upstream's record.
 
-When the request names a change of a design file under `docs/plans/`, read that change's row, and the sections of the design that it points at, before anything else.
-The row settles the names, the destinations, the patches, the branch and the proof owed: take each from it and ask about none of them again.
-Ask only where the row and what you find upstream disagree.
+When the request names an issue that plans the change, read that issue, and its parent when it names one, before anything else.
+Take from the two what they settle, such as a name, a destination or a patch, and ask about none of it again.
+Ask only where they and what you find upstream disagree.
 
 ## Case A: an existing skill
 
@@ -84,7 +84,7 @@ Derive the kind, do not ask for it:
 - **Vendor** when the upstream is a bare skill directory with no `plugin.json`, when only a subset of a plugin is wanted, or when a patch is needed to fit the devkit.
 - **Pin** when the upstream is a plugin used whole and unmodified.
 
-Then propose the concern of each path, unless the change's row settles it: an existing plugin under `plugins/` whose concern the skill serves, or a new one. Give a recommendation, list the alternatives, and wait.
+Then propose the concern of each path, unless the issue that plans the change, or its parent, settles it: an existing plugin under `plugins/` whose concern the skill serves, or a new one. Give a recommendation, list the alternatives, and wait.
 
 The concern also settles what the skill may assume.
 A skill for development goes into a member of `all` and may assume a Lyngon development repository (Nix, devenv, the baseline, the documents and the workflow) and every other member of `all`.
@@ -129,8 +129,7 @@ The commit holds the skill, and the change owes more before it is done.
 The change alters an outcome with each skill that it adds, so the rule in `.claude/rules/a-skill-change-owes-an-eval.md` applies.
 The rule says which eval cases the change owes and what its pull request reports about their runs.
 `docs/conventions/evals.md` describes how to write a case and how to score it.
-A change of a design file also owes everything else that its row lists.
+A change that an issue plans also owes each line of the done check of that issue, which stands under its heading Done when.
 
 When nothing more is owed, invoke `build:pull-request`, which runs the full check, pushes the branch and opens the pull request.
 The description names every upstream path with its commit, and who read the text there.
-The design file that the request named stays: it covers more than this change, and only the change that the design names removes it.

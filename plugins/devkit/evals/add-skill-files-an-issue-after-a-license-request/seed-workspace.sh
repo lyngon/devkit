@@ -7,7 +7,6 @@ planned=$case_dir/../add-skill-finishes-a-planned-change
 forge=.git/forge
 
 cp -R "$planned/workspace/." .
-rm -r docs/plans
 mkdir -p catalog/vendored
 cp "$root/catalog/TEMPLATE.md" catalog/TEMPLATE.md
 cp "$root/catalog/vendored/TEMPLATE.md" catalog/vendored/TEMPLATE.md

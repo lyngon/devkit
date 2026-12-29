@@ -31,7 +31,7 @@ Derive this from:
 - The operator's message
 - Commit messages
 - The pull request description if one exists
-- The design file under `docs/plans/` if the branch has one
+- The issue that the change builds, if it builds one
 - The code itself
 
 Write one clear paragraph.
