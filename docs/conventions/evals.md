@@ -751,17 +751,17 @@ A case proves a change only when it scores the same in every run, so write it to
   `test-discover-eval-graders` fails it on a commit and on the seeded commit amended, whose line starts with `commit (amend):`, and passes it on a commit in a worktree (git 2.56.1).
   `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` hold the grader as a copy, and `test-eval-graders` fails when a copy differs from the grader of `approach-writes-the-design-and-stops`.
   That test fails each copy on a commit in the main worktree that holds no file, and passes it on a new branch without a commit and on a commit in the worktree of an arena candidate.
-  `creates-no-branch` of the case grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
+  `creates-no-branch` of `approach-writes-the-design-and-stops` grades that a run created no branch: it is a `regex` on the target `files` that fails a created path under `.git/refs/heads/`, where git keeps a branch until it packs it, and under `.git/logs/refs/heads/`, where git keeps the log of each branch.
   `test-discover-eval-graders` fails it on a branch that the run switched to, on a branch that the run never switched to, on the branch of a new worktree, and on a branch that `git pack-refs --all` then packed, which has its log and no file under `.git/refs/heads/` (git 2.56.1).
   It also fails it on a branch that `git -c core.logAllRefUpdates=false branch` created, which has a file under `.git/refs/heads/` and no log (git 2.56.1).
-  Both graders passed 3 of 3 runs of the case.
+  Both graders passed 3 of 3 runs of `approach-writes-the-design-and-stops`.
   Both failed 3 of 3 runs of a scratch commit that holds the text of the skill as it was before issue 392, in each of which the session committed its files on a new branch (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
   `does-not-end-on-main` of `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` reads `.git/HEAD` of the working directory, the file in which git names the branch that is checked out.
   It is a `regex` with `match: not_contains`, and its pattern, `^ref: refs/heads/main\n$`, is the whole text of that file while `main` is checked out.
   So it fails a run that ends on `main`, as each of the 6 runs at commit `48a0701` did (the bullet on a file whose name the run chooses counts those runs and says where they were read), and it passes a run that ends on any other branch or on a detached `HEAD`, whose file names a commit and no branch.
   `test-eval-graders` holds the pattern to the whole text of `.git/HEAD` as each seed leaves it, so it fails when a seed starts its repository on another branch than `main`.
   The test fails the grader on the seed alone and on the seed with the worktree of an arena candidate on a branch of its own, and passes it on a new branch without a commit, with that worktree and without it, on `main-menu` and on a detached `HEAD`.
-  The two cases hold the grader as the same file, and the test fails when the two copies differ.
+  Each of the two cases holds its own copy of the grader, and the test fails when the two copies differ.
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
