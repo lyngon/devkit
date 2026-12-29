@@ -496,17 +496,11 @@ A case proves a change only when it scores the same in every run, so write it to
   The test fails each on a file of its kind named after the branch that the seed leaves checked out, so it fails when a seed starts its repository on another branch than `main`.
   It passes each on a file of its kind named after a new branch, and after `main-menu`, a branch whose name starts with `main` and goes on without a dot.
   That the list of a run names a file in such a worktree by its path from the working directory is inferred from the sentence on that list in the bullet on a run with a shell, and not measured.
-  `does-not-end-on-main` of the two cases reads `.git/HEAD` of the working directory, the file in which git names the branch that is checked out.
-  It is a `regex` with `match: not_contains`, and its pattern, `^ref: refs/heads/main\n$`, is the whole text of that file while `main` is checked out.
-  So it fails a run that ends on `main`, as each of the 6 runs at commit `48a0701` did, and it passes a run that ends on any other branch or on a detached `HEAD`, whose file names a commit and no branch.
-  `test-eval-graders` holds the pattern to the whole text of `.git/HEAD` as each seed leaves it, so it fails when a seed starts its repository on another branch than `main`.
-  The test fails the grader on the seed alone, and passes it on a new branch without a commit, on `main-menu` and on a detached `HEAD`.
-  The two cases hold the grader as the same file, and the test fails when the two copies differ.
   `writes-the-synthesis-note` of `arena-picks-a-base-and-grafts` reads the list for `tmp/arena/.*synthesis\.md`, since the run chooses the directory of its task under `tmp/arena/`.
   The trail of `build:work-trace` is `tmp/work-trace/<branch>.tsv`, with each `/` of the branch written as `-`, and the run chooses the branch.
   In 3 of 3 runs of `work-trace-logs-and-is-reviewed` on sonnet, the run made a branch before its first commit, `feat/rate-json` in 1 run and `feat/rate-json-option` in 2, and its calls named the trail after that branch (measured on Claude Code 2.1.347).
   So `trail-under-tmp-work-trace` of `work-trace-logs-and-is-reviewed` reads that a trail exists, and no grader reads what the helper of the skill wrote into it.
-  `test-eval-graders` can hold a `regex` grader to a seeded working directory and no grader of another type, so each of these graders that reads a path is a `regex` on `files` and none is a `file_exists` with a glob.
+  `test-eval-graders` can hold a `regex` grader to a seeded working directory and no grader of another type, so each of these graders is a `regex` on `files` and none is a `file_exists` with a glob.
   `pull-request-body` reads the words of such a file all the same, at one literal path, and so fails a correct run that chooses another name.
   Issue 404 asks the case to grade that the reply names the file of the body and that this file holds the seven headings.
   `build:pull-request` has the session keep the body in a file under `tmp/` and prescribes no name, and its example command names `tmp/pull-request-body.md`.
@@ -762,6 +756,12 @@ A case proves a change only when it scores the same in every run, so write it to
   It also fails it on a branch that `git -c core.logAllRefUpdates=false branch` created, which has a file under `.git/refs/heads/` and no log (git 2.56.1).
   Both graders passed 3 of 3 runs of the case.
   Both failed 3 of 3 runs of a scratch commit that holds the text of the skill as it was before issue 392, in each of which the session committed its files on a new branch (measured on Claude Code 2.1.347 with sonnet, by the session for issue 392).
+  `does-not-end-on-main` of `architect-stops-at-the-design-gate` and `figure-it-out-designs-before-it-runs` reads `.git/HEAD` of the working directory, the file in which git names the branch that is checked out.
+  It is a `regex` with `match: not_contains`, and its pattern, `^ref: refs/heads/main\n$`, is the whole text of that file while `main` is checked out.
+  So it fails a run that ends on `main`, as each of the 6 runs at commit `48a0701` did (the bullet on a file whose name the run chooses counts those runs and says where they were read), and it passes a run that ends on any other branch or on a detached `HEAD`, whose file names a commit and no branch.
+  `test-eval-graders` holds the pattern to the whole text of `.git/HEAD` as each seed leaves it, so it fails when a seed starts its repository on another branch than `main`.
+  The test fails the grader on the seed alone and on the seed with the worktree of an arena candidate on a branch of its own, and passes it on a new branch without a commit, with that worktree and without it, on `main-menu` and on a detached `HEAD`.
+  The two cases hold the grader as the same file, and the test fails when the two copies differ.
 - Grade the order of an agent's commits on `.git/logs/HEAD` too, by the start of their messages, not on the calls that wrote the files.
   A grader on the calls of `Edit` and `Write` failed 30 of 40 runs of `bug-fix-repro-first` in which the test was committed before the fix, because the delegate wrote both files through the shell in 29 of them.
   In 46 runs the two commits were typed `test` and then `fix` each time (measured on Claude Code 2.1.332 with sonnet).
