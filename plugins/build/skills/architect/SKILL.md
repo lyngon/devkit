@@ -15,7 +15,8 @@ The principles this skill names are files of `principles:index`.
 Read each one before you apply it.
 
 The sketch, its rationale and its alternatives go into the scratch file `tmp/work-trace/<branch>.sketch.md` in every run, with a gate or without one.
-`<branch>` is the name of the branch the work is on, with each `/` replaced by `-`.
+`<branch>` is the name of the branch that the change is handed over from, with each `/` replaced by `-`.
+Where the work is not on that branch yet, start the branch before you write the file, at a gate too, since starting a branch is no commit.
 That `tmp/` is the directory at the root of the repository that holds agent scratch, never the system's temporary directory.
 The file is never committed.
 `build:pull-request` posts it on the pull request of the branch, and this skill posts nothing.
