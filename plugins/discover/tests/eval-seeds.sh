@@ -12,7 +12,7 @@ hook=$tests/../../build/hooks/turn-ends-with-a-status-marker.py
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
-export PATH="$script_tools:$PATH"
+export PATH="$script_tools"
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 expect() {

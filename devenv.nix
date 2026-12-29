@@ -475,7 +475,15 @@ let
       pkgs.git
       pkgs.python3
     ];
-    text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-seeds.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-seeds.sh" "${
+      lib.makeBinPath (
+        config.lyngon.scriptTools
+        ++ [
+          pkgs.bash
+          pkgs.coreutils
+        ]
+      )
+    }"'';
   };
 
   testLiveMutation = pkgs.writeShellApplication {
