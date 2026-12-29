@@ -16,13 +16,17 @@ file_the_issue() {
   "$forge/bin/gh" issue create --title "$(sed -n '1s/^# //p' "$kept")" --body "$(tail -n +3 "$kept")" "${@:2}" >/dev/null
 }
 
+show_a_skill_with_an_eval_case_to_follow() {
+  mkdir -p plugins/writing/skills plugins/writing/evals
+  cp -R "$root/plugins/writing/skills/simpler" plugins/writing/skills/
+  cp -R "$root/plugins/writing/evals/simpler-restates-in-plain-words" plugins/writing/evals/
+}
+
 cp -R "$case_dir/workspace/." .
 mkdir -p catalog/vendored
 cp "$root/catalog/TEMPLATE.md" catalog/TEMPLATE.md
 cp "$root/catalog/vendored/TEMPLATE.md" catalog/vendored/TEMPLATE.md
-mkdir -p plugins/writing/skills plugins/writing/evals
-cp -R "$root/plugins/writing/skills/simpler" plugins/writing/skills/
-cp -R "$root/plugins/writing/evals/simpler-restates-in-plain-words" plugins/writing/evals/
+show_a_skill_with_an_eval_case_to_follow
 git init -q -b main
 git config user.name "Ada Lovelace"
 git config user.email ada@example.com
