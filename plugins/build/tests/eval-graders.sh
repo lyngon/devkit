@@ -146,6 +146,14 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
   git switch -q --detach
   check "$name: $does_not_end_on_main on a detached HEAD, which names a commit and no branch: passes" \
     "passes" "$(verdict "$does_not_end_on_main")"
+
+  enter_a_seeded_workspace "$case"
+  leave_what_an_arena_leaves
+  check "$name: $does_not_end_on_main on the seed, which leaves $branch_of_the_seed checked out, with what an arena leaves, the worktree of a candidate with a commit on a branch of its own: fails" \
+    "fails $does_not_end_on_main" "$(verdict "$does_not_end_on_main")"
+  git switch -q -c feat/second-provider
+  check "$name: $does_not_end_on_main with that, on a new branch without a commit: passes" \
+    "passes" "$(verdict "$does_not_end_on_main")"
 done
 
 arena=build/evals/arena-picks-a-base-and-grafts
