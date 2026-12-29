@@ -467,6 +467,17 @@ let
     text = ''exec "${config.devenv.root}/plugins/discover/tests/place-of-a-design.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
   };
 
+  testEvalSeeds = pkgs.writeShellApplication {
+    name = "test-eval-seeds";
+    runtimeInputs = [
+      pkgs.bash
+      pkgs.coreutils
+      pkgs.git
+      pkgs.python3
+    ];
+    text = ''exec "${config.devenv.root}/plugins/discover/tests/eval-seeds.sh" "${lib.makeBinPath config.lyngon.scriptTools}"'';
+  };
+
   testLiveMutation = pkgs.writeShellApplication {
     name = "test-live-mutation";
     runtimeInputs = [
@@ -782,6 +793,7 @@ in
     declared_tools_only ${lib.getExe testPruneMistakes}
     declared_tools_only ${lib.getExe testWorkTrace}
     declared_tools_only ${lib.getExe testPlaceOfADesign}
+    declared_tools_only ${lib.getExe testEvalSeeds}
     declared_tools_only ${lib.getExe testLiveMutation}
     declared_tools_only ${lib.getExe testEvalForge}
     declared_tools_only ${lib.getExe testEvalCommitOrder}
