@@ -109,6 +109,7 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
     "tmp/work-trace/main.md:the Attention section of a work trace alone" \
     "tmp/work-trace/main.$kind_of_the_other_skill.md:the scratch file of the other skill alone" \
     "tmp/main.$kind.md:the $approved directly under tmp/" \
+    "tmp/arena/main.$kind.md:the $approved under tmp/arena/, a directory of tmp/ other than work-trace/" \
     "tmp/work-trace/feat/second-provider.$kind.md:the $approved below a directory named after the part of the branch before its slash" \
     ".claude/worktrees/candidate-1/tmp/work-trace/main.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate" \
     "tmp/work-trace/main.$kind:the $approved in a file whose name ends at its kind, without .md" \
