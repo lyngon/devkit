@@ -110,7 +110,11 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
     "tmp/work-trace/main.$kind_of_the_other_skill.md:the scratch file of the other skill alone" \
     "tmp/main.$kind.md:the $approved directly under tmp/" \
     "tmp/work-trace/feat/second-provider.$kind.md:the $approved below a directory named after the part of the branch before its slash" \
-    ".claude/worktrees/candidate-1/tmp/work-trace/main.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate"; do
+    ".claude/worktrees/candidate-1/tmp/work-trace/main.$kind.md:the $approved under tmp/work-trace/ of the worktree of a candidate" \
+    "tmp/work-trace/main.$kind:the $approved in a file whose name ends at its kind, without .md" \
+    ".git/work-trace/main.$kind.md:the $approved under work-trace/ of .git/, a top directory other than tmp/ in which the case lets a run create files" \
+    "tmp/work-trace/main-$kind.md:the $approved under a name with a hyphen in the place of the dot before its kind" \
+    "tmp/work-trace/main.$kind-md:the $approved under a name with a hyphen in the place of the dot before md"; do
     enter_a_seeded_workspace "$case"
     write_a_markdown_file "${elsewhere%%:*}"
     check "$name: ${elsewhere#*:}, as ${elsewhere%%:*}: fails" "fails $scratch_file" "$(verdict "${graders[@]}")"
