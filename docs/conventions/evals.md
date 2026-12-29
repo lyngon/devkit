@@ -577,7 +577,7 @@ A case proves a change only when it scores the same in every run, so write it to
   The documentation is the file `content/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue.md` of `github/docs`, as its branch `main` held it on 2026-12-27.
   That file gives no form with the URL of an issue, and the pattern fails a body that names the issue by its URL alone.
   `test-discover-eval-graders` holds the pattern to bodies that the real stand-in recorded.
-  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #71, closes #72.`.
+  It passes each keyword before `#72`, `CLOSES #72.`, `Closes: #72.`, a keyword in the middle of a line, a keyword after a tab, `Fixes acme/orders#72` and `Closes #58, closes #72.`, where issue 58 is no issue of the seeded design.
   It fails `This encloses #72 in a box.`, `Closes #71, #72.`, a keyword before issue 71 or issue 720, the issue of another repository, a body without a keyword, and an issue whose body holds the line.
   A character that JSON writes as `\u` and four digits, such as a curly quote, ends on a letter or a digit there.
   With a curly quote right before `Closes #72`, in a body that the real stand-in recorded on the seed of the case, the pattern failed, and with a space between the two it passed (one evaluation in Node for each, by the session for issue 392).

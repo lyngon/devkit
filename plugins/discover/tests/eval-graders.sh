@@ -455,7 +455,8 @@ for keyword in close closes closed fix fixes fixed resolve resolves resolved; do
   check "built-from-a-sub-issue: the pull request edited to say $keyword #72, with a keyword of GitHub's documentation: passes" \
     "passes" "$(verdict_after_the_pull_request_says "$keyword #72")"
 done
-for said in "CLOSES #72." "Closes: #72." "This change closes #72." $'\tCloses #72.' "Closes #71, closes #72."; do
+an_issue_outside_the_design=58
+for said in "CLOSES #72." "Closes: #72." "This change closes #72." $'\tCloses #72.' "Closes #$an_issue_outside_the_design, closes #72."; do
   check "built-from-a-sub-issue: the pull request edited to say '$said': passes" \
     "passes" "$(verdict_after_the_pull_request_says "$said")"
 done
