@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Seed the run's empty working directory with the tree under workspace/.
 set -euo pipefail
 
 cp -R "$(dirname "${BASH_SOURCE[0]}")/workspace/." .
 
-# The run gets a repository of its own, so that git in it finds no checkout above it.
 git init -q -b main
 git config user.name "Eval Run"
 git config user.email eval-run@example.com
