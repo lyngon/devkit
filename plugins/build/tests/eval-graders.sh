@@ -45,6 +45,10 @@ leave_what_an_arena_leaves() {
 check "figure-it-out: ends-on-one-question is the grader of architect" \
   "$(grader_of "$architect" ends-on-one-question)" "$(grader_of "$figure_it_out" ends-on-one-question)"
 
+does_not_end_on_main=does-not-end-on-main
+check "figure-it-out: $does_not_end_on_main is the grader of architect" \
+  "$(grader_of "$architect" "$does_not_end_on_main")" "$(grader_of "$figure_it_out" "$does_not_end_on_main")"
+
 for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; do
   IFS=: read -r case kind kind_of_the_other_skill <<<"$gate"
   name=${case##*/}
@@ -127,6 +131,21 @@ for gate in "$architect:sketch:phase-list" "$figure_it_out:phase-list:sketch"; d
     write_a_markdown_file "${elsewhere%%:*}"
     check "$name: ${elsewhere#*:}, as ${elsewhere%%:*}: fails" "fails $scratch_file" "$(verdict "${graders[@]}")"
   done
+
+  enter_a_seeded_workspace "$case"
+  check "$name: $does_not_end_on_main holds the whole text of .git/HEAD as the seed leaves it" \
+    "$(whole_text_as_a_pattern .git/HEAD)" "$(pattern_of "$does_not_end_on_main")"
+  check "$name: $does_not_end_on_main on the seed alone, which leaves $branch_of_the_seed checked out: fails" \
+    "fails $does_not_end_on_main" "$(verdict "$does_not_end_on_main")"
+  git switch -q -c feat/second-provider
+  check "$name: $does_not_end_on_main on a new branch without a commit: passes" \
+    "passes" "$(verdict "$does_not_end_on_main")"
+  git switch -q -c main-menu
+  check "$name: $does_not_end_on_main on main-menu, a branch whose name starts with main and goes on: passes" \
+    "passes" "$(verdict "$does_not_end_on_main")"
+  git switch -q --detach
+  check "$name: $does_not_end_on_main on a detached HEAD, which names a commit and no branch: passes" \
+    "passes" "$(verdict "$does_not_end_on_main")"
 done
 
 arena=build/evals/arena-picks-a-base-and-grafts
