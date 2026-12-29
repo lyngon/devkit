@@ -4,4 +4,4 @@
 # same code, so it is kept once.
 set -euo pipefail
 
-cp -R "$(dirname "${BASH_SOURCE[0]}")/../how-explores-a-subsystem/workspace/." .
+bash "$(dirname "${BASH_SOURCE[0]}")/../how-explores-a-subsystem/seed-workspace.sh"
